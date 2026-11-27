@@ -104,7 +104,7 @@
         <button data-v="system-ui, sans-serif">Sans</button>
         <button data-v="original">Del libro</button>
       </div></div>
-    <div class="fila"><label>Tamaño: <span id="vTam"></span></label><input id="tam" type="range" min="70" max="200" step="5"></div>
+    <div class="fila"><label>Tamaño: <span id="vTam"></span></label><input id="tam" type="range" min="60" max="300" step="5"></div>
     <div class="fila"><label>Interlineado: <span id="vInter"></span></label><input id="inter" type="range" min="1.2" max="2.2" step="0.1"></div>
     <div class="fila"><label>Márgenes: <span id="vMarg"></span></label><input id="marg" type="range" min="0" max="60" step="4"></div>
   </div>
@@ -307,7 +307,7 @@ document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPanele
 
 /* ---------- Ajustes de lectura ---------- */
 const COLORES = { claro:{ bg:'#faf8f4', fg:'#222' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636' }, oscuro:{ bg:'#121212', fg:'#ddd' } };
-const TAM_BASE_PX = 18;
+const TAM_BASE_PX = 21;
 function cssLectura() {
   const c = COLORES[ajustes.tema];
   const px = (TAM_BASE_PX * ajustes.tam / 100).toFixed(1);
