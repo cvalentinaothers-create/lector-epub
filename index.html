@@ -1495,6 +1495,47 @@ $('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); ajustes.
 
 aplicarAjustes();
 
+/* ---------- Botón "atrás" del teléfono: cierra lo último que abriste ----------
+   Cada cosa abierta (saga, libro, panel, ficha, búsqueda) deja un paso en el historial.
+   Al apretar atrás se cierra la capa de más arriba en vez de salir de la app. */
+let pasosHistoria = 0, ignorarRetroceso = 0, revisionPendiente = false;
+const visible = id => !$(id).classList.contains('oculto');
+function capasAbiertas() {
+  return document.querySelectorAll('.fondoHoja').length
+    + (visible('barraSeleccion') ? 1 : 0)
+    + (visible('indice') ? 1 : 0) + (visible('ajustes') ? 1 : 0)
+    + (visible('lector') ? 1 : 0)
+    + (seleccionando ? 1 : 0)
+    + (visible('vistaSaga') ? 1 : 0);
+}
+function cerrarCapaSuperior() {
+  const busqueda = [...document.body.children].filter(e => e.classList.contains('fondoHoja')).pop();
+  if (busqueda) { busqueda.click(); return; }
+  if ($('hojas').children.length) { cerrarHoja(); return; }
+  if (visible('barraSeleccion')) { limpiarSeleccion(); return; }
+  if (visible('indice') || visible('ajustes')) { cerrarPaneles(); return; }
+  if (visible('lector')) { cerrarLibro(); return; }
+  if (seleccionando) { modoSeleccion(false); return; }
+  if (visible('vistaSaga')) { cerrarSaga(); return; }
+}
+function ajustarHistoria() {
+  revisionPendiente = false;
+  const n = capasAbiertas();
+  while (pasosHistoria < n) { history.pushState({ capa: ++pasosHistoria }, ''); }
+  if (pasosHistoria > n) {
+    // se cerró algo con un botón de la app: quitar sus pasos del historial
+    ignorarRetroceso++; history.go(n - pasosHistoria); pasosHistoria = n;
+  }
+}
+function revisarHistoria() { if (!revisionPendiente) { revisionPendiente = true; setTimeout(ajustarHistoria, 0); } }
+window.addEventListener('popstate', () => {
+  if (ignorarRetroceso > 0) { ignorarRetroceso--; return; }
+  pasosHistoria = Math.max(0, pasosHistoria - 1);
+  cerrarCapaSuperior();
+  revisarHistoria();
+});
+new MutationObserver(revisarHistoria).observe(document.body, { attributes:true, attributeFilter:['class'], subtree:true, childList:true });
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
