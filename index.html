@@ -30,6 +30,8 @@
   .cabecera { display:flex; align-items:center; gap:10px; margin:0 0 14px; }
   .cabecera h1 { font-size:30px; font-weight:700; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cabecera button { height:44px; padding:0 16px; border:none; border-radius:14px; background:var(--lila-bg); color:var(--lila); font-weight:500; }
+  .botonAgregar { height:44px; width:44px; justify-content:center; padding:0; border-radius:14px; background:var(--verde-bg); color:var(--verde); font-weight:500; display:flex; align-items:center; cursor:pointer; white-space:nowrap; }
+  .traduccion { font-size:20px; font-weight:700; line-height:1.35; }
   .buscador { display:flex; align-items:center; gap:10px; height:48px; padding:0 16px; border-radius:16px; background:var(--panel); margin-bottom:14px; }
   .buscador svg { flex-shrink:0; }
   #buscar { flex:1; min-width:0; border:none; background:transparent; font:inherit; font-size:15px; color:var(--texto); outline:none; }
@@ -161,7 +163,7 @@
 
 <!-- Biblioteca -->
 <section id="biblioteca">
-  <div class="cabecera"><h1>Hola, Coni</h1><button id="seleccionar">Seleccionar</button></div>
+  <div class="cabecera"><h1>Hola, Coni</h1><label class="botonAgregar" title="Agregar libros a tu Drive" aria-label="Agregar libros a tu Drive"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><input id="archivoNuevo" type="file" accept=".epub,application/epub+zip" multiple hidden></label><button id="seleccionar">Seleccionar</button></div>
   <button class="principal oculto" id="conectar">Conectar con Google Drive</button>
   <button id="actualizar" class="oculto">Actualizar desde Drive</button>
   <div id="estado"></div>
@@ -364,7 +366,7 @@ async function sincronizarListaDrive() {
   do {
     const q = encodeURIComponent("(mimeType='application/epub+zip' or name contains '.epub') and trashed=false");
     const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + q +
-      '&fields=nextPageToken,files(id,name,size,createdTime,modifiedTime)&pageSize=1000' + (pagina ? '&pageToken=' + pagina : ''))).json();
+      '&fields=nextPageToken,files(id,name,size,createdTime,modifiedTime,parents)&pageSize=1000' + (pagina ? '&pageToken=' + pagina : ''))).json();
     lista = lista.concat(d.files || []); pagina = d.nextPageToken;
   } while (pagina);
   const enDrive = new Set(lista.map(f => f.id));
@@ -373,6 +375,7 @@ async function sincronizarListaDrive() {
     if (!l) l = libroNuevo(f);
     else if (l.modificado !== f.modifiedTime) { l.modificado = f.modifiedTime; l.archivo = f.name; }
     l.tam = parseInt(f.size, 10) || null;
+    l.carpeta = (f.parents || [])[0] || null;
     if (!l.portada && l.titulo === l.archivo.replace(/\.epub$/i, '')) l.escaneado = null;   // reintentar los que quedaron sin leer
     if (!l.saga) sagaDesdeTexto(l, l.archivo.replace(/\.epub$/i, ''));
     libros.set(l.id, l);
@@ -898,6 +901,7 @@ async function abrirLibro(l) {
     if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
     l.ultimoLeido = Date.now(); guardarLibro(l);
     libro.loaded.navigation.then(n => pintarIndice(n.toc));
+    libro.loaded.metadata.then(m => { idiomaLibro = ((m && m.language) || 'en').slice(0, 2).toLowerCase(); }).catch(() => {});
     libro.locations.generate(1600).then(() => {
       ubicacionesListas = true; $('progreso').disabled = false;
       const loc = rendition && rendition.currentLocation(); if (loc && loc.start) alMoverse(loc);
@@ -1019,6 +1023,7 @@ function mostrarBarraSeleccion() {
       bt.style.background = c; return bt;
     }),
     el('button', { class:'accionSel', text:'Nota', onclick:() => crearSubrayado('amarillo', true) }),
+    el('button', { class:'accionSel', text:'Traducir', onclick:abrirTraduccion }),
     el('button', { class:'accionSel', 'aria-label':'Cancelar', text:'✕', onclick:limpiarSeleccion }));
   b.classList.remove('oculto');
 }
@@ -1113,6 +1118,107 @@ function verPestanaPanel(cual) {
 }
 ['Indice','Subrayados','Marcadores'].forEach(n => $('pp' + n).onclick = () => verPestanaPanel(n));
 $('botonMarcador').onclick = alternarMarcador;
+
+/* ---------- Diccionario y traducción (inglés, español, italiano) ---------- */
+const IDIOMAS = { en:'Inglés', es:'Español', it:'Italiano' };
+let idiomaLibro = 'en';
+
+function limpiarHtml(h) { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); }
+
+async function traducirTexto(texto, de, a) {
+  const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(texto.slice(0, 480)) + '&langpair=' + de + '|' + a;
+  const d = await (await fetch(url)).json();
+  const principal = d.responseData && d.responseData.translatedText;
+  const otras = [...new Set((d.matches || []).map(m => m.translation).filter(t => t && t.toLowerCase() !== (principal || '').toLowerCase()))].slice(0, 3);
+  if (!principal || /MYMEMORY WARNING|QUERY LENGTH/i.test(principal)) throw new Error(principal || 'sin respuesta');
+  return { principal, otras };
+}
+async function definiciones(palabra, idioma) {
+  try {
+    const d = await (await fetch('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(palabra.toLowerCase()))).json();
+    return (d[idioma] || []).slice(0, 2).map(e => ({ tipo:e.partOfSpeech, defs:(e.definitions || []).slice(0, 2).map(x => limpiarHtml(x.definition)).filter(Boolean) }));
+  } catch { return []; }
+}
+
+function abrirTraduccion() {
+  if (!seleccionActual) return;
+  const sel = seleccionActual;
+  const texto = sel.texto.replace(/\s+/g, ' ').trim();
+  const esPalabra = !/\s/.test(texto) && texto.length < 40;
+  let de = IDIOMAS[idiomaLibro] ? idiomaLibro : 'en';
+  let a = leerLocal('idiomaDestino') || (de === 'es' ? 'it' : 'es'); if (a === de) a = de === 'es' ? 'en' : 'es';
+  const res = el('div', { class:'resTraduccion' });
+  const selector = el('div', { class:'opciones' });
+  const deSel = el('select', { 'aria-label':'Idioma del texto', style:'font:inherit;padding:6px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto)' },
+    ...Object.entries(IDIOMAS).map(([k, n]) => el('option', { value:k, text:n })));
+  deSel.value = de;
+  let ultima = '';
+  const traducir = async () => {
+    selector.replaceChildren(...Object.entries(IDIOMAS).filter(([k]) => k !== de).map(([k, n]) =>
+      el('button', { class: k === a ? 'activo' : '', text:'→ ' + n, onclick:() => { a = k; guardarLocal('idiomaDestino', a); traducir(); } })));
+    res.replaceChildren(el('p', { style:'color:var(--suave)', text:'Traduciendo…' }));
+    try {
+      const [t, defs] = await Promise.all([traducirTexto(texto, de, a), esPalabra ? definiciones(texto, de) : Promise.resolve([])]);
+      ultima = t.principal;
+      res.replaceChildren(
+        el('div', { class:'traduccion', text:t.principal }),
+        t.otras.length ? el('div', { style:'font-size:13px;color:var(--suave);margin-top:6px', text:'También: ' + t.otras.join(' · ') }) : null,
+        ...defs.map(d => el('div', { style:'margin-top:12px' },
+          el('div', { style:'font-size:12px;color:var(--suave);text-transform:lowercase', text:d.tipo + ' (definición en inglés)' }),
+          ...d.defs.map(x => el('div', { style:'font-size:14px;margin-top:3px', text:'• ' + x })))));
+    } catch (e) {
+      res.replaceChildren(el('p', { class:'error', text:'No se pudo traducir. Revisa tu conexión a internet.' }));
+    }
+  };
+  deSel.onchange = () => { de = deSel.value; if (a === de) a = de === 'es' ? 'en' : 'es'; traducir(); };
+  const parWR = { en:{ es:'enes', it:'enit' }, es:{ en:'esen', it:'esit' }, it:{ en:'iten', es:'ites' } };
+  abrirHoja('Traducir',
+    el('blockquote', { class:'cita', text:texto }),
+    el('div', { style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px' }, deSel, selector),
+    res,
+    el('div', { class:'acciones' },
+      esPalabra ? el('button', { text:'WordReference', onclick:() => window.open('https://www.wordreference.com/' + parWR[de][a] + '/' + encodeURIComponent(texto), '_blank') }) : null,
+      el('button', { class:'principal', text:'Subrayar con la traducción', onclick:() => {
+        if (!ultima) return;
+        seleccionActual = sel; crearSubrayado('azul');
+        const s = libroActual.subrayados[libroActual.subrayados.length - 1];
+        s.nota = ultima; marcasCambiaron(libroActual); cerrarHoja();
+      } })));
+  $('barraSeleccion').classList.add('oculto');
+  traducir();
+}
+
+/* ---------- Agregar libros desde el celular a tu carpeta de Drive ---------- */
+function carpetaPrincipal() {
+  const cuenta = {};
+  for (const l of libros.values()) if (l.carpeta) cuenta[l.carpeta] = (cuenta[l.carpeta] || 0) + 1;
+  return Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+}
+async function subirLibros(archivos) {
+  const lista = [...archivos].filter(f => /\.epub$/i.test(f.name));
+  if (!lista.length) { alert('Elige archivos .epub'); return; }
+  const carpeta = carpetaPrincipal();
+  let hechos = 0;
+  for (const f of lista) {
+    estado('Subiendo ' + (++hechos) + ' de ' + lista.length + ': ' + f.name + '…');
+    try {
+      const meta = { name:f.name, mimeType:'application/epub+zip' }; if (carpeta) meta.parents = [carpeta];
+      const ini = await driveEnviar('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,createdTime,modifiedTime,parents',
+        { method:'POST', headers:{ 'Content-Type':'application/json; charset=UTF-8', 'X-Upload-Content-Type':'application/epub+zip' }, body:JSON.stringify(meta) });
+      const destino = ini.headers.get('Location');
+      if (!destino) throw new Error('Drive no entregó la dirección de subida');
+      const r = await fetch(destino, { method:'PUT', headers:{ 'Content-Type':'application/epub+zip' }, body:f });
+      if (!r.ok) throw new Error('Drive respondió ' + r.status);
+      const info = await r.json();
+      const l = libroNuevo(info); l.tam = f.size; l.carpeta = (info.parents || [carpeta])[0] || null;
+      l.agregado = Date.now();
+      try { await escanear(l, await zipLocal(await f.arrayBuffer())); } catch { await guardarLibro(l); }
+      pintar();
+    } catch (e) { alert('No se pudo subir ' + f.name + ': ' + e.message); }
+  }
+  estado(lista.length === 1 ? 'Libro agregado a tu Drive.' : lista.length + ' libros agregados a tu Drive.');
+}
+$('archivoNuevo').onchange = e => { const fs = e.target.files; if (fs && fs.length) subirLibros(fs).finally(() => { e.target.value = ''; }); };
 
 /* ---------- Borrar un libro (va a la papelera de Drive) ---------- */
 async function borrarLibro(l) {
