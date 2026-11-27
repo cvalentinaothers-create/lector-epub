@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lector EPUB – Prueba de Drive</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #faf8f4; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #666; margin: 0 0 20px; font-size: 14px; }
+  button { font-size: 16px; padding: 12px 18px; border-radius: 10px; border: 1px solid #555; background: #fff; cursor: pointer; }
+  button.main { background: #2d2a26; color: #fff; border-color: #2d2a26; width: 100%; }
+  #estado { margin: 16px 0; font-size: 15px; }
+  .ok { color: #1d6b3a; } .error { color: #a32d2d; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { background: #fff; border: 1px solid #e4e0d8; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  li span { font-size: 14px; word-break: break-word; }
+  li button { font-size: 13px; padding: 8px 10px; flex-shrink: 0; }
+  .res { font-size: 12px; color: #1d6b3a; display: block; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Prueba de conexión con Drive</h1>
+<p class="sub">Paso 1 del lector: ver tus libros y descargar uno.</p>
+
+<button class="main" id="conectar">Conectar con Google Drive</button>
+<div id="estado"></div>
+<ul id="lista"></ul>
+
+<script>
+const CLIENT_ID = '398448852310-1854s5s2fae8g7cej5dklcrldkuho77r.apps.googleusercontent.com';
+const SCOPE = 'https://www.googleapis.com/auth/drive';
+let token = null;
+let cliente = null;
+
+const estado = document.getElementById('estado');
+const lista = document.getElementById('lista');
+
+function mostrar(texto, tipo) {
+  estado.textContent = texto;
+  estado.className = tipo || '';
+}
+
+function prepararCliente() {
+  cliente = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPE,
+    callback: (resp) => {
+      if (resp.error) { mostrar('Google no dio acceso: ' + resp.error, 'error'); return; }
+      token = resp.access_token;
+      buscarLibros();
+    },
+    error_callback: (err) => mostrar('No se pudo abrir la ventana de Google: ' + (err.type || err.message), 'error')
+  });
+}
+
+document.getElementById('conectar').addEventListener('click', () => {
+  if (!window.google || !google.accounts) { mostrar('Google todavía está cargando. Intenta de nuevo en un segundo.', 'error'); return; }
+  if (!cliente) prepararCliente();
+  cliente.requestAccessToken();
+});
+
+async function llamarDrive(url) {
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) throw new Error('Drive respondió ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return r;
+}
+
+async function buscarLibros() {
+  mostrar('Buscando tus EPUB en Drive…');
+  lista.innerHTML = '';
+  try {
+    let libros = [];
+    let pagina = '';
+    do {
+      const q = encodeURIComponent("(mimeType='application/epub+zip' or name contains '.epub') and trashed=false");
+      const url = 'https://www.googleapis.com/drive/v3/files?q=' + q +
+        '&fields=nextPageToken,files(id,name,size)&pageSize=1000&orderBy=name' +
+        (pagina ? '&pageToken=' + pagina : '');
+      const datos = await (await llamarDrive(url)).json();
+      libros = libros.concat(datos.files || []);
+      pagina = datos.nextPageToken;
+    } while (pagina);
+
+    if (!libros.length) { mostrar('Conectó bien, pero no encontré archivos EPUB en tu Drive.', 'error'); return; }
+    mostrar('Conectó bien. Encontré ' + libros.length + ' libros. Toca "Probar" en uno para descargarlo.', 'ok');
+
+    libros.forEach(libro => {
+      const li = document.createElement('li');
+      const nombre = document.createElement('span');
+      nombre.textContent = libro.name;
+      const boton = document.createElement('button');
+      boton.textContent = 'Probar';
+      boton.addEventListener('click', () => probarDescarga(libro, nombre, boton));
+      li.append(nombre, boton);
+      lista.appendChild(li);
+    });
+  } catch (e) {
+    mostrar('Error al buscar libros. ' + e.message, 'error');
+  }
+}
+
+async function probarDescarga(libro, nombre, boton) {
+  boton.disabled = true;
+  boton.textContent = 'Descargando…';
+  try {
+    const r = await llamarDrive('https://www.googleapis.com/drive/v3/files/' + libro.id + '?alt=media');
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const esEpub = bytes[0] === 0x50 && bytes[1] === 0x4B;
+    const mb = (bytes.length / 1048576).toFixed(1);
+    const res = document.createElement('span');
+    res.className = 'res';
+    res.textContent = esEpub ? 'Descargado (' + mb + ' MB) y es un EPUB válido' : 'Se descargó, pero no parece un EPUB válido';
+    if (!esEpub) res.style.color = '#a32d2d';
+    nombre.appendChild(res);
+    boton.textContent = 'Listo';
+  } catch (e) {
+    boton.disabled = false;
+    boton.textContent = 'Probar';
+    mostrar('Error al descargar "' + libro.name + '". ' + e.message, 'error');
+  }
+}
+</script>
+</body>
+</html>
