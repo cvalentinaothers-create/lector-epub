@@ -48,6 +48,17 @@
   .pila .mas { display:none; }
   .vacio { color:var(--suave); padding:30px 0; text-align:center; }
 
+  .elegido .tapa { outline:3px solid var(--texto); outline-offset:2px; }
+  .elegido::after { content:'✓'; position:absolute; top:6px; left:6px; width:26px; height:26px; border-radius:50%; background:var(--texto); color:var(--fondo); display:flex; align-items:center; justify-content:center; font-size:15px; z-index:4; }
+  body.modoSel .mas { display:none; }
+  body.modoSel #biblioteca { padding-bottom:90px; }
+  #barraSel { position:fixed; left:0; right:0; bottom:0; z-index:15; background:var(--panel); border-top:1px solid var(--borde); display:flex; gap:8px; align-items:center; padding:10px 14px max(10px, env(safe-area-inset-bottom)); }
+  #barraSel span { flex:1; font-size:14px; }
+  #barraSel button.principal { width:auto; padding:10px 14px; }
+  .filaTomo { display:flex; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--borde); }
+  .filaTomo span { flex:1; font-size:14px; }
+  .filaTomo input { width:70px; font:inherit; padding:8px; border-radius:8px; border:1px solid var(--borde); background:var(--fondo); color:var(--texto); }
+
   /* Fichas */
   .fondoHoja { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:20; }
   .hoja { position:fixed; left:0; right:0; bottom:0; max-height:88%; overflow-y:auto; background:var(--panel); border-radius:16px 16px 0 0; padding:16px 20px max(24px, env(safe-area-inset-bottom)); z-index:21; max-width:700px; margin:0 auto; }
@@ -102,7 +113,7 @@
 
 <!-- Biblioteca -->
 <section id="biblioteca">
-  <div class="cabecera"><h1>Mis libros</h1></div>
+  <div class="cabecera"><h1>Mis libros</h1><button id="seleccionar">Seleccionar</button></div>
   <button class="principal" id="conectar">Conectar con Google Drive</button>
   <div id="estado"></div>
   <input id="buscar" type="search" placeholder="Buscar por título, autor o saga">
@@ -129,6 +140,7 @@
   <div class="grilla" id="tomos"></div>
 </section>
 
+<div id="barraSel" class="oculto"><span id="cuentaSel"></span><button id="agruparSel" class="principal">Agrupar en saga</button><button id="cancelarSel">Cancelar</button></div>
 <div id="hojas"></div>
 
 <!-- Lector -->
@@ -277,35 +289,108 @@ async function sincronizarListaDrive() {
   do {
     const q = encodeURIComponent("(mimeType='application/epub+zip' or name contains '.epub') and trashed=false");
     const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + q +
-      '&fields=nextPageToken,files(id,name,createdTime,modifiedTime)&pageSize=1000' + (pagina ? '&pageToken=' + pagina : ''))).json();
+      '&fields=nextPageToken,files(id,name,size,createdTime,modifiedTime)&pageSize=1000' + (pagina ? '&pageToken=' + pagina : ''))).json();
     lista = lista.concat(d.files || []); pagina = d.nextPageToken;
   } while (pagina);
   const enDrive = new Set(lista.map(f => f.id));
   for (const f of lista) {
-    const l = libros.get(f.id);
-    if (!l) await guardarLibro(libroNuevo(f));
-    else if (l.modificado !== f.modifiedTime) { l.modificado = f.modifiedTime; l.archivo = f.name; await guardarLibro(l); }
+    let l = libros.get(f.id);
+    if (!l) l = libroNuevo(f);
+    else if (l.modificado !== f.modifiedTime) { l.modificado = f.modifiedTime; l.archivo = f.name; }
+    l.tam = parseInt(f.size, 10) || null;
+    if (!l.portada && l.titulo === l.archivo.replace(/\.epub$/i, '')) l.escaneado = null;   // reintentar los que quedaron sin leer
+    if (!l.saga) sagaDesdeTexto(l, l.archivo.replace(/\.epub$/i, ''));
+    libros.set(l.id, l);
   }
   for (const id of [...libros.keys()]) if (!enDrive.has(id)) { libros.delete(id); await DB.borrar(id); }
+  await Promise.all([...libros.values()].map(l => DB.poner(l)));
   $('conectar').classList.add('oculto');
   pintar();
   escanearPendientes();
 }
 
-/* ---------- Leer datos y portada de cada EPUB (una sola vez por libro) ---------- */
-let escaneando = false;
+/* ---------- Leer datos y portada de cada EPUB (una sola vez por libro) ----------
+   En vez de bajar el libro entero, se leen solo los pedacitos necesarios
+   (índice del archivo, ficha del libro y portada). Varios libros a la vez. */
+let escaneando = false, ultimoPintado = 0;
+function pintarPronto() {
+  const ahora = Date.now();
+  if (ahora - ultimoPintado > 1200) { ultimoPintado = ahora; pintar(); }
+}
 async function escanearPendientes() {
   if (escaneando) return; escaneando = true;
-  const pendientes = [...libros.values()].filter(l => l.escaneado !== l.modificado);
-  let hechos = 0;
-  for (const l of pendientes) {
-    estado('Leyendo portadas y sagas: ' + (++hechos) + ' de ' + pendientes.length + '. Puedes ir leyendo mientras tanto.');
-    try { await escanear(l, await descargar(l.id)); }
-    catch (e) { console.warn('No se pudo leer', l.archivo, e); l.escaneado = l.modificado; await guardarLibro(l); }
-    if (hechos % 5 === 0 || hechos === pendientes.length) pintar();
-  }
+  const cola = [...libros.values()].filter(l => l.escaneado !== l.modificado);
+  const total = cola.length; let hechos = 0;
+  const trabajador = async () => {
+    while (cola.length) {
+      const l = cola.shift();
+      try { await escanear(l, await zipRemoto(l)); }
+      catch (e) {
+        try { await escanear(l, await zipLocal(await descargar(l.id))); }
+        catch (e2) { console.warn('No se pudo leer', l.archivo, e2); l.escaneado = l.modificado; await guardarLibro(l); }
+      }
+      hechos++;
+      estado('Leyendo portadas y sagas: ' + hechos + ' de ' + total + '. Puedes ir leyendo mientras tanto.');
+      pintarPronto();
+    }
+  };
+  if (total) await Promise.all([trabajador(), trabajador(), trabajador(), trabajador()]);
   estado(libros.size + ' libros');
+  pintar();
   escaneando = false;
+}
+
+/* Lector de ZIP a distancia: pide a Drive solo los bytes necesarios */
+async function rango(id, desde, hasta) {
+  const url = 'https://www.googleapis.com/drive/v3/files/' + id + '?alt=media';
+  const pedir = () => fetch(url, { headers: { Authorization: 'Bearer ' + token, Range: 'bytes=' + desde + '-' + hasta } });
+  let r = await pedir();
+  if (r.status === 401) { await pedirToken(); r = await pedir(); }
+  if (r.status !== 206) throw new Error('Drive no entregó el pedazo (' + r.status + ')');
+  return new Uint8Array(await r.arrayBuffer());
+}
+const u16 = (b, i) => b[i] | (b[i + 1] << 8);
+const u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+async function inflar(bytes, metodo) {
+  if (metodo === 0) return bytes;
+  if (metodo !== 8) throw new Error('Compresión no soportada');
+  const flujo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(flujo).arrayBuffer());
+}
+async function zipRemoto(l) {
+  if (!token) await pedirToken();
+  const tam = l.tam; if (!tam) throw new Error('Sin tamaño');
+  const largoCola = Math.min(tam, 66000);
+  const cola = await rango(l.id, tam - largoCola, tam - 1);
+  let fin = -1;
+  for (let i = cola.length - 22; i >= 0; i--) if (u32(cola, i) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error('No es un ZIP normal');
+  const tamDir = u32(cola, fin + 12), inicioDir = u32(cola, fin + 16);
+  const inicioCola = tam - largoCola;
+  const dir = inicioDir >= inicioCola ? cola.subarray(inicioDir - inicioCola, inicioDir - inicioCola + tamDir)
+                                      : await rango(l.id, inicioDir, inicioDir + tamDir - 1);
+  const entradas = new Map(), dec = new TextDecoder();
+  for (let i = 0; i + 46 <= dir.length && u32(dir, i) === 0x02014b50;) {
+    const n = u16(dir, i + 28), x = u16(dir, i + 30), c = u16(dir, i + 32);
+    const nombre = dec.decode(dir.subarray(i + 46, i + 46 + n));
+    entradas.set(nombre.toLowerCase(), { metodo:u16(dir, i + 10), comp:u32(dir, i + 20), local:u32(dir, i + 42) });
+    i += 46 + n + x + c;
+  }
+  const bytes = async ruta => {
+    const e = entradas.get(ruta.toLowerCase()); if (!e) return null;
+    const trozo = await rango(l.id, e.local, Math.min(tam - 1, e.local + 30 + 1024 + e.comp));
+    const ini = 30 + u16(trozo, 26) + u16(trozo, 28);
+    return inflar(trozo.subarray(ini, ini + e.comp), e.metodo);
+  };
+  return { bytes, texto: async r => { const b = await bytes(r); return b && dec.decode(b); } };
+}
+async function zipLocal(datos) {
+  const zip = await JSZip.loadAsync(datos);
+  const buscar = ruta => zip.file(ruta) || zip.file(new RegExp('^' + ruta.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'))[0] || null;
+  return {
+    bytes: async r => { const f = buscar(r); return f ? new Uint8Array(await f.async('arraybuffer')) : null; },
+    texto: async r => { const f = buscar(r); return f ? f.async('string') : null; }
+  };
 }
 
 const NS_DC = 'http://purl.org/dc/elements/1.1/';
@@ -314,16 +399,13 @@ function rutaJunta(base, href) {
   partes.forEach(p => { if (p === '..') out.pop(); else if (p !== '.' && p !== '') out.push(p); });
   return out.join('/');
 }
-function archivoZip(zip, ruta) {
-  return zip.file(ruta) || zip.file(new RegExp('^' + ruta.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'))[0] || null;
-}
 
-async function escanear(l, datos) {
-  const zip = await JSZip.loadAsync(datos);
-  const cont = new DOMParser().parseFromString(await zip.file('META-INF/container.xml').async('string'), 'application/xml');
+async function escanear(l, zip) {
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+  const cont = xml(await zip.texto('META-INF/container.xml'));
   const rutaOpf = cont.getElementsByTagName('rootfile')[0].getAttribute('full-path');
   const base = rutaOpf.includes('/') ? rutaOpf.slice(0, rutaOpf.lastIndexOf('/') + 1) : '';
-  const opf = new DOMParser().parseFromString(await archivoZip(zip, rutaOpf).async('string'), 'application/xml');
+  const opf = xml(await zip.texto(rutaOpf));
   const metas = [...opf.getElementsByTagName('meta')];
   const meta = n => { const m = metas.find(x => x.getAttribute('name') === n); return m ? m.getAttribute('content') : null; };
   const editable = campo => !l.editados.includes(campo);
@@ -344,23 +426,33 @@ async function escanear(l, datos) {
     }
   }
   if (saga && editable('saga')) { l.saga = saga.trim(); if (editable('num')) l.num = num ? parseFloat(num) : null; }
-  else if (!l.saga) sagaDesdeTexto(l, l.titulo);
+  else if (!l.saga) { sagaDesdeTexto(l, l.titulo); if (!l.saga) sagaDesdeTexto(l, l.archivo.replace(/\.epub$/i, '')); }
 
   const items = [...opf.getElementsByTagName('item')];
   let item = items.find(i => (i.getAttribute('properties') || '').split(/\s+/).includes('cover-image'));
   if (!item && meta('cover')) item = items.find(i => i.getAttribute('id') === meta('cover'));
   if (!item) item = items.find(i => /^image\//.test(i.getAttribute('media-type') || '') && /cover|portada/i.test((i.getAttribute('href') || '') + (i.getAttribute('id') || '')));
   if (item) {
-    const f = archivoZip(zip, rutaJunta(base, item.getAttribute('href')));
-    if (f) l.portada = await miniatura(new Blob([await f.async('arraybuffer')], { type:item.getAttribute('media-type') || 'image/jpeg' }));
+    const b = await zip.bytes(rutaJunta(base, item.getAttribute('href')));
+    if (b) l.portada = await miniatura(new Blob([b], { type:item.getAttribute('media-type') || 'image/jpeg' }));
   }
   l.escaneado = l.modificado;
   await guardarLibro(l);
 }
 
+/* Adivinar saga y número desde el nombre del archivo o el título.
+   Ejemplos: "Título (Saga #2)", "Título [Saga, Libro 2]", "Saga 02 - Título", "Autor - Saga 3 - Título". */
+const PALABRA_TOMO = '(?:#|book|libro|vol\\.?|volumen|volume|tomo|parte|part|n[ºo°]\\.?)';
 function sagaDesdeTexto(l, texto) {
-  const m = (texto || '').match(/^(.*?)\s*[\(\[]\s*([^\)\]#]+?)\s*#\s*(\d+(?:\.\d+)?)\s*[\)\]]\s*$/);
-  if (m && !l.editados.includes('saga')) { l.titulo = m[1].trim() || l.titulo; l.saga = m[2].trim(); l.num = parseFloat(m[3]); }
+  if (!texto || l.editados.includes('saga')) return;
+  const t = texto.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const tieneLetras = s => /[a-záéíóúñü]/i.test(s || '');
+  const valido = (s, n) => tieneLetras(s) && n > 0 && n < 200;
+  const ponerTitulo = nuevo => { if (nuevo && (!l.titulo || l.titulo === l.archivo.replace(/\.epub$/i, '')) && !l.editados.includes('titulo')) l.titulo = nuevo.trim(); };
+  let m = t.match(new RegExp('^(.*?)\\s*[\\(\\[]\\s*(.+?)[,\\s]*' + PALABRA_TOMO + '?\\s*(\\d+(?:\\.\\d+)?)\\s*[\\)\\]]\\s*$', 'i'));
+  if (m && valido(m[2], parseFloat(m[3]))) { l.saga = m[2].replace(/[,\s-]+$/, '').trim(); l.num = parseFloat(m[3]); ponerTitulo(m[1]); return; }
+  m = t.match(new RegExp('^(?:(.+?)\\s+[-–]\\s+)?(.+?)[,\\s]*' + PALABRA_TOMO + '?\\s*0*(\\d{1,3}(?:\\.\\d)?)\\s*[-–:.]\\s+(.+)$', 'i'));
+  if (m && valido(m[2], parseFloat(m[3]))) { l.saga = m[2].replace(/[,\s-]+$/, '').trim(); l.num = parseFloat(m[3]); if (m[1] && !l.autor) l.autor = m[1].trim(); ponerTitulo(m[4]); }
 }
 
 async function miniatura(blob, ancho = 320) {
@@ -445,7 +537,7 @@ function pintar() {
 
 function tarjetaLibro(l, enSaga) {
   const detalle = enSaga ? (l.num != null ? 'Tomo ' + l.num + ' · ' : '') + ESTADOS[l.estado] : (l.autor || ESTADOS[l.estado]);
-  const t = el('div', { class:'tarjeta', onclick:() => abrirLibro(l) },
+  const t = el('div', { class:'tarjeta' + (seleccion.includes(l.id) ? ' elegido' : ''), onclick:() => seleccionando ? alternar([l.id]) : abrirLibro(l) },
     tapa(portadaDe(l), l.titulo),
     el('button', { class:'mas', 'aria-label':'Detalles', text:'⋯', onclick:e => { e.stopPropagation(); fichaLibro(l); } }),
     el('div', { class:'nombre', text:l.titulo }),
@@ -459,7 +551,9 @@ function tarjetaLibro(l, enSaga) {
 function tarjetaSaga(it) {
   const leidos = it.tomos.filter(t => t.estado === 'leido').length;
   const total = tomosDeSaga(it.saga).length;
-  return el('div', { class:'tarjeta pila', onclick:() => abrirSaga(it.saga) },
+  const ids = tomosDeSaga(it.saga).map(t => t.id);
+  const todos = ids.every(id => seleccion.includes(id));
+  return el('div', { class:'tarjeta pila' + (seleccionando && todos ? ' elegido' : ''), onclick:() => seleccionando ? alternar(ids) : abrirSaga(it.saga) },
     el('span', { class:'contador', text:String(total) }),
     tapa(portadaSaga(it.saga, tomosDeSaga(it.saga)), it.saga),
     el('div', { class:'nombre', text:it.saga }),
@@ -482,6 +576,53 @@ $('salirSaga').onclick = cerrarSaga;
 $('portadaSaga').onclick = () => fichaSaga(sagaAbierta);
 $('buscar').oninput = pintar;
 $('orden').onchange = () => { guardarLocal('orden', $('orden').value); pintar(); };
+
+/* ---------- Seleccionar varios libros y agruparlos en una saga ---------- */
+let seleccionando = false, seleccion = [];
+function modoSeleccion(activo) {
+  seleccionando = activo; seleccion = [];
+  document.body.classList.toggle('modoSel', activo);
+  $('seleccionar').textContent = activo ? 'Listo' : 'Seleccionar';
+  actualizarBarraSel(); pintar();
+}
+function alternar(ids) {
+  const todos = ids.every(id => seleccion.includes(id));
+  if (todos) seleccion = seleccion.filter(id => !ids.includes(id));
+  else ids.forEach(id => { if (!seleccion.includes(id)) seleccion.push(id); });
+  actualizarBarraSel(); pintar();
+}
+function actualizarBarraSel() {
+  $('barraSel').classList.toggle('oculto', !seleccionando);
+  $('cuentaSel').textContent = seleccion.length ? seleccion.length + (seleccion.length === 1 ? ' libro' : ' libros') : 'Toca los libros de la saga, en orden';
+}
+$('seleccionar').onclick = () => modoSeleccion(!seleccionando);
+$('cancelarSel').onclick = () => modoSeleccion(false);
+$('agruparSel').onclick = () => {
+  if (!seleccion.length) return;
+  const elegidos = seleccion.map(id => libros.get(id)).filter(Boolean);
+  const sagaComun = elegidos.find(l => l.saga)?.saga || '';
+  const iSaga = el('input', { type:'text', value:sagaComun, placeholder:'Nombre de la saga', list:'listaSagas2' });
+  const lista = el('datalist', { id:'listaSagas2' }, ...[...new Set([...libros.values()].map(x => x.saga).filter(Boolean))].map(s => el('option', { value:s })));
+  const nums = elegidos.map((l, i) => el('input', { type:'number', step:'0.5', min:'0', value: l.saga && l.saga === sagaComun && l.num != null ? l.num : i + 1 }));
+  abrirHoja('Agrupar en saga',
+    el('div', { class:'campo' }, el('label', { text:'Saga' }), iSaga), lista,
+    el('p', { style:'font-size:13px;color:var(--suave);margin:4px 0 8px', text:'Revisa el número de cada tomo:' }),
+    ...elegidos.map((l, i) => el('div', { class:'filaTomo' }, el('span', { text:l.titulo }), nums[i])),
+    el('div', { class:'acciones' },
+      el('button', { text:'Quitar de su saga', onclick:async () => {
+        for (const l of elegidos) { l.saga = ''; l.num = null; ['saga','num'].forEach(k => l.editados.includes(k) || l.editados.push(k)); await guardarLibro(l); }
+        cerrarHoja(); modoSeleccion(false);
+      } }),
+      el('button', { class:'principal', text:'Guardar', onclick:async () => {
+        const nombre = iSaga.value.trim(); if (!nombre) { iSaga.focus(); return; }
+        for (const [i, l] of elegidos.entries()) {
+          l.saga = nombre; l.num = nums[i].value === '' ? null : parseFloat(nums[i].value);
+          ['saga','num'].forEach(k => l.editados.includes(k) || l.editados.push(k));
+          await guardarLibro(l);
+        }
+        cerrarHoja(); modoSeleccion(false);
+      } })));
+};
 
 /* ---------- Hojas (fichas que suben desde abajo) ---------- */
 function abrirHoja(titulo, ...contenido) {
@@ -628,7 +769,7 @@ async function abrirLibro(l) {
   $('progreso').disabled = true; $('porcentaje').textContent = '–';
   try {
     const datos = await descargar(l.id);
-    if (l.escaneado !== l.modificado) escanear(l, datos.slice(0)).catch(() => {});
+    if (l.escaneado !== l.modificado) zipLocal(datos.slice(0)).then(z => escanear(l, z)).then(pintarPronto).catch(() => {});
     libro = ePub(datos);
     aplicarMargenes();
     rendition = libro.renderTo('visor', { width:'100%', height:'100%', flow:'paginated', spread:'none', allowScriptedContent:false });
