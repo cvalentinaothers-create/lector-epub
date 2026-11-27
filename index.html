@@ -2,125 +2,348 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lector EPUB – Prueba de Drive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f4">
+<title>Lector EPUB</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #faf8f4; color: #222; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  p.sub { color: #666; margin: 0 0 20px; font-size: 14px; }
-  button { font-size: 16px; padding: 12px 18px; border-radius: 10px; border: 1px solid #555; background: #fff; cursor: pointer; }
-  button.main { background: #2d2a26; color: #fff; border-color: #2d2a26; width: 100%; }
-  #estado { margin: 16px 0; font-size: 15px; }
-  .ok { color: #1d6b3a; } .error { color: #a32d2d; }
-  ul { list-style: none; padding: 0; margin: 0; }
-  li { background: #fff; border: 1px solid #e4e0d8; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  li span { font-size: 14px; word-break: break-word; }
-  li button { font-size: 13px; padding: 8px 10px; flex-shrink: 0; }
-  .res { font-size: 12px; color: #1d6b3a; display: block; margin-top: 4px; }
+  :root { --fondo:#faf8f4; --texto:#222; --suave:#777; --borde:#e4e0d8; --panel:#fff; }
+  body.oscuro { --fondo:#121212; --texto:#ddd; --suave:#999; --borde:#333; --panel:#1e1e1e; }
+  body.sepia  { --fondo:#f4ecd8; --texto:#5b4636; --suave:#8a7560; --borde:#dccfb2; --panel:#fbf5e6; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; }
+  body { font-family: system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
+  button { font: inherit; color: inherit; background: var(--panel); border:1px solid var(--borde); border-radius:10px; padding:10px 14px; cursor:pointer; }
+  button.principal { background:#2d2a26; color:#fff; border-color:#2d2a26; width:100%; padding:14px; }
+  .oculto { display:none !important; }
+
+  /* Biblioteca */
+  #biblioteca { padding:20px; max-width:700px; margin:0 auto; }
+  #biblioteca h1 { font-size:22px; margin:0 0 16px; }
+  #buscar { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--borde); background:var(--panel); color:var(--texto); margin:12px 0; }
+  #estado { margin:12px 0; font-size:15px; }
+  .error { color:#c0392b; }
+  #libros { list-style:none; padding:0; margin:0; }
+  #libros li { background:var(--panel); border:1px solid var(--borde); border-radius:10px; padding:14px; margin-bottom:8px; cursor:pointer; }
+  #libros li small { display:block; color:var(--suave); margin-top:4px; }
+
+  /* Lector */
+  #lector { position:fixed; inset:0; background:var(--fondo); }
+  #visor { position:absolute; top:0; bottom:0; left:0; right:0; padding:44px 20px 44px; }
+  .barra { position:absolute; left:0; right:0; background:var(--panel); border-color:var(--borde); display:flex; align-items:center; gap:8px; padding:8px 12px; z-index:5; transition: transform .2s; }
+  #barraSup { top:0; border-bottom:1px solid var(--borde); padding-top:max(8px, env(safe-area-inset-top)); }
+  #barraInf { bottom:0; border-top:1px solid var(--borde); padding-bottom:max(8px, env(safe-area-inset-bottom)); }
+  .barra button { border:none; background:none; padding:8px 10px; font-size:15px; }
+  #tituloLibro { flex:1; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #progreso { flex:1; }
+  #porcentaje { font-size:13px; color:var(--suave); min-width:44px; text-align:right; }
+  #lector.inmersivo #barraSup { transform:translateY(-110%); }
+  #lector.inmersivo #barraInf { transform:translateY(110%); }
+  #pieInfo { position:absolute; bottom:12px; left:0; right:0; text-align:center; font-size:12px; color:var(--suave); pointer-events:none; }
+  #lector:not(.inmersivo) #pieInfo { display:none; }
+
+  /* Paneles */
+  .panel { position:absolute; left:0; right:0; bottom:0; max-height:75%; overflow-y:auto; background:var(--panel); border-top:1px solid var(--borde); border-radius:16px 16px 0 0; padding:16px 20px max(20px, env(safe-area-inset-bottom)); z-index:10; }
+  .panel h2 { font-size:17px; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center; }
+  .panel h2 button { border:none; padding:4px 8px; }
+  .fila { margin:14px 0; }
+  .fila label { display:block; font-size:13px; color:var(--suave); margin-bottom:6px; }
+  .opciones { display:flex; gap:8px; flex-wrap:wrap; }
+  .opciones button.activo { border:2px solid var(--texto); }
+  input[type=range] { width:100%; }
+  #indice ul { list-style:none; padding-left:0; margin:0; }
+  #indice ul ul { padding-left:16px; }
+  #indice a { display:block; padding:10px 0; color:var(--texto); text-decoration:none; border-bottom:1px solid var(--borde); }
+  #cargando { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--suave); z-index:4; background:var(--fondo); }
 </style>
 </head>
 <body>
-<h1>Prueba de conexión con Drive</h1>
-<p class="sub">Paso 1 del lector: ver tus libros y descargar uno.</p>
 
-<button class="main" id="conectar">Conectar con Google Drive</button>
-<div id="estado"></div>
-<ul id="lista"></ul>
+<!-- Biblioteca -->
+<section id="biblioteca">
+  <h1>Mis libros</h1>
+  <button class="principal" id="conectar">Conectar con Google Drive</button>
+  <div id="estado"></div>
+  <input id="buscar" class="oculto" type="search" placeholder="Buscar por título">
+  <ul id="libros"></ul>
+</section>
+
+<!-- Lector -->
+<section id="lector" class="oculto">
+  <div id="barraSup" class="barra">
+    <button id="volver" aria-label="Volver">←</button>
+    <span id="tituloLibro"></span>
+    <button id="abrirIndice">Índice</button>
+    <button id="abrirAjustes">Aa</button>
+  </div>
+  <div id="visor"></div>
+  <div id="cargando">Abriendo libro…</div>
+  <div id="pieInfo"></div>
+  <div id="barraInf" class="barra">
+    <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" disabled>
+    <span id="porcentaje">–</span>
+  </div>
+
+  <div id="indice" class="panel oculto">
+    <h2>Índice <button data-cerrar>✕</button></h2>
+    <div id="listaIndice"></div>
+  </div>
+
+  <div id="ajustes" class="panel oculto">
+    <h2>Lectura <button data-cerrar>✕</button></h2>
+    <div class="fila"><label>Tema</label>
+      <div class="opciones" id="opTema">
+        <button data-v="claro">Claro</button><button data-v="sepia">Sepia</button><button data-v="oscuro">Oscuro</button>
+      </div></div>
+    <div class="fila"><label>Tipo de letra</label>
+      <div class="opciones" id="opLetra">
+        <button data-v="Georgia, serif" style="font-family:Georgia,serif">Georgia</button>
+        <button data-v="'Palatino Linotype', Palatino, serif" style="font-family:Palatino,serif">Palatino</button>
+        <button data-v="system-ui, sans-serif">Sans</button>
+        <button data-v="original">Del libro</button>
+      </div></div>
+    <div class="fila"><label>Tamaño: <span id="vTam"></span></label><input id="tam" type="range" min="70" max="200" step="5"></div>
+    <div class="fila"><label>Interlineado: <span id="vInter"></span></label><input id="inter" type="range" min="1.2" max="2.2" step="0.1"></div>
+    <div class="fila"><label>Márgenes: <span id="vMarg"></span></label><input id="marg" type="range" min="0" max="60" step="4"></div>
+  </div>
+</section>
 
 <script>
 const CLIENT_ID = '398448852310-1854s5s2fae8g7cej5dklcrldkuho77r.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/drive';
-let token = null;
-let cliente = null;
+const $ = id => document.getElementById(id);
 
-const estado = document.getElementById('estado');
-const lista = document.getElementById('lista');
+let token = null, clienteToken = null, todosLosLibros = [];
+let libro = null, rendition = null, libroActual = null, ubicacionesListas = false;
 
-function mostrar(texto, tipo) {
-  estado.textContent = texto;
-  estado.className = tipo || '';
-}
+/* ---------- Ajustes (se guardan en el dispositivo; la sincronización llega después) ---------- */
+const AJUSTES_BASE = { tema:'claro', letra:'Georgia, serif', tam:100, inter:1.5, marg:20 };
+let ajustes = Object.assign({}, AJUSTES_BASE, leerLocal('ajustes') || {});
+function leerLocal(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
-function prepararCliente() {
-  cliente = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: SCOPE,
-    callback: (resp) => {
-      if (resp.error) { mostrar('Google no dio acceso: ' + resp.error, 'error'); return; }
-      token = resp.access_token;
-      buscarLibros();
-    },
-    error_callback: (err) => mostrar('No se pudo abrir la ventana de Google: ' + (err.type || err.message), 'error')
+/* ---------- Conexión con Drive ---------- */
+function estado(t, err) { $('estado').textContent = t; $('estado').className = err ? 'error' : ''; }
+
+function pedirToken() {
+  return new Promise((resolver, rechazar) => {
+    if (!window.google || !google.accounts) { rechazar(new Error('Google todavía está cargando. Intenta de nuevo.')); return; }
+    clienteToken = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID, scope: SCOPE,
+      callback: r => r.error ? rechazar(new Error(r.error)) : (token = r.access_token, resolver()),
+      error_callback: e => rechazar(new Error(e.type || 'No se abrió la ventana de Google'))
+    });
+    clienteToken.requestAccessToken({ prompt: token ? '' : undefined });
   });
 }
 
-document.getElementById('conectar').addEventListener('click', () => {
-  if (!window.google || !google.accounts) { mostrar('Google todavía está cargando. Intenta de nuevo en un segundo.', 'error'); return; }
-  if (!cliente) prepararCliente();
-  cliente.requestAccessToken();
-});
-
-async function llamarDrive(url) {
-  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
-  if (!r.ok) throw new Error('Drive respondió ' + r.status + ': ' + (await r.text()).slice(0, 200));
+async function drive(url) {
+  let r = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+  if (r.status === 401) { await pedirToken(); r = await fetch(url, { headers: { Authorization: 'Bearer ' + token } }); }
+  if (!r.ok) throw new Error('Drive respondió ' + r.status);
   return r;
 }
 
-async function buscarLibros() {
-  mostrar('Buscando tus EPUB en Drive…');
-  lista.innerHTML = '';
+$('conectar').onclick = async () => {
+  try { await pedirToken(); await cargarBiblioteca(); }
+  catch (e) { estado('No se pudo conectar: ' + e.message, true); }
+};
+
+async function cargarBiblioteca() {
+  estado('Buscando tus libros…');
+  let pagina = '', lista = [];
+  do {
+    const q = encodeURIComponent("(mimeType='application/epub+zip' or name contains '.epub') and trashed=false");
+    const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + q +
+      '&fields=nextPageToken,files(id,name)&pageSize=1000&orderBy=name' + (pagina ? '&pageToken=' + pagina : ''))).json();
+    lista = lista.concat(d.files || []); pagina = d.nextPageToken;
+  } while (pagina);
+  todosLosLibros = lista;
+  $('conectar').classList.add('oculto');
+  $('buscar').classList.remove('oculto');
+  estado(lista.length + ' libros');
+  mostrarLibros('');
+}
+
+function mostrarLibros(filtro) {
+  const f = filtro.trim().toLowerCase();
+  $('libros').innerHTML = '';
+  todosLosLibros.filter(l => l.name.toLowerCase().includes(f)).forEach(l => {
+    const li = document.createElement('li');
+    li.textContent = l.name.replace(/\.epub$/i, '');
+    const pos = leerLocal('pos:' + l.id);
+    if (pos && pos.pct != null) { const s = document.createElement('small'); s.textContent = 'Leído ' + Math.round(pos.pct) + '%'; li.appendChild(s); }
+    li.onclick = () => abrirLibro(l);
+    $('libros').appendChild(li);
+  });
+}
+$('buscar').oninput = e => mostrarLibros(e.target.value);
+
+/* ---------- Abrir y leer ---------- */
+async function abrirLibro(archivo) {
+  libroActual = archivo; ubicacionesListas = false;
+  $('biblioteca').classList.add('oculto');
+  $('lector').classList.remove('oculto');
+  $('lector').classList.remove('inmersivo');
+  $('cargando').classList.remove('oculto');
+  $('cargando').textContent = 'Abriendo libro…';
+  $('tituloLibro').textContent = archivo.name.replace(/\.epub$/i, '');
+  $('progreso').disabled = true; $('porcentaje').textContent = '–';
   try {
-    let libros = [];
-    let pagina = '';
-    do {
-      const q = encodeURIComponent("(mimeType='application/epub+zip' or name contains '.epub') and trashed=false");
-      const url = 'https://www.googleapis.com/drive/v3/files?q=' + q +
-        '&fields=nextPageToken,files(id,name,size)&pageSize=1000&orderBy=name' +
-        (pagina ? '&pageToken=' + pagina : '');
-      const datos = await (await llamarDrive(url)).json();
-      libros = libros.concat(datos.files || []);
-      pagina = datos.nextPageToken;
-    } while (pagina);
-
-    if (!libros.length) { mostrar('Conectó bien, pero no encontré archivos EPUB en tu Drive.', 'error'); return; }
-    mostrar('Conectó bien. Encontré ' + libros.length + ' libros. Toca "Probar" en uno para descargarlo.', 'ok');
-
-    libros.forEach(libro => {
-      const li = document.createElement('li');
-      const nombre = document.createElement('span');
-      nombre.textContent = libro.name;
-      const boton = document.createElement('button');
-      boton.textContent = 'Probar';
-      boton.addEventListener('click', () => probarDescarga(libro, nombre, boton));
-      li.append(nombre, boton);
-      lista.appendChild(li);
+    const datos = await (await drive('https://www.googleapis.com/drive/v3/files/' + archivo.id + '?alt=media')).arrayBuffer();
+    libro = ePub(datos);
+    aplicarMargenes();
+    rendition = libro.renderTo('visor', { width:'100%', height:'100%', flow:'paginated', spread:'none', allowScriptedContent:false });
+    registrarTemas();
+    rendition.hooks.content.register(conectarGestos);
+    rendition.on('relocated', alMoverse);
+    const guardado = leerLocal('pos:' + archivo.id);
+    await rendition.display(guardado && guardado.cfi ? guardado.cfi : undefined);
+    $('cargando').classList.add('oculto');
+    libro.loaded.metadata.then(m => { if (m.title) $('tituloLibro').textContent = m.title; });
+    libro.loaded.navigation.then(n => pintarIndice(n.toc));
+    libro.locations.generate(1600).then(() => {
+      ubicacionesListas = true; $('progreso').disabled = false;
+      const loc = rendition.currentLocation(); if (loc && loc.start) alMoverse(loc);
     });
   } catch (e) {
-    mostrar('Error al buscar libros. ' + e.message, 'error');
+    $('cargando').textContent = 'No se pudo abrir el libro: ' + e.message;
   }
 }
 
-async function probarDescarga(libro, nombre, boton) {
-  boton.disabled = true;
-  boton.textContent = 'Descargando…';
-  try {
-    const r = await llamarDrive('https://www.googleapis.com/drive/v3/files/' + libro.id + '?alt=media');
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    const esEpub = bytes[0] === 0x50 && bytes[1] === 0x4B;
-    const mb = (bytes.length / 1048576).toFixed(1);
-    const res = document.createElement('span');
-    res.className = 'res';
-    res.textContent = esEpub ? 'Descargado (' + mb + ' MB) y es un EPUB válido' : 'Se descargó, pero no parece un EPUB válido';
-    if (!esEpub) res.style.color = '#a32d2d';
-    nombre.appendChild(res);
-    boton.textContent = 'Listo';
-  } catch (e) {
-    boton.disabled = false;
-    boton.textContent = 'Probar';
-    mostrar('Error al descargar "' + libro.name + '". ' + e.message, 'error');
+function alMoverse(loc) {
+  if (!loc || !loc.start) return;
+  let pct = null;
+  if (ubicacionesListas) {
+    pct = libro.locations.percentageFromCfi(loc.start.cfi) * 100;
+    $('progreso').value = pct.toFixed(1);
+    $('porcentaje').textContent = Math.round(pct) + '%';
   }
+  const cap = nombreCapitulo(loc.start.href);
+  $('pieInfo').textContent = (cap ? cap + ' · ' : '') + (pct != null ? Math.round(pct) + '%' : '');
+  const previo = leerLocal('pos:' + libroActual.id) || {};
+  guardarLocal('pos:' + libroActual.id, { cfi: loc.start.cfi, pct: pct != null ? pct : previo.pct, fecha: Date.now() });
 }
+
+let tocPlano = [];
+function pintarIndice(toc) {
+  tocPlano = [];
+  const armar = items => {
+    const ul = document.createElement('ul');
+    items.forEach(it => {
+      tocPlano.push(it);
+      const li = document.createElement('li');
+      const a = document.createElement('a'); a.href = '#'; a.textContent = it.label.trim();
+      a.onclick = e => { e.preventDefault(); rendition.display(it.href); cerrarPaneles(); };
+      li.appendChild(a);
+      if (it.subitems && it.subitems.length) li.appendChild(armar(it.subitems));
+      ul.appendChild(li);
+    });
+    return ul;
+  };
+  $('listaIndice').innerHTML = '';
+  $('listaIndice').appendChild(toc.length ? armar(toc) : Object.assign(document.createElement('p'), { textContent:'Este libro no trae índice.' }));
+}
+function nombreCapitulo(href) {
+  const base = (href || '').split('#')[0];
+  const it = tocPlano.find(t => t.href.split('#')[0].endsWith(base) || base.endsWith(t.href.split('#')[0]));
+  return it ? it.label.trim() : '';
+}
+
+$('progreso').onchange = e => {
+  if (!ubicacionesListas) return;
+  rendition.display(libro.locations.cfiFromPercentage(parseFloat(e.target.value) / 100));
+};
+
+function cerrarLibro() {
+  if (libro) libro.destroy();
+  libro = null; rendition = null;
+  cerrarPaneles();
+  $('lector').classList.add('oculto');
+  $('biblioteca').classList.remove('oculto');
+  mostrarLibros($('buscar').value);
+}
+$('volver').onclick = cerrarLibro;
+
+/* ---------- Gestos: tocar bordes, deslizar, tocar el centro ---------- */
+function conectarGestos(contents) {
+  const doc = contents.document;
+  let x0 = null, y0 = null, t0 = 0;
+  const xEnPantalla = (e, x) => contents.window.frameElement.getBoundingClientRect().left + x;
+  doc.addEventListener('touchstart', e => { const t = e.changedTouches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive:true });
+  doc.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    const x = xEnPantalla(e, t.clientX); x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? rendition.next() : rendition.prev(); return; }
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - t0 < 400) tocar(x, doc);
+  });
+  doc.addEventListener('click', e => { if (!('ontouchstart' in window)) tocar(xEnPantalla(e, e.clientX), doc); });
+  doc.addEventListener('keydown', teclas);
+}
+function tocar(x, doc) {
+  const sel = doc.getSelection && doc.getSelection();
+  if (sel && sel.toString().length) return;
+  if (!$('indice').classList.contains('oculto') || !$('ajustes').classList.contains('oculto')) { cerrarPaneles(); return; }
+  const ancho = window.innerWidth;
+  if (x < ancho * 0.3) rendition.prev();
+  else if (x > ancho * 0.7) rendition.next();
+  else $('lector').classList.toggle('inmersivo');
+}
+function teclas(e) {
+  if (!rendition) return;
+  if (e.key === 'ArrowRight') rendition.next();
+  if (e.key === 'ArrowLeft') rendition.prev();
+}
+document.addEventListener('keydown', teclas);
+
+/* ---------- Paneles ---------- */
+function cerrarPaneles() { $('indice').classList.add('oculto'); $('ajustes').classList.add('oculto'); }
+$('abrirIndice').onclick = () => { cerrarPaneles(); $('indice').classList.remove('oculto'); };
+$('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remove('oculto'); };
+document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
+
+/* ---------- Ajustes de lectura ---------- */
+const COLORES = { claro:{ bg:'#faf8f4', fg:'#222' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636' }, oscuro:{ bg:'#121212', fg:'#ddd' } };
+function registrarTemas() {
+  Object.entries(COLORES).forEach(([n, c]) => rendition.themes.register(n, {
+    body: { background: c.bg + ' !important', color: c.fg + ' !important' },
+    'p, div, span, li, h1, h2, h3, h4, h5, h6': { color: c.fg + ' !important', background: 'transparent !important' },
+    a: { color: c.fg + ' !important' }
+  }));
+  aplicarAjustes();
+}
+function aplicarMargenes() {
+  $('visor').style.paddingLeft = $('visor').style.paddingRight = ajustes.marg + 'px';
+}
+function aplicarAjustes() {
+  document.body.className = ajustes.tema === 'claro' ? '' : ajustes.tema;
+  document.querySelector('meta[name=theme-color]').content = COLORES[ajustes.tema].bg;
+  aplicarMargenes();
+  if (rendition) {
+    rendition.themes.select(ajustes.tema);
+    if (ajustes.letra === 'original') rendition.themes.override('font-family', 'inherit');
+    else rendition.themes.override('font-family', ajustes.letra, true);
+    rendition.themes.fontSize(ajustes.tam + '%');
+    rendition.themes.override('line-height', String(ajustes.inter), true);
+    rendition.resize();
+  }
+  $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
+  $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
+  $('marg').value = ajustes.marg; $('vMarg').textContent = ajustes.marg + ' px';
+  marcarActivo('opTema', ajustes.tema); marcarActivo('opLetra', ajustes.letra);
+  guardarLocal('ajustes', ajustes);
+}
+function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
+document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => { ajustes.tema = b.dataset.v; aplicarAjustes(); });
+document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; aplicarAjustes(); });
+$('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); aplicarAjustes(); };
+$('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; aplicarAjustes(); };
+$('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); aplicarAjustes(); };
+
+aplicarAjustes();
 </script>
 </body>
 </html>
