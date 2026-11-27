@@ -3,53 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#faf8f4">
+<meta name="theme-color" content="#f4f2fb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <title>Lector EPUB</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
 <style>
-  :root { --fondo:#faf8f4; --texto:#222; --suave:#777; --borde:#e4e0d8; --panel:#fff; }
-  body.oscuro { --fondo:#121212; --texto:#ddd; --suave:#999; --borde:#333; --panel:#1e1e1e; }
-  body.sepia  { --fondo:#f4ecd8; --texto:#5b4636; --suave:#8a7560; --borde:#dccfb2; --panel:#fbf5e6; }
+  :root { --fondo:#f4f2fb; --texto:#24213a; --suave:#6d6a86; --borde:#e4e1f6; --panel:#fff; --acento:#3a3570;
+    --verde-bg:#dff1e8; --verde:#1f5a41; --naranja-bg:#fde9d9; --naranja:#7a3d12; --lila-bg:#e4e1f6; --lila:#3a3570; }
+  body.oscuro { --fondo:#15141c; --texto:#e9e7f3; --suave:#a4a1ba; --borde:#2b2a38; --panel:#201f2b; --acento:#c9c4f2;
+    --verde-bg:#1d3a2e; --verde:#9fdcbf; --naranja-bg:#44291a; --naranja:#f5c39b; --lila-bg:#2d2a4a; --lila:#c9c4f2; }
+  body.sepia  { --fondo:#f4ecd8; --texto:#5b4636; --suave:#7d6a55; --borde:#e4d6b8; --panel:#fbf5e6; --acento:#5b4636; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; }
-  body { font-family: system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
-  button { font: inherit; color: inherit; background: var(--panel); border:1px solid var(--borde); border-radius:10px; padding:10px 14px; cursor:pointer; }
-  button.principal { background:#2d2a26; color:#fff; border-color:#2d2a26; width:100%; padding:14px; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
+  button { font: inherit; color: inherit; background: var(--panel); border:1px solid var(--borde); border-radius:12px; padding:10px 14px; cursor:pointer; }
+  button.principal { background:var(--acento); color:var(--fondo); border-color:var(--acento); width:100%; padding:14px; font-weight:500; }
   .oculto { display:none !important; }
 
   /* Biblioteca */
-  #biblioteca, #vistaSaga { padding:16px 14px 40px; max-width:900px; margin:0 auto; }
-  .cabecera { display:flex; align-items:center; gap:10px; margin:4px 0 12px; }
-  .cabecera h1 { font-size:22px; margin:0; flex:1; }
-  .cabecera button { padding:8px 12px; }
-  #buscar { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--borde); background:var(--panel); color:var(--texto); }
-  .controles { display:flex; gap:8px; margin:10px 0; align-items:center; }
-  .controles select { font:inherit; color:var(--texto); background:var(--panel); border:1px solid var(--borde); border-radius:10px; padding:8px; }
-  .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:10px; scrollbar-width:none; }
-  .chips button { padding:6px 12px; border-radius:20px; font-size:14px; white-space:nowrap; flex-shrink:0; }
-  .chips button.activo { background:var(--texto); color:var(--fondo); border-color:var(--texto); }
-  #estado { margin:8px 0; font-size:14px; color:var(--suave); }
+  #biblioteca, #vistaSaga { padding:24px 18px 40px; max-width:960px; margin:0 auto; }
+  .cabecera { display:flex; align-items:center; gap:10px; margin:0 0 14px; }
+  .cabecera h1 { font-size:30px; font-weight:700; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cabecera button { height:44px; padding:0 16px; border:none; border-radius:14px; background:var(--lila-bg); color:var(--lila); font-weight:500; }
+  .buscador { display:flex; align-items:center; gap:10px; height:48px; padding:0 16px; border-radius:16px; background:var(--panel); margin-bottom:14px; }
+  .buscador svg { flex-shrink:0; }
+  #buscar { flex:1; min-width:0; border:none; background:transparent; font:inherit; font-size:15px; color:var(--texto); outline:none; }
+  .contadores { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:18px; }
+  .contadores button { border:none; border-radius:16px; padding:12px; text-align:left; outline:2px solid transparent; outline-offset:-2px; }
+  .contadores button b { display:block; font-size:22px; }
+  .contadores button span { font-size:13px; }
+  .contadores button.activo { outline-color:currentColor; }
+  .t-verde { background:var(--verde-bg) !important; color:var(--verde) !important; }
+  .t-naranja { background:var(--naranja-bg) !important; color:var(--naranja) !important; }
+  .t-lila { background:var(--lila-bg) !important; color:var(--lila) !important; }
+  h2.seccion { font-size:20px; font-weight:700; margin:0 0 10px; }
+  .carrusel { display:flex; gap:12px; overflow-x:auto; margin:0 -18px 20px; padding:0 18px 4px; scrollbar-width:none; }
+  .ahora { flex:0 0 230px; background:var(--panel); border-radius:16px; padding:12px; display:flex; gap:12px; cursor:pointer; }
+  .ahora .tapa { width:52px; flex-shrink:0; border-radius:6px; }
+  .ahora .info { min-width:0; display:flex; flex-direction:column; justify-content:space-between; flex:1; }
+  .ahora .t { font-size:14px; font-weight:700; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .ahora .s { font-size:12px; color:var(--suave); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ahora .p { font-size:12px; font-weight:700; color:var(--acento); }
+  .titSeccion { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  .titSeccion h2 { margin:0; }
+  .titSeccion select { font:inherit; font-size:13px; color:var(--suave); background:transparent; border:none; padding:6px 0; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; scrollbar-width:none; }
+  .chips button { padding:6px 14px; border-radius:20px; font-size:14px; white-space:nowrap; flex-shrink:0; border:none; background:var(--panel); }
+  .chips button.activo { background:var(--acento); color:var(--fondo); }
+  #estado { margin:0 0 10px; font-size:13px; color:var(--suave); }
+  #estado:empty { display:none; }
   .error { color:#c0392b !important; }
-  .grilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:18px 14px; }
-  .tarjeta { position:relative; cursor:pointer; min-width:0; }
-  .tapa { position:relative; aspect-ratio:2/3; border-radius:6px; overflow:hidden; background:#8a8278; display:flex; align-items:flex-end; }
+  #conectar, #actualizar { margin-bottom:12px; }
+  #actualizar { width:100%; border:none; background:var(--panel); color:var(--suave); font-size:14px; }
+  .grilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:14px; }
+  .tarjeta { position:relative; cursor:pointer; min-width:0; background:var(--panel); border-radius:20px; padding:12px; }
+  .tapa { position:relative; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:#8a8278; display:flex; align-items:flex-end; }
   .tapa img { width:100%; height:100%; object-fit:cover; display:block; }
-  .tapa .sinTapa { padding:8px; color:#fff; font-size:13px; line-height:1.25; font-weight:600; word-break:break-word; }
-  .pila .tapa { box-shadow: 4px -4px 0 -1px var(--fondo), 4px -4px 0 0 var(--suave), 8px -8px 0 -1px var(--fondo), 8px -8px 0 0 var(--suave); overflow:visible; margin:8px 8px 0 0; }
-  .pila .tapa img, .pila .tapa .sinTapa { border-radius:6px; }
-  .contador { position:absolute; top:-12px; right:-12px; background:var(--texto); color:var(--fondo); font-size:12px; font-weight:600; border-radius:12px; min-width:24px; height:24px; display:flex; align-items:center; justify-content:center; padding:0 6px; z-index:2; }
-  .tarjeta .nombre { font-size:13px; margin-top:6px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .tarjeta .detalle { font-size:12px; color:var(--suave); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .barrita { height:3px; background:var(--borde); border-radius:2px; margin-top:4px; overflow:hidden; }
-  .barrita div { height:100%; background:var(--texto); }
-  .mas { position:absolute; top:4px; right:4px; width:30px; height:30px; padding:0; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; border:none; font-size:16px; line-height:30px; z-index:3; }
-  .pila .mas { display:none; }
-  .vacio { color:var(--suave); padding:30px 0; text-align:center; }
-
-  .elegido .tapa { outline:3px solid var(--texto); outline-offset:2px; }
-  .elegido::after { content:'✓'; position:absolute; top:6px; left:6px; width:26px; height:26px; border-radius:50%; background:var(--texto); color:var(--fondo); display:flex; align-items:center; justify-content:center; font-size:15px; z-index:4; }
+  .tapa .sinTapa { padding:6px; color:#fff; font-size:11px; line-height:1.2; font-weight:700; word-break:break-word; }
+  .abanico { position:relative; height:156px; margin-bottom:8px; }
+  .abanico .tapa { position:absolute; top:4px; width:92px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .abanico .tapa.c0 { left:6px; z-index:3; }
+  .abanico .tapa.c1 { left:20px; top:7px; transform:rotate(4deg); z-index:2; }
+  .abanico .tapa.c2 { left:34px; top:10px; transform:rotate(9deg); z-index:1; }
+  .insignia { position:absolute; right:0; top:0; padding:4px 10px; border-radius:10px; font-size:12px; font-weight:700; z-index:4; }
+  .tarjeta .nombre { font-size:15px; font-weight:700; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:24px; }
+  .tarjeta .detalle { font-size:13px; color:var(--suave); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .barrita { height:4px; background:var(--borde); border-radius:2px; margin-top:8px; overflow:hidden; }
+  .barrita div { height:100%; background:var(--acento); }
+  .mas { position:absolute; right:6px; bottom:6px; width:36px; height:36px; padding:0; border:none; background:transparent; color:var(--suave); font-size:20px; line-height:36px; z-index:5; }
+  .vacio { color:var(--suave); padding:30px 0; text-align:center; grid-column:1/-1; }
+  .tarjeta.elegido { outline:3px solid var(--acento); }
+  .elegido::after { content:'✓'; position:absolute; top:6px; left:6px; width:26px; height:26px; border-radius:50%; background:var(--acento); color:var(--fondo); display:flex; align-items:center; justify-content:center; font-size:15px; z-index:6; }
   body.modoSel .mas { display:none; }
   body.modoSel #biblioteca { padding-bottom:90px; }
   #barraSel { position:fixed; left:0; right:0; bottom:0; z-index:15; background:var(--panel); border-top:1px solid var(--borde); display:flex; gap:8px; align-items:center; padding:10px 14px max(10px, env(safe-area-inset-bottom)); }
@@ -113,17 +142,26 @@
 
 <!-- Biblioteca -->
 <section id="biblioteca">
-  <div class="cabecera"><h1>Mis libros</h1><button id="seleccionar">Seleccionar</button></div>
-  <button class="principal" id="conectar">Conectar con Google Drive</button>
+  <div class="cabecera"><h1>Hola, Coni</h1><button id="seleccionar">Seleccionar</button></div>
+  <button class="principal oculto" id="conectar">Conectar con Google Drive</button>
+  <button id="actualizar" class="oculto">Actualizar desde Drive</button>
   <div id="estado"></div>
-  <input id="buscar" type="search" placeholder="Buscar por título, autor o saga">
-  <div class="controles">
-    <label for="orden" style="font-size:14px;color:var(--suave)">Ordenar</label>
-    <select id="orden">
-      <option value="ultimo">Último leído</option>
-      <option value="autor">Autor</option>
-      <option value="titulo">Título</option>
-      <option value="agregado">Agregado</option>
+  <label class="buscador">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--suave)" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+    <input id="buscar" type="search" placeholder="Buscar en tu biblioteca" aria-label="Buscar">
+  </label>
+  <div class="contadores" id="contadores"></div>
+  <div id="bloqueAhora">
+    <h2 class="seccion">Leyendo ahora</h2>
+    <div class="carrusel" id="carrusel"></div>
+  </div>
+  <div class="titSeccion">
+    <h2 class="seccion">Tus sagas y libros</h2>
+    <select id="orden" aria-label="Ordenar">
+      <option value="ultimo">Último leído ▾</option>
+      <option value="autor">Autor ▾</option>
+      <option value="titulo">Título ▾</option>
+      <option value="agregado">Agregado ▾</option>
     </select>
   </div>
   <div class="chips" id="filtros"></div>
@@ -251,10 +289,19 @@ function pedirToken() {
     if (!window.google || !google.accounts) { rechazar(new Error('Google todavía está cargando. Intenta de nuevo.')); return; }
     clienteToken = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID, scope: SCOPE,
-      callback: r => r.error ? rechazar(new Error(r.error)) : (token = r.access_token, resolver()),
+      callback: r => {
+        if (r.error) { rechazar(new Error(r.error)); return; }
+        token = r.access_token;
+        guardarLocal('sesion', { token, vence: Date.now() + (parseInt(r.expires_in, 10) || 3600) * 1000 - 60000 });
+        resolver();
+        if (!leerLocal('correo')) fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers:{ Authorization:'Bearer ' + token } })
+          .then(x => x.json()).then(d => d.user && guardarLocal('correo', d.user.emailAddress)).catch(() => {});
+      },
       error_callback: e => rechazar(new Error(e.type || 'No se abrió la ventana de Google'))
     });
-    clienteToken.requestAccessToken({ prompt: token ? '' : undefined });
+    const correo = leerLocal('correo');
+    // Si ya diste permiso antes, Google no vuelve a preguntar: la ventana se abre y se cierra sola.
+    clienteToken.requestAccessToken(correo ? { prompt:'', hint:correo } : {});
   });
 }
 
@@ -304,7 +351,7 @@ async function sincronizarListaDrive() {
   }
   for (const id of [...libros.keys()]) if (!enDrive.has(id)) { libros.delete(id); await DB.borrar(id); }
   await Promise.all([...libros.values()].map(l => DB.poner(l)));
-  $('conectar').classList.add('oculto');
+  $('conectar').classList.add('oculto'); $('actualizar').classList.add('oculto');
   pintar();
   escanearPendientes();
 }
@@ -500,12 +547,31 @@ function pasaFiltro(l, q) {
 }
 
 function pintarFiltros() {
-  const ops = [['todos','Todos'], ['leyendo','Leyendo'], ['por leer','Por leer'], ['leido','Leídos'], ...colecciones.map(c => ['col:' + c, c])];
+  const todos = [...libros.values()];
+  const cuenta = e => todos.filter(l => l.estado === e).length;
+  const tarjetas = [['leyendo','Leyendo','t-verde'], ['por leer','Por leer','t-naranja'], ['leido','Leídos','t-lila']];
+  $('contadores').replaceChildren(...tarjetas.map(([v, t, c]) => el('button', { class: c + (filtro === v ? ' activo' : ''),
+    'aria-pressed': filtro === v ? 'true' : 'false', onclick:() => { filtro = filtro === v ? 'todos' : v; pintar(); } },
+    el('b', { text:String(cuenta(v)) }), el('span', { text:t }))));
+  const ops = colecciones.length || filtro !== 'todos' ? [['todos','Todos'], ...colecciones.map(c => ['col:' + c, c])] : [];
   $('filtros').replaceChildren(...ops.map(([v, t]) => el('button', { class: filtro === v ? 'activo' : '', text:t, onclick:() => { filtro = v; pintar(); } })));
+}
+
+function pintarAhora() {
+  const leyendo = [...libros.values()].filter(l => l.estado === 'leyendo').sort((a, b) => (b.ultimoLeido || 0) - (a.ultimoLeido || 0));
+  const mostrar = leyendo.length && filtro === 'todos' && !$('buscar').value.trim() && !seleccionando;
+  $('bloqueAhora').classList.toggle('oculto', !mostrar);
+  if (!mostrar) return;
+  $('carrusel').replaceChildren(...leyendo.map(l => el('div', { class:'ahora', onclick:() => abrirLibro(l) },
+    tapa(portadaDe(l), l.titulo),
+    el('div', { class:'info' },
+      el('div', {}, el('div', { class:'t', text:l.titulo }), el('div', { class:'s', text: l.saga ? l.saga + (l.num != null ? ' · ' + l.num : '') : (l.autor || '') })),
+      el('div', { class:'p', text: l.pct != null ? Math.round(l.pct) + '%' : 'Recién empezado' })))));
 }
 
 function pintar() {
   pintarFiltros();
+  pintarAhora();
   const q = $('buscar').value.trim().toLowerCase();
   const orden = $('orden').value;
   const visibles = [...libros.values()].filter(l => pasaFiltro(l, q));
@@ -535,29 +601,43 @@ function pintar() {
   if (sagaAbierta) pintarSaga();
 }
 
+const COLOR_ESTADO = { 'leyendo':'t-verde', 'por leer':'t-naranja', 'leido':'t-lila' };
+
+function abanico(portadas, titulo, insignia, claseInsignia) {
+  const caja = el('div', { class:'abanico' });
+  portadas.slice(0, 3).forEach((src, i) => { const t = tapa(src, i === 0 ? titulo : ''); t.classList.add('c' + i); caja.append(t); });
+  if (insignia) caja.append(el('span', { class:'insignia ' + claseInsignia, text:insignia }));
+  return caja;
+}
+
 function tarjetaLibro(l, enSaga) {
-  const detalle = enSaga ? (l.num != null ? 'Tomo ' + l.num + ' · ' : '') + ESTADOS[l.estado] : (l.autor || ESTADOS[l.estado]);
+  const detalle = enSaga ? (l.num != null ? 'Tomo ' + l.num : (l.autor || '')) : (l.autor || '');
   const t = el('div', { class:'tarjeta' + (seleccion.includes(l.id) ? ' elegido' : ''), onclick:() => seleccionando ? alternar([l.id]) : abrirLibro(l) },
-    tapa(portadaDe(l), l.titulo),
-    el('button', { class:'mas', 'aria-label':'Detalles', text:'⋯', onclick:e => { e.stopPropagation(); fichaLibro(l); } }),
+    abanico([portadaDe(l)], l.titulo, ESTADOS[l.estado], COLOR_ESTADO[l.estado]),
     el('div', { class:'nombre', text:l.titulo }),
-    el('div', { class:'detalle', text:detalle }));
+    el('div', { class:'detalle', text:detalle || ' ' }),
+    el('button', { class:'mas', 'aria-label':'Detalles de ' + l.titulo, text:'⋯', onclick:e => { e.stopPropagation(); fichaLibro(l); } }));
   if (l.estado === 'leyendo' && l.pct != null) {
-    const b = el('div', { class:'barrita' }, el('div')); b.firstChild.style.width = Math.round(l.pct) + '%'; t.append(b);
+    const b = el('div', { class:'barrita' }, el('div')); b.firstChild.style.width = Math.round(l.pct) + '%'; t.insertBefore(b, t.lastChild);
   }
   return t;
 }
 
 function tarjetaSaga(it) {
-  const leidos = it.tomos.filter(t => t.estado === 'leido').length;
-  const total = tomosDeSaga(it.saga).length;
-  const ids = tomosDeSaga(it.saga).map(t => t.id);
+  const tomos = tomosDeSaga(it.saga);
+  const total = tomos.length, leidos = tomos.filter(t => t.estado === 'leido').length;
+  const ids = tomos.map(t => t.id);
   const todos = ids.every(id => seleccion.includes(id));
-  return el('div', { class:'tarjeta pila' + (seleccionando && todos ? ' elegido' : ''), onclick:() => seleccionando ? alternar(ids) : abrirSaga(it.saga) },
-    el('span', { class:'contador', text:String(total) }),
-    tapa(portadaSaga(it.saga, tomosDeSaga(it.saga)), it.saga),
+  // la primera portada es la elegida para la saga; detrás, las de otros tomos
+  const principal = portadaSaga(it.saga, tomos);
+  const otras = tomos.map(portadaDe).filter(p => p && p !== principal);
+  const portadas = [principal, ...otras, null, null].slice(0, Math.min(3, total));
+  const actual = tomos.filter(t => t.estado === 'leyendo').sort((a, b) => b.ultimoLeido - a.ultimoLeido)[0];
+  const detalle = actual ? 'Vas en el tomo ' + (actual.num ?? '?') : leidos === total ? 'Saga terminada' : leidos + ' de ' + total + ' leídos';
+  return el('div', { class:'tarjeta' + (seleccionando && todos ? ' elegido' : ''), onclick:() => seleccionando ? alternar(ids) : abrirSaga(it.saga) },
+    abanico(portadas, it.saga, total + (total === 1 ? ' tomo' : ' tomos'), actual ? 't-verde' : leidos === total ? 't-lila' : 't-naranja'),
     el('div', { class:'nombre', text:it.saga }),
-    el('div', { class:'detalle', text: leidos + ' de ' + total + ' leídos' }));
+    el('div', { class:'detalle', text:detalle }));
 }
 
 function abrirSaga(nombre) {
@@ -768,6 +848,7 @@ async function abrirLibro(l) {
   $('tituloLibro').textContent = l.titulo;
   $('progreso').disabled = true; $('porcentaje').textContent = '–';
   try {
+    if (!token) { $('cargando').textContent = 'Conectando con Drive…'; await pedirToken(); sincronizarListaDrive().catch(() => {}); }
     const datos = await descargar(l.id);
     if (l.escaneado !== l.modificado) zipLocal(datos.slice(0)).then(z => escanear(l, z)).then(pintarPronto).catch(() => {});
     libro = ePub(datos);
@@ -850,6 +931,19 @@ function cerrarLibro() {
 }
 $('volver').onclick = cerrarLibro;
 
+function mostrarAccesoDrive() {
+  if (token) return;
+  if (libros.size) {
+    // ya hay estantería guardada: se muestra igual, y Drive se conecta solo al abrir un libro
+    $('conectar').classList.add('oculto'); $('actualizar').classList.remove('oculto');
+    estado(libros.size + ' libros');
+  } else $('conectar').classList.remove('oculto');
+}
+$('actualizar').onclick = async () => {
+  try { await pedirToken(); await sincronizarListaDrive(); }
+  catch (e) { estado('No se pudo conectar: ' + e.message, true); }
+};
+
 /* ---------- Inicio: mostrar lo guardado en el dispositivo ---------- */
 (async () => {
   $('orden').value = leerLocal('orden') || 'ultimo';
@@ -859,8 +953,12 @@ $('volver').onclick = cerrarLibro;
     sagasConfig = (await DB.leer('sagas')) || {};
     colecciones = (await DB.leer('colecciones')) || [];
   } catch (e) { estado('No se pudo abrir el almacenamiento del dispositivo: ' + e.message, true); }
-  if (libros.size) estado(libros.size + ' libros. Conecta Drive para abrirlos o ver libros nuevos.');
   pintar();
+  const sesion = leerLocal('sesion');
+  if (sesion && sesion.vence > Date.now()) {
+    token = sesion.token;            // sesión todavía vigente: entra sin preguntar
+    sincronizarListaDrive().catch(() => { token = null; mostrarAccesoDrive(); });
+  } else mostrarAccesoDrive();
 })();
 
 /* ---------- Gestos: tocar bordes, deslizar, tocar el centro ---------- */
@@ -902,7 +1000,7 @@ $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remo
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
 /* ---------- Ajustes de lectura ---------- */
-const COLORES = { claro:{ bg:'#faf8f4', fg:'#222' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636' }, oscuro:{ bg:'#121212', fg:'#ddd' } };
+const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636' }, oscuro:{ bg:'#121212', fg:'#ddd' } };
 const TAM_BASE_PX = 21;
 function cssLectura() {
   const c = COLORES[ajustes.tema];
@@ -947,7 +1045,8 @@ function aplicarMargenes() {
 }
 function aplicarAjustes() {
   document.body.className = ajustes.tema === 'claro' ? '' : ajustes.tema;
-  document.querySelector('meta[name=theme-color]').content = COLORES[ajustes.tema].bg;
+  document.querySelector('meta[name=theme-color]').content = ajustes.tema === 'claro' ? '#f4f2fb' : COLORES[ajustes.tema].bg;
+  $('lector').style.background = COLORES[ajustes.tema].bg;
   aplicarMargenes();
   if (rendition && rendition.manager) {
     rendition.getContents().forEach(ponerEstilo);
@@ -967,6 +1066,8 @@ $('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value
 $('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); aplicarAjustes(); };
 
 aplicarAjustes();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
