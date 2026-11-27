@@ -139,6 +139,21 @@
   #indice ul { list-style:none; padding-left:0; margin:0; }
   #indice ul ul { padding-left:16px; }
   #indice a { display:block; padding:10px 0; color:var(--texto); text-decoration:none; border-bottom:1px solid var(--borde); }
+  #botonMarcador.marcado { color:#d9534f; }
+  #botonMarcador.marcado svg { fill:currentColor; }
+  #barraSeleccion { position:absolute; left:50%; transform:translateX(-50%); bottom:76px; z-index:11; display:flex; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--borde); border-radius:24px; padding:8px 12px; box-shadow:0 6px 20px rgba(0,0,0,.15); }
+  .puntoColor { width:34px; height:34px; border-radius:50%; padding:0; border:2px solid transparent; }
+  .puntoColor.activo { border-color:var(--texto); }
+  .accionSel { border:none; background:none; padding:6px 8px; font-weight:500; }
+  .itemMarca { padding:12px 0; border-bottom:1px solid var(--borde); cursor:pointer; }
+  .cabItem { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--suave); }
+  .cabItem span:nth-child(2), .cabItem span:first-child { flex:1; }
+  .punto { width:12px; height:12px; border-radius:50%; flex:0 0 12px !important; }
+  .mini { padding:4px 10px; font-size:12px; border-radius:8px; }
+  .textoItem { margin-top:4px; font-size:14px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .notaItem { margin-top:6px; font-size:13px; color:var(--suave); font-style:italic; }
+  .cita { margin:0 0 8px; padding:10px 12px; background:var(--fondo); border-radius:10px; font-size:14px; line-height:1.45; max-height:160px; overflow:auto; }
+  .peligro { color:#c0392b !important; }
   #cargando { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--suave); z-index:4; background:var(--fondo); }
 </style>
 </head>
@@ -192,6 +207,7 @@
   <div id="barraSup" class="barra">
     <button id="volver" aria-label="Volver">←</button>
     <span id="tituloLibro"></span>
+    <button id="botonMarcador" aria-label="Marcar esta página"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
     <button id="abrirIndice">Índice</button>
     <button id="abrirAjustes">Aa</button>
   </div>
@@ -203,9 +219,15 @@
     <span id="porcentaje">–</span>
   </div>
 
+  <div id="barraSeleccion" class="oculto"></div>
+
   <div id="indice" class="panel oculto">
-    <h2>Índice <button data-cerrar>✕</button></h2>
-    <div id="listaIndice"></div>
+    <h2><span class="pestanas">
+      <button id="ppIndice" class="activo">Índice</button><button id="ppSubrayados">Subrayados</button><button id="ppMarcadores">Marcadores</button>
+    </span><button data-cerrar aria-label="Cerrar">✕</button></h2>
+    <div id="cajaIndice"><div id="listaIndice"></div></div>
+    <div id="cajaSubrayados" class="oculto"><div id="listaSubrayados"></div></div>
+    <div id="cajaMarcadores" class="oculto"><div id="listaMarcadores"></div></div>
   </div>
 
   <div id="ajustes" class="panel oculto">
@@ -601,7 +623,7 @@ function pintar() {
     orden === 'agregado' ? b.agregado - a.agregado :
     b.ultimo - a.ultimo || txt(a.titulo, b.titulo));
 
-  const enPestana = pestana === 'sagas' ? items.filter(it => it.saga) : pestana === 'sueltos' ? items.filter(it => !it.saga) : items;
+  const enPestana = pestana === 'sagas' ? items.filter(it => it.saga) : pestana === 'sueltos' ? items.filter(it => !it.saga) : items.slice();
   document.querySelectorAll('#pestanas button').forEach(b => { const a = b.dataset.p === pestana; b.classList.toggle('activo', a); b.setAttribute('aria-selected', a); });
   items.length = 0; items.push(...enPestana);
   const est = $('estante');
@@ -768,6 +790,7 @@ function fichaLibro(l) {
     el('div', { class:'campo' }, el('label', { text:'Colecciones' }), cajaCol,
       el('div', { style:'display:flex;gap:8px;margin-top:6px' }, iNuevaCol, el('button', { text:'Agregar', onclick:agregarCol }))),
     el('div', { class:'acciones' },
+      el('button', { class:'peligro', text:'Borrar', onclick:() => borrarLibro(l) }),
       el('button', { text:'Abrir', onclick:() => { cerrarHoja(); abrirLibro(l); } }),
       el('button', { class:'principal', text:'Guardar', onclick:async () => {
         const nuevos = { titulo:iTitulo.value.trim() || l.titulo, autor:iAutor.value.trim(), saga:iSaga.value.trim(),
@@ -868,8 +891,10 @@ async function abrirLibro(l) {
     registrarTemas();
     rendition.hooks.content.register(conectarGestos);
     rendition.on('relocated', alMoverse);
+    rendition.on('selected', alSeleccionar);
     await rendition.display(l.cfi || undefined);
     $('cargando').classList.add('oculto');
+    pintarTodasLasMarcas();
     if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
     l.ultimoLeido = Date.now(); guardarLibro(l);
     libro.loaded.navigation.then(n => pintarIndice(n.toc));
@@ -898,6 +923,7 @@ function alMoverse(loc) {
   if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); ofrecerSiguiente(l); }
   clearTimeout(guardadoPendiente);
   guardadoPendiente = setTimeout(() => { guardarLibro(l); programarSubida(); }, 800);
+  actualizarBotonMarcador();
 }
 
 let tocPlano = [];
@@ -933,6 +959,7 @@ $('progreso').onchange = e => {
 function cerrarLibro() {
   if (libroActual) { clearTimeout(guardadoPendiente); guardarLibro(libroActual); }
   document.querySelectorAll('.avisoSiguiente').forEach(x => x.remove());
+  limpiarSeleccion();
   setTimeout(sincronizar, 0);
   if (libro) libro.destroy();
   libro = null; rendition = null; libroActual = null;
@@ -956,6 +983,147 @@ $('actualizar').onclick = async () => {
   try { await pedirToken(); await sincronizarListaDrive(); }
   catch (e) { estado('No se pudo conectar: ' + e.message, true); }
 };
+
+/* ---------- Subrayados, notas y marcadores ---------- */
+const COLORES_SUB = { amarillo:'#f7d354', verde:'#8ed1a5', azul:'#8cb8f0', rosa:'#f2a0c0' };
+let seleccionActual = null;   // { cfi, texto, contents }
+
+function marcasCambiaron(l) { l.tMarcas = Date.now(); guardarLibro(l); programarSubida(); }
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function pintarSubrayado(s) {
+  try { rendition.annotations.remove(s.cfi, 'highlight'); } catch {}
+  rendition.annotations.add('highlight', s.cfi, { id:s.id }, () => editarSubrayado(s.id), 'sub-' + s.id,
+    { fill:COLORES_SUB[s.color] || COLORES_SUB.amarillo, 'fill-opacity': ajustes.tema === 'oscuro' ? '0.3' : '0.38', 'mix-blend-mode': ajustes.tema === 'oscuro' ? 'normal' : 'multiply' });
+}
+function pintarTodasLasMarcas() {
+  (libroActual.subrayados || []).forEach(pintarSubrayado);
+  actualizarBotonMarcador();
+}
+
+function alSeleccionar(cfi, contents) {
+  const texto = (contents.window.getSelection() || '').toString().trim();
+  if (!texto) return;
+  seleccionActual = { cfi, texto, contents };
+  mostrarBarraSeleccion();
+}
+function limpiarSeleccion() {
+  if (seleccionActual && seleccionActual.contents) { try { seleccionActual.contents.window.getSelection().removeAllRanges(); } catch {} }
+  seleccionActual = null; $('barraSeleccion').classList.add('oculto');
+}
+function mostrarBarraSeleccion() {
+  const b = $('barraSeleccion');
+  b.replaceChildren(
+    ...Object.entries(COLORES_SUB).map(([nombre, c]) => {
+      const bt = el('button', { class:'puntoColor', 'aria-label':'Subrayar en ' + nombre, onclick:() => crearSubrayado(nombre) });
+      bt.style.background = c; return bt;
+    }),
+    el('button', { class:'accionSel', text:'Nota', onclick:() => crearSubrayado('amarillo', true) }),
+    el('button', { class:'accionSel', 'aria-label':'Cancelar', text:'✕', onclick:limpiarSeleccion }));
+  b.classList.remove('oculto');
+}
+function crearSubrayado(color, conNota) {
+  if (!seleccionActual) return;
+  const l = libroActual;
+  const s = { id:nuevoId(), cfi:seleccionActual.cfi, texto:seleccionActual.texto.slice(0, 1200), color, nota:'', t:Date.now(),
+    pct: ubicacionesListas ? Math.round(libro.locations.percentageFromCfi(seleccionActual.cfi) * 100) : null };
+  l.subrayados = [...(l.subrayados || []), s];
+  limpiarSeleccion(); pintarSubrayado(s); marcasCambiaron(l);
+  if (conNota) editarSubrayado(s.id, true);
+}
+function editarSubrayado(id, enfocarNota) {
+  const l = libroActual; const s = (l.subrayados || []).find(x => x.id === id); if (!s) return;
+  const area = el('textarea', { rows:'4', placeholder:'Escribe una nota…', style:'width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto);resize:vertical' });
+  area.value = s.nota || '';
+  const colores = el('div', { class:'opciones' });
+  const pintarColores = () => colores.replaceChildren(...Object.entries(COLORES_SUB).map(([n, c]) => {
+    const b = el('button', { class:'puntoColor' + (s.color === n ? ' activo' : ''), 'aria-label':n, onclick:() => { s.color = n; pintarColores(); } });
+    b.style.background = c; return b;
+  }));
+  pintarColores();
+  abrirHoja('Subrayado',
+    el('blockquote', { class:'cita', text:s.texto }),
+    el('div', { class:'campo' }, el('label', { text:'Color' }), colores),
+    el('div', { class:'campo' }, el('label', { text:'Nota' }), area),
+    el('div', { class:'acciones' },
+      el('button', { text:'Borrar subrayado', onclick:() => {
+        l.subrayados = l.subrayados.filter(x => x.id !== id);
+        try { rendition.annotations.remove(s.cfi, 'highlight'); } catch {}
+        marcasCambiaron(l); cerrarHoja(); pintarListasMarcas();
+      } }),
+      el('button', { class:'principal', text:'Guardar', onclick:() => {
+        s.nota = area.value.trim(); s.t = Date.now(); pintarSubrayado(s); marcasCambiaron(l); cerrarHoja(); pintarListasMarcas();
+      } })));
+  if (enfocarNota) setTimeout(() => area.focus(), 100);
+}
+
+/* Marcador de la página actual */
+function marcadorEnPagina() {
+  const loc = rendition && rendition.currentLocation(); if (!loc || !loc.start) return null;
+  const cfi = new ePub.CFI();
+  return (libroActual.marcadores || []).find(m => {
+    try { return cfi.compare(m.cfi, loc.start.cfi) >= 0 && cfi.compare(m.cfi, loc.end.cfi) <= 0; } catch { return false; }
+  }) || null;
+}
+function actualizarBotonMarcador() {
+  const b = $('botonMarcador'); if (!b || !libroActual) return;
+  const m = marcadorEnPagina();
+  b.classList.toggle('marcado', !!m);
+  b.setAttribute('aria-label', m ? 'Quitar marcador' : 'Marcar esta página');
+}
+async function alternarMarcador() {
+  const l = libroActual; if (!l || !rendition) return;
+  const m = marcadorEnPagina();
+  if (m) l.marcadores = l.marcadores.filter(x => x.id !== m.id);
+  else {
+    const loc = rendition.currentLocation();
+    let texto = '';
+    try { texto = (await libro.getRange(loc.start.cfi)).toString(); } catch {}
+    if (!texto) try { const r = rendition.getContents()[0]; texto = (r.document.body.innerText || '').slice(0, 140); } catch {}
+    l.marcadores = [...(l.marcadores || []), { id:nuevoId(), cfi:loc.start.cfi, pct: l.pct != null ? Math.round(l.pct) : null,
+      capitulo: nombreCapitulo(loc.start.href), texto:texto.trim().slice(0, 140), t:Date.now() }];
+  }
+  marcasCambiaron(l); actualizarBotonMarcador(); pintarListasMarcas();
+}
+
+/* Listas en el panel */
+function pintarListasMarcas() {
+  if (!libroActual) return;
+  const subs = [...(libroActual.subrayados || [])].sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
+  $('listaSubrayados').replaceChildren(...(subs.length ? subs.map(s => {
+    const punto = el('span', { class:'punto' }); punto.style.background = COLORES_SUB[s.color];
+    return el('div', { class:'itemMarca', onclick:() => { rendition.display(s.cfi); cerrarPaneles(); } },
+      el('div', { class:'cabItem' }, punto, el('span', { text: s.pct != null ? s.pct + '%' : '' }),
+        el('button', { class:'mini', text:'Editar', onclick:e => { e.stopPropagation(); editarSubrayado(s.id); } })),
+      el('div', { class:'textoItem', text:s.texto }),
+      s.nota ? el('div', { class:'notaItem', text:s.nota }) : null);
+  }) : [el('p', { class:'vacio', text:'Mantén el dedo sobre una palabra y arrastra para subrayar.' })]));
+  const mars = [...(libroActual.marcadores || [])].sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
+  $('listaMarcadores').replaceChildren(...(mars.length ? mars.map(m => el('div', { class:'itemMarca', onclick:() => { rendition.display(m.cfi); cerrarPaneles(); } },
+    el('div', { class:'cabItem' }, el('span', { text:(m.capitulo ? m.capitulo + ' · ' : '') + (m.pct != null ? m.pct + '%' : '') }),
+      el('button', { class:'mini', text:'Quitar', onclick:e => { e.stopPropagation(); libroActual.marcadores = libroActual.marcadores.filter(x => x.id !== m.id); marcasCambiaron(libroActual); pintarListasMarcas(); actualizarBotonMarcador(); } })),
+    el('div', { class:'textoItem', text:m.texto || 'Página marcada' }))) : [el('p', { class:'vacio', text:'Toca el marcador de arriba para guardar una página.' })]));
+}
+function verPestanaPanel(cual) {
+  ['Indice','Subrayados','Marcadores'].forEach(n => {
+    $('pp' + n).classList.toggle('activo', n === cual);
+    $('caja' + n).classList.toggle('oculto', n !== cual);
+  });
+  if (cual !== 'Indice') pintarListasMarcas();
+}
+['Indice','Subrayados','Marcadores'].forEach(n => $('pp' + n).onclick = () => verPestanaPanel(n));
+$('botonMarcador').onclick = alternarMarcador;
+
+/* ---------- Borrar un libro (va a la papelera de Drive) ---------- */
+async function borrarLibro(l) {
+  if (!confirm('¿Borrar "' + l.titulo + '"?\n\nEl archivo se mueve a la papelera de tu Google Drive. Desde ahí lo puedes recuperar durante 30 días.')) return;
+  try {
+    await driveEnviar('https://www.googleapis.com/drive/v3/files/' + l.id, { method:'PATCH', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ trashed:true }) });
+    libros.delete(l.id); await DB.borrar(l.id);
+    cerrarHoja(); if (sagaAbierta) pintarSaga(); pintar();
+    estado('"' + l.titulo + '" se movió a la papelera de Drive.');
+  } catch (e) { alert('No se pudo borrar: ' + e.message); }
+}
 
 /* ---------- Sincronización con la tablet (un archivo en tu Drive) ----------
    Guarda en "Lector - datos de sincronizacion.json": estado, página, colecciones, sagas,
@@ -1000,8 +1168,12 @@ function mezclar(remoto) {
       Object.entries(r.ed || {}).forEach(([k, v]) => { l[k] = v; if (!l.editados.includes(k)) l.editados.push(k); });
       l.portadaPersonal = r.pp || null; l.tDatos = r.td; cambiosAqui = true;
     }
-    if ((r.ul || 0) > (l.ultimoLeido || 0) && !(libroActual && libroActual.id === id)) {
+    const abierto = libroActual && libroActual.id === id;
+    if ((r.ul || 0) > (l.ultimoLeido || 0) && !abierto) {
       l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = r.ul; cambiosAqui = true;
+    }
+    if (r.m && (r.m.t || 0) > (l.tMarcas || 0) && !abierto) {
+      l.subrayados = r.m.s || []; l.marcadores = r.m.b || []; l.tMarcas = r.m.t; cambiosAqui = true;
     }
   }
   for (const [k, r] of Object.entries(remoto.sagas || {})) {
@@ -1019,8 +1191,12 @@ function mezclar(remoto) {
     const ed = {}; l.editados.forEach(k => { ed[k] = l[k]; });
     const previo = rl[l.id] || {};
     const td = Math.max(l.tDatos || 0, previo.td || 0), ul = Math.max(l.ultimoLeido || 0, previo.ul || 0);
-    if (!td && !ul) continue;
-    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, td, cfi:l.cfi, pct:l.pct, ul };
+    const tm = Math.max(l.tMarcas || 0, (previo.m && previo.m.t) || 0);
+    if (!td && !ul && !tm) continue;
+    // si lo remoto es más nuevo (libro abierto aquí), se conserva lo remoto
+    const pos = (previo.ul || 0) > (l.ultimoLeido || 0) ? { cfi:previo.cfi, pct:previo.pct } : { cfi:l.cfi, pct:l.pct };
+    const m = previo.m && (previo.m.t || 0) > (l.tMarcas || 0) ? previo.m : (l.tMarcas ? { s:l.subrayados || [], b:l.marcadores || [], t:l.tMarcas } : undefined);
+    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, td, cfi:pos.cfi, pct:pos.pct, ul, m };
   }
   return { cambiosAqui, salida };
 }
@@ -1125,6 +1301,7 @@ function conectarGestos(contents) {
 function tocar(x, doc) {
   const sel = doc.getSelection && doc.getSelection();
   if (sel && sel.toString().length) return;
+  if (!$('barraSeleccion').classList.contains('oculto')) { limpiarSeleccion(); return; }
   if (!$('indice').classList.contains('oculto') || !$('ajustes').classList.contains('oculto')) { cerrarPaneles(); return; }
   const ancho = window.innerWidth;
   if (x < ancho * 0.3) rendition.prev();
@@ -1140,7 +1317,7 @@ document.addEventListener('keydown', teclas);
 
 /* ---------- Paneles ---------- */
 function cerrarPaneles() { $('indice').classList.add('oculto'); $('ajustes').classList.add('oculto'); }
-$('abrirIndice').onclick = () => { cerrarPaneles(); $('indice').classList.remove('oculto'); };
+$('abrirIndice').onclick = () => { cerrarPaneles(); verPestanaPanel('Indice'); $('indice').classList.remove('oculto'); };
 $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remove('oculto'); };
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
