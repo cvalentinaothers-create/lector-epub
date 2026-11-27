@@ -328,7 +328,7 @@ function aplicarAjustes() {
     else rendition.themes.override('font-family', ajustes.letra, true);
     rendition.themes.fontSize(ajustes.tam + '%');
     rendition.themes.override('line-height', String(ajustes.inter), true);
-    rendition.resize();
+    if (rendition.manager) { try { rendition.resize(); } catch (e) {} }
   }
   $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
   $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
