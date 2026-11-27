@@ -51,6 +51,10 @@
   .ahora .p { font-size:12px; font-weight:700; color:var(--acento); }
   .titSeccion { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
   .titSeccion h2 { margin:0; }
+  .pestanas { display:flex; background:var(--lila-bg); border-radius:14px; padding:4px; gap:2px; }
+  .pestanas button { border:none; background:transparent; color:var(--lila); border-radius:10px; padding:8px 12px; font-size:14px; font-weight:500; }
+  .pestanas button.activo { background:var(--panel); color:var(--texto); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .avisoSiguiente { position:absolute; left:12px; right:12px; bottom:70px; z-index:12; background:var(--panel); border:1px solid var(--borde); border-radius:16px; padding:12px 14px; display:flex; gap:10px; align-items:center; box-shadow:0 6px 20px rgba(0,0,0,.15); }
   .titSeccion select { font:inherit; font-size:13px; color:var(--suave); background:transparent; border:none; padding:6px 0; }
   .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; scrollbar-width:none; }
   .chips button { padding:6px 14px; border-radius:20px; font-size:14px; white-space:nowrap; flex-shrink:0; border:none; background:var(--panel); }
@@ -156,12 +160,14 @@
     <div class="carrusel" id="carrusel"></div>
   </div>
   <div class="titSeccion">
-    <h2 class="seccion">Tus sagas y libros</h2>
+    <div class="pestanas" id="pestanas" role="tablist">
+      <button data-p="todo" role="tab">Todo</button><button data-p="sagas" role="tab">Sagas</button><button data-p="sueltos" role="tab">Sueltos</button>
+    </div>
     <select id="orden" aria-label="Ordenar">
-      <option value="ultimo">Último leído ▾</option>
-      <option value="autor">Autor ▾</option>
-      <option value="titulo">Título ▾</option>
-      <option value="agregado">Agregado ▾</option>
+      <option value="ultimo">Último leído</option>
+      <option value="autor">Autor</option>
+      <option value="titulo">Título</option>
+      <option value="agregado">Agregado</option>
     </select>
   </div>
   <div class="chips" id="filtros"></div>
@@ -275,7 +281,7 @@ const DB = {
 let libros = new Map();          // id -> datos del libro
 let sagasConfig = {};            // nombre de saga (minúsculas) -> { modo, imagen }
 let colecciones = [];            // nombres de colecciones
-let filtro = 'todos', sagaAbierta = null;
+let filtro = 'todos', sagaAbierta = null, pestana = leerLocal('pestana') || 'todo';
 
 function guardarLibro(l) { libros.set(l.id, l); return DB.poner(l); }
 function guardarSagas() { return DB.escribir('sagas', sagasConfig); }
@@ -354,6 +360,7 @@ async function sincronizarListaDrive() {
   $('conectar').classList.add('oculto'); $('actualizar').classList.add('oculto');
   pintar();
   escanearPendientes();
+  sincronizar();
 }
 
 /* ---------- Leer datos y portada de cada EPUB (una sola vez por libro) ----------
@@ -594,6 +601,9 @@ function pintar() {
     orden === 'agregado' ? b.agregado - a.agregado :
     b.ultimo - a.ultimo || txt(a.titulo, b.titulo));
 
+  const enPestana = pestana === 'sagas' ? items.filter(it => it.saga) : pestana === 'sueltos' ? items.filter(it => !it.saga) : items;
+  document.querySelectorAll('#pestanas button').forEach(b => { const a = b.dataset.p === pestana; b.classList.toggle('activo', a); b.setAttribute('aria-selected', a); });
+  items.length = 0; items.push(...enPestana);
   const est = $('estante');
   if (!libros.size) { est.replaceChildren(el('p', { class:'vacio', text:'Conecta tu Drive para ver tus libros.' })); return; }
   if (!items.length) { est.replaceChildren(el('p', { class:'vacio', text:'No hay libros con este filtro.' })); return; }
@@ -655,6 +665,7 @@ function cerrarSaga() { sagaAbierta = null; $('vistaSaga').classList.add('oculto
 $('salirSaga').onclick = cerrarSaga;
 $('portadaSaga').onclick = () => fichaSaga(sagaAbierta);
 $('buscar').oninput = pintar;
+document.querySelectorAll('#pestanas button').forEach(b => b.onclick = () => { pestana = b.dataset.p; guardarLocal('pestana', pestana); pintar(); window.scrollTo({ top: $('pestanas').offsetTop - 80 }); });
 $('orden').onchange = () => { guardarLocal('orden', $('orden').value); pintar(); };
 
 /* ---------- Seleccionar varios libros y agruparlos en una saga ---------- */
@@ -690,7 +701,7 @@ $('agruparSel').onclick = () => {
     ...elegidos.map((l, i) => el('div', { class:'filaTomo' }, el('span', { text:l.titulo }), nums[i])),
     el('div', { class:'acciones' },
       el('button', { text:'Quitar de su saga', onclick:async () => {
-        for (const l of elegidos) { l.saga = ''; l.num = null; ['saga','num'].forEach(k => l.editados.includes(k) || l.editados.push(k)); await guardarLibro(l); }
+        for (const l of elegidos) { l.saga = ''; l.num = null; ['saga','num'].forEach(k => l.editados.includes(k) || l.editados.push(k)); await cambioUsuario(l); }
         cerrarHoja(); modoSeleccion(false);
       } }),
       el('button', { class:'principal', text:'Guardar', onclick:async () => {
@@ -698,7 +709,7 @@ $('agruparSel').onclick = () => {
         for (const [i, l] of elegidos.entries()) {
           l.saga = nombre; l.num = nums[i].value === '' ? null : parseFloat(nums[i].value);
           ['saga','num'].forEach(k => l.editados.includes(k) || l.editados.push(k));
-          await guardarLibro(l);
+          await cambioUsuario(l);
         }
         cerrarHoja(); modoSeleccion(false);
       } })));
@@ -741,7 +752,7 @@ function fichaLibro(l) {
   const iNuevaCol = el('input', { type:'text', placeholder:'Nueva colección' });
   const agregarCol = () => {
     const n = iNuevaCol.value.trim(); if (!n) return;
-    if (!colecciones.includes(n)) { colecciones.push(n); guardarColecciones(); }
+    if (!colecciones.includes(n)) { colecciones.push(n); guardarColecciones(); guardarLocal('tColecciones', Date.now()); programarSubida(); }
     if (!datos.colecciones.includes(n)) datos.colecciones.push(n);
     iNuevaCol.value = ''; pintarCol();
   };
@@ -763,7 +774,7 @@ function fichaLibro(l) {
           num: iNum.value === '' ? null : parseFloat(iNum.value) };
         Object.entries(nuevos).forEach(([k, v]) => { if (v !== l[k] && !l.editados.includes(k)) l.editados.push(k); l[k] = v; });
         l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal;
-        await guardarLibro(l); cerrarHoja(); pintar();
+        await cambioUsuario(l); cerrarHoja(); pintar();
       } })));
 }
 
@@ -788,7 +799,7 @@ function fichaSaga(nombre) {
     el('div', { class:'portadaFicha' }, caja, el('div', { class:'botonesCol' }, opciones,
       el('button', { text:'Buscar en internet', onclick:() => buscarPortada(nombre + ' ' + (tomosDeSaga(nombre)[0]?.autor || ''), elegir) }),
       el('button', { text:'Pegar enlace de imagen', onclick:async () => { const s = await desdeEnlace(); if (s) elegir(s); } }))),
-    el('div', { class:'acciones' }, el('button', { class:'principal', text:'Listo', onclick:async () => { sagasConfig[k] = cfg; await guardarSagas(); cerrarHoja(); pintar(); } })));
+    el('div', { class:'acciones' }, el('button', { class:'principal', text:'Listo', onclick:async () => { cfg.t = Date.now(); sagasConfig[k] = cfg; await guardarSagas(); programarSubida(); cerrarHoja(); pintar(); } })));
 }
 
 /* ---------- Buscar portadas en internet ---------- */
@@ -859,7 +870,7 @@ async function abrirLibro(l) {
     rendition.on('relocated', alMoverse);
     await rendition.display(l.cfi || undefined);
     $('cargando').classList.add('oculto');
-    if (l.estado === 'por leer') l.estado = 'leyendo';
+    if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
     l.ultimoLeido = Date.now(); guardarLibro(l);
     libro.loaded.navigation.then(n => pintarIndice(n.toc));
     libro.locations.generate(1600).then(() => {
@@ -884,9 +895,9 @@ function alMoverse(loc) {
   $('pieInfo').textContent = (cap ? cap + ' · ' : '') + (pct != null ? Math.round(pct) + '%' : '');
   const l = libroActual;
   l.cfi = loc.start.cfi; if (pct != null) l.pct = pct; l.ultimoLeido = Date.now();
-  if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; }
+  if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); ofrecerSiguiente(l); }
   clearTimeout(guardadoPendiente);
-  guardadoPendiente = setTimeout(() => guardarLibro(l), 800);
+  guardadoPendiente = setTimeout(() => { guardarLibro(l); programarSubida(); }, 800);
 }
 
 let tocPlano = [];
@@ -921,6 +932,8 @@ $('progreso').onchange = e => {
 
 function cerrarLibro() {
   if (libroActual) { clearTimeout(guardadoPendiente); guardarLibro(libroActual); }
+  document.querySelectorAll('.avisoSiguiente').forEach(x => x.remove());
+  setTimeout(sincronizar, 0);
   if (libro) libro.destroy();
   libro = null; rendition = null; libroActual = null;
   cerrarPaneles();
@@ -944,12 +957,144 @@ $('actualizar').onclick = async () => {
   catch (e) { estado('No se pudo conectar: ' + e.message, true); }
 };
 
+/* ---------- Sincronización con la tablet (un archivo en tu Drive) ----------
+   Guarda en "Lector - datos de sincronizacion.json": estado, página, colecciones, sagas,
+   portadas elegidas y ajustes de lectura. Si dos dispositivos cambian lo mismo,
+   gana el cambio más reciente. */
+const NOMBRE_DATOS = 'Lector - datos de sincronizacion.json';
+let idDatos = leerLocal('idDatos'), subiendo = false, subidaPendiente = null, ultimaSync = 0;
+
+async function driveEnviar(url, opciones) {
+  if (!token) await pedirToken();
+  const hacer = () => fetch(url, Object.assign({}, opciones, { headers: Object.assign({ Authorization: 'Bearer ' + token }, opciones.headers || {}) }));
+  let r = await hacer();
+  if (r.status === 401) { await pedirToken(); r = await hacer(); }
+  if (!r.ok) throw new Error('Drive respondió ' + r.status);
+  return r;
+}
+
+async function buscarArchivoDatos() {
+  if (idDatos) return idDatos;
+  const q = encodeURIComponent("name='" + NOMBRE_DATOS + "' and trashed=false");
+  const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id)&orderBy=modifiedTime desc')).json();
+  idDatos = d.files && d.files[0] ? d.files[0].id : null;
+  if (idDatos) guardarLocal('idDatos', idDatos);
+  return idDatos;
+}
+
+async function leerDatosRemotos() {
+  const id = await buscarArchivoDatos();
+  if (!id) return null;
+  try { return await (await drive('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media')).json(); }
+  catch (e) { if (/404/.test(e.message)) { idDatos = null; guardarLocal('idDatos', null); return null; } throw e; }
+}
+
+function mezclar(remoto) {
+  let cambiosAqui = false;
+  remoto = remoto || {};
+  const rl = remoto.libros || {};
+  for (const [id, r] of Object.entries(rl)) {
+    const l = libros.get(id); if (!l) continue;
+    if ((r.td || 0) > (l.tDatos || 0)) {
+      l.estado = r.e || l.estado; l.colecciones = r.col || [];
+      Object.entries(r.ed || {}).forEach(([k, v]) => { l[k] = v; if (!l.editados.includes(k)) l.editados.push(k); });
+      l.portadaPersonal = r.pp || null; l.tDatos = r.td; cambiosAqui = true;
+    }
+    if ((r.ul || 0) > (l.ultimoLeido || 0) && !(libroActual && libroActual.id === id)) {
+      l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = r.ul; cambiosAqui = true;
+    }
+  }
+  for (const [k, r] of Object.entries(remoto.sagas || {})) {
+    if ((r.t || 0) > ((sagasConfig[k] || {}).t || 0)) { sagasConfig[k] = r; cambiosAqui = true; }
+  }
+  if (remoto.colecciones && (remoto.colecciones.t || 0) > (leerLocal('tColecciones') || 0)) {
+    colecciones = remoto.colecciones.lista || []; guardarLocal('tColecciones', remoto.colecciones.t); cambiosAqui = true;
+  }
+  if (remoto.ajustes && (remoto.ajustes.t || 0) > (ajustes.t || 0)) { ajustes = Object.assign({}, AJUSTES_BASE, remoto.ajustes); aplicarAjustes(); }
+
+  // armar lo que se sube: lo de aquí + lo remoto de libros que este dispositivo aún no conoce
+  const salida = { v:1, libros:Object.assign({}, rl), sagas:Object.assign({}, remoto.sagas || {}, sagasConfig),
+    colecciones:{ lista:colecciones, t:leerLocal('tColecciones') || 0 }, ajustes };
+  for (const l of libros.values()) {
+    const ed = {}; l.editados.forEach(k => { ed[k] = l[k]; });
+    const previo = rl[l.id] || {};
+    const td = Math.max(l.tDatos || 0, previo.td || 0), ul = Math.max(l.ultimoLeido || 0, previo.ul || 0);
+    if (!td && !ul) continue;
+    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, td, cfi:l.cfi, pct:l.pct, ul };
+  }
+  return { cambiosAqui, salida };
+}
+
+async function subirDatos(salida) {
+  const cuerpo = JSON.stringify(salida);
+  const id = await buscarArchivoDatos();
+  if (id) {
+    await driveEnviar('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media',
+      { method:'PATCH', headers:{ 'Content-Type':'application/json' }, body:cuerpo });
+  } else {
+    const limite = 'lector' + Date.now();
+    const meta = JSON.stringify({ name:NOMBRE_DATOS, mimeType:'application/json' });
+    const multi = `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: application/json\r\n\r\n${cuerpo}\r\n--${limite}--`;
+    const r = await (await driveEnviar('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+      { method:'POST', headers:{ 'Content-Type':'multipart/related; boundary=' + limite }, body:multi })).json();
+    idDatos = r.id; guardarLocal('idDatos', idDatos);
+  }
+}
+
+async function sincronizar() {
+  if (!token || subiendo) return;
+  subiendo = true;
+  try {
+    const { cambiosAqui, salida } = mezclar(await leerDatosRemotos());
+    if (cambiosAqui) {
+      await Promise.all([...libros.values()].map(l => DB.poner(l)));
+      await guardarSagas(); await guardarColecciones();
+      if ($('lector').classList.contains('oculto')) pintar();
+    }
+    await subirDatos(salida);
+    ultimaSync = Date.now();
+  } catch (e) { console.warn('No se pudo sincronizar', e); }
+  subiendo = false;
+}
+function programarSubida() {
+  clearTimeout(subidaPendiente);
+  subidaPendiente = setTimeout(sincronizar, 4000);
+}
+// al volver a la app (por ejemplo, después de leer en la tablet) trae lo último
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && token && Date.now() - ultimaSync > 15000) sincronizar();
+  if (document.visibilityState === 'hidden' && subidaPendiente) { clearTimeout(subidaPendiente); sincronizar(); }
+});
+
+function cambioUsuario(l) { l.tDatos = Date.now(); programarSubida(); return guardarLibro(l); }
+
+/* ---------- Aviso del tomo siguiente ---------- */
+function tomoSiguiente(l) {
+  if (!l.saga || l.num == null) return null;
+  return tomosDeSaga(l.saga).filter(t => t.num != null && t.num > l.num && t.estado !== 'leido')[0] || null;
+}
+function ofrecerSiguiente(l) {
+  const sig = tomoSiguiente(l); if (!sig) return;
+  const caja = el('div', { class:'avisoSiguiente' },
+    el('div', { style:'flex:1;min-width:0' },
+      el('div', { style:'font-size:13px;color:var(--suave)', text:'Terminaste ' + l.titulo }),
+      el('div', { style:'font-weight:700;margin-top:2px', text:'¿Seguir con el tomo ' + sig.num + '?' }),
+      el('div', { style:'font-size:13px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text:sig.titulo })),
+    el('button', { class:'principal', style:'width:auto', text:'Abrir', onclick:() => { caja.remove(); cerrarLibro(); abrirLibro(sig); } }),
+    el('button', { text:'✕', 'aria-label':'Cerrar aviso', style:'border:none;background:none', onclick:() => caja.remove() }));
+  $('lector').append(caja);
+}
+
 /* ---------- Inicio: mostrar lo guardado en el dispositivo ---------- */
 (async () => {
   $('orden').value = leerLocal('orden') || 'ultimo';
   try {
     await DB.abrir();
-    (await DB.todos()).forEach(l => libros.set(l.id, l));
+    (await DB.todos()).forEach(l => {
+      // datos de versiones anteriores: marcarlos como cambios antiguos para que también se sincronicen
+      if (!l.tDatos && (l.editados.length || l.colecciones.length || l.portadaPersonal || l.estado !== 'por leer')) l.tDatos = 1;
+      libros.set(l.id, l);
+    });
     sagasConfig = (await DB.leer('sagas')) || {};
     colecciones = (await DB.leer('colecciones')) || [];
   } catch (e) { estado('No se pudo abrir el almacenamiento del dispositivo: ' + e.message, true); }
@@ -1059,11 +1204,11 @@ function aplicarAjustes() {
   guardarLocal('ajustes', ajustes);
 }
 function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
-document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => { ajustes.tema = b.dataset.v; aplicarAjustes(); });
-document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; aplicarAjustes(); });
-$('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); aplicarAjustes(); };
-$('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; aplicarAjustes(); };
-$('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); aplicarAjustes(); };
+document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => { ajustes.tema = b.dataset.v; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
+document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
+$('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
+$('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
+$('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 
 aplicarAjustes();
 
