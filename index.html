@@ -208,6 +208,9 @@
   .notaItem { margin-top:6px; font-size:13px; color:var(--suave); font-style:italic; }
   .cita { margin:0 0 8px; padding:10px 12px; background:var(--fondo); border-radius:10px; font-size:14px; line-height:1.45; max-height:160px; overflow:auto; }
   .peligro { color:#c0392b !important; }
+  .chipsMini { display:flex; flex-wrap:wrap; gap:6px; }
+  .chipTrope { background:var(--lila-bg); color:var(--lila); border-radius:12px; padding:4px 10px; font-size:13px; }
+  .chipMood { background:var(--fondo); color:var(--suave); border:1px solid var(--borde); border-radius:12px; padding:3px 9px; font-size:12px; }
   .cajaGoogle { background:var(--fondo); border-radius:12px; padding:10px 12px; margin-top:10px; }
   .cajaGoogle p { font-size:13px; color:var(--suave); margin:0 0 8px; }
   .estrella { border:none; background:none; font-size:28px; padding:2px 4px; color:var(--suave); line-height:1; }
@@ -257,6 +260,7 @@
   </div>
 
   <div id="secCategorias" class="oculto">
+    <div class="pestanas" id="modoCat" style="display:inline-flex;margin-bottom:12px"><button data-m="categorias">Categorías</button><button data-m="tropes">Tropes</button></div>
     <div class="chips" id="chipsCat"></div>
     <div class="titSeccion"><h2 class="seccion" id="tituloCat"></h2><button id="editarCat" class="mini">Editar</button></div>
     <div class="grilla" id="estanteCat"></div>
@@ -507,6 +511,7 @@ async function escanearPendientes() {
   estado(libros.size + ' libros');
   pintar();
   escaneando = false;
+  etiquetarNuevosHC();
 }
 
 /* Lector de ZIP a distancia: pide a Drive solo los bytes necesarios */
@@ -888,6 +893,7 @@ function fichaLibro(l) {
     campo('Título', iTitulo), campo('Autor', iAutor),
     el('div', { class:'dosCampos' }, campo('Saga', iSaga), campo('Tomo', iNum)), listaSagas,
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
+    bloqueHardcover(l),
     el('div', { class:'campo' }, el('label', { text:'Tu calificación' }), estrellas),
     el('div', { class:'campo' }, el('label', { text:'Categorías' }), cajaCol,
       el('div', { style:'display:flex;gap:8px;margin-top:6px' }, iNuevaCol, el('button', { text:'Agregar', onclick:agregarCol }))),
@@ -897,6 +903,7 @@ function fichaLibro(l) {
       el('button', { class:'principal', text:'Guardar', onclick:async () => {
         const nuevos = { titulo:iTitulo.value.trim() || l.titulo, autor:iAutor.value.trim(), saga:iSaga.value.trim(),
           num: iNum.value === '' ? null : parseFloat(iNum.value) };
+        if (nuevos.titulo !== l.titulo || nuevos.autor !== l.autor) l.hcBuscado = null;   // volver a buscar en Hardcover
         Object.entries(nuevos).forEach(([k, v]) => { if (v !== l[k] && !l.editados.includes(k)) l.editados.push(k); l[k] = v; });
         if (datos.estado === 'leido' && l.estado !== 'leido') l.terminado = Date.now();
         l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.calificacion = datos.cal || null;
@@ -1381,6 +1388,7 @@ async function subirLibros(archivos) {
     } catch (e) { alert('No se pudo subir ' + f.name + ': ' + e.message); }
   }
   estado(lista.length === 1 ? 'Libro agregado a tu Drive.' : lista.length + ' libros agregados a tu Drive.');
+  etiquetarNuevosHC();
 }
 $('archivoNuevo').onchange = e => { const fs = e.target.files; if (fs && fs.length) subirLibros(fs).finally(() => { e.target.value = ''; }); };
 
@@ -1421,11 +1429,13 @@ function pintar() {
   if (sagaAbierta) pintarSaga();
 }
 
-const coincide = (l, q) => !q || [l.titulo, l.autor, l.saga].some(x => (x || '').toLowerCase().includes(q));
+const coincide = (l, q) => !q || [l.titulo, l.autor, l.saga, ...((l.hc && l.hc.tropes) || [])].some(x => (x || '').toLowerCase().includes(q));
 function tarjetasDe(lista) { return armarItems(lista).map(it => it.saga ? tarjetaSaga(it) : tarjetaLibro(it.libro, false)); }
 
 /* Categorías */
 function pintarCategorias() {
+  document.querySelectorAll('#modoCat button').forEach(b => b.classList.toggle('activo', b.dataset.m === modoCat));
+  if (modoCat === 'tropes') { pintarTropes(); return; }
   const todos = [...libros.values()];
   const cuenta = c => todos.filter(l => l.colecciones.includes(c)).length;
   const sinCat = todos.filter(l => !l.colecciones.length).length;
@@ -1540,6 +1550,7 @@ function exportarLecturas() {
 $('menuMas').onclick = () => abrirHoja('Más opciones',
   el('div', { class:'botonesCol' },
     el('button', { text:'Apariencia: portadas y colores', onclick:() => { cerrarHoja(); abrirApariencia(); } }),
+    el('button', { text:'Hardcover: géneros y tropes', onclick:() => { cerrarHoja(); abrirHardcover(); } }),
     el('button', { text:'Actualizar libros desde Drive', onclick:() => { cerrarHoja(); $('actualizar').onclick(); } }),
     el('button', { text:'Exportar mis lecturas (recomendador / Goodreads)', onclick:() => { exportarLecturas(); cerrarHoja(); } }),
     el('button', { text:'Exportar vocabulario (para Parla)', onclick:() => { exportarVocabulario(); cerrarHoja(); } })),
@@ -1633,6 +1644,157 @@ async function pegarPortada() {
   return src;
 }
 
+/* ---------- Hardcover: géneros, tropes y moods (a través de tu puente de Google Apps Script) ---------- */
+const GENEROS_ES = {
+  'fantasy':'Fantasía', 'romance':'Romance', 'romantasy':'Romantasy', 'science fiction':'Ciencia ficción', 'sci-fi':'Ciencia ficción',
+  'mystery':'Misterio', 'thriller':'Thriller', 'suspense':'Suspenso', 'horror':'Terror', 'young adult':'Juvenil', 'new adult':'New adult',
+  'historical fiction':'Ficción histórica', 'historical':'Histórica', 'contemporary':'Contemporánea', 'contemporary romance':'Romance contemporáneo',
+  'classics':'Clásicos', 'nonfiction':'No ficción', 'non-fiction':'No ficción', 'paranormal':'Paranormal', 'dystopia':'Distopía', 'dystopian':'Distopía',
+  'lgbtq':'LGBTQ+', 'lgbt':'LGBTQ+', 'queer':'LGBTQ+', 'adventure':'Aventura', 'humor':'Humor', 'poetry':'Poesía', 'biography':'Biografía',
+  'memoir':'Memorias', 'self help':'Autoayuda', 'literary fiction':'Ficción literaria', 'dark fantasy':'Fantasía oscura', 'urban fantasy':'Fantasía urbana',
+  'epic fantasy':'Fantasía épica', 'high fantasy':'Fantasía épica', 'crime':'Policial', 'graphic novels':'Novela gráfica', 'manga':'Manga',
+  'dark romance':'Romance oscuro', 'historical romance':'Romance histórico', 'paranormal romance':'Romance paranormal', 'mythology':'Mitología',
+  'magical realism':'Realismo mágico', 'gothic':'Gótico', 'childrens':'Infantil', "children's":'Infantil', 'middle grade':'Infantil-juvenil',
+  'philosophy':'Filosofía', 'history':'Historia', 'science':'Ciencia', 'psychology':'Psicología', 'erotica':'Erótica', 'sports':'Deportes'
+};
+const IGNORAR_GENERO = ['fiction', 'novels', 'literature', 'audiobook', 'ebook', 'adult', 'adult fiction', 'books'];
+
+function configHC() { return ajustes.hc || {}; }
+function hcListo() { const c = configHC(); return !!(c.url && c.clave); }
+
+async function llamarPuente(params) {
+  const c = configHC();
+  const url = c.url + (c.url.includes('?') ? '&' : '?') + new URLSearchParams(Object.assign({ clave:c.clave }, params)).toString();
+  const r = await fetch(url, { redirect:'follow' });
+  if (!r.ok) throw new Error('El puente respondió ' + r.status);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+function aplicarHardcover(l, r) {
+  l.hcBuscado = Date.now();
+  if (!r || !r.encontrado) { l.hc = null; return; }
+  l.hc = { tropes:(r.tags || []).slice(0, 15), moods:(r.moods || []).slice(0, 8), generos:r.generos || [], avisos:(r.avisos || []).slice(0, 8), slug:r.slug || '' };
+  // géneros → Categorías (en español, máximo 3)
+  const nuevos = [];
+  for (const g of r.generos || []) {
+    const k = String(g).toLowerCase().trim();
+    if (IGNORAR_GENERO.includes(k)) continue;
+    const nombre = GENEROS_ES[k];
+    if (nombre && !nuevos.includes(nombre)) nuevos.push(nombre);
+    if (nuevos.length >= 3) break;
+  }
+  let cambio = false;
+  nuevos.forEach(n => {
+    if (!colecciones.includes(n)) { colecciones.push(n); cambio = true; }
+    if (!l.colecciones.includes(n)) l.colecciones.push(n);
+  });
+  if (cambio) marcarColecciones();
+  l.tDatos = Date.now();
+}
+
+let etiquetando = false;
+async function etiquetarConHardcover(soloNuevos, desde) {
+  if (!hcListo() || etiquetando) return;
+  etiquetando = true;
+  const cola = [...libros.values()].filter(l => (!l.hcBuscado || (!soloNuevos && !l.hc)) && (!desde || (l.agregado || 0) > desde));
+  const total = cola.length; let hechos = 0, hallados = 0;
+  try {
+    while (cola.length) {
+      const lote = cola.splice(0, 15);
+      estado('Buscando géneros y tropes en Hardcover: ' + hechos + ' de ' + total + '…');
+      const d = await llamarPuente({ accion:'lote', libros:JSON.stringify(lote.map(l => ({ id:l.id, titulo:l.titulo, autor:l.autor || '' }))) });
+      for (const r of d.libros || []) {
+        const l = libros.get(r.id); if (!l) continue;
+        aplicarHardcover(l, r); if (l.hc) hallados++;
+        await guardarLibro(l);
+      }
+      hechos += lote.length;
+      programarSubida(); pintarPronto();
+    }
+    estado(total ? 'Hardcover: encontré ' + hallados + ' de ' + total + ' libros.' : 'Todos tus libros ya tienen sus etiquetas de Hardcover.');
+  } catch (e) {
+    estado('Hardcover se detuvo: ' + e.message + '. Puedes retomarlo después; lo ya etiquetado queda guardado.', true);
+  }
+  etiquetando = false;
+  pintar();
+}
+
+function abrirHardcover() {
+  const c = configHC();
+  const iUrl = el('input', { type:'text', value:c.url || '', placeholder:'https://script.google.com/macros/s/…/exec' });
+  const iClave = el('input', { type:'text', value:c.clave || '', placeholder:'La palabra secreta que inventaste' });
+  const auto = el('input', { type:'checkbox' }); auto.checked = c.auto !== false;
+  const aviso = el('p', { style:'font-size:13px;color:var(--suave)' });
+  const sinEtiquetar = [...libros.values()].filter(l => !l.hcBuscado).length;
+  const guardar = () => {
+    ajustes.hc = { url:iUrl.value.trim(), clave:iClave.value.trim(), auto:auto.checked, desde:c.desde || Date.now() };
+    ajustes.t = Date.now(); guardarLocal('ajustes', ajustes); programarSubida();
+  };
+  abrirHoja('Hardcover: géneros y tropes',
+    el('p', { style:'font-size:14px;margin:0 0 6px', text:'Pega aquí la dirección de tu puente de Google Apps Script y la palabra secreta.' }),
+    el('div', { class:'campo' }, el('label', { text:'Dirección del puente' }), iUrl),
+    el('div', { class:'campo' }, el('label', { text:'Palabra secreta' }), iClave),
+    el('label', { class:'check' }, auto, 'Etiquetar solos los libros nuevos'),
+    aviso,
+    el('div', { class:'acciones' },
+      el('button', { text:'Probar conexión', onclick:async () => {
+        guardar(); aviso.className = ''; aviso.textContent = 'Probando…';
+        try {
+          const d = await llamarPuente({ accion:'probar' });
+          const r = d.resultado || {};
+          aviso.textContent = r.encontrado ? 'Funciona. Ejemplo: ' + r.titulo + ' → ' + (r.generos || []).slice(0, 3).join(', ') + (r.tags && r.tags.length ? ' · tropes: ' + r.tags.slice(0, 3).join(', ') : '') : 'El puente responde, pero no encontró el libro de prueba.';
+        } catch (e) { aviso.className = 'error'; aviso.textContent = 'No funcionó: ' + e.message; }
+      } }),
+      el('button', { class:'principal', text: sinEtiquetar ? 'Etiquetar ' + sinEtiquetar + ' libros' : 'Volver a buscar los no encontrados', onclick:() => {
+        guardar(); cerrarHoja(); etiquetarConHardcover(sinEtiquetar > 0);
+      } })));
+}
+
+/* Tropes en la sección Categorías */
+let modoCat = leerLocal('modoCat') || 'categorias', tropeActivo = null;
+function contarTropes() {
+  const cuenta = new Map();
+  for (const l of libros.values()) (l.hc && l.hc.tropes || []).forEach(t => cuenta.set(t, (cuenta.get(t) || 0) + 1));
+  return [...cuenta.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function pintarTropes() {
+  const lista = contarTropes();
+  const q = $('buscar').value.trim().toLowerCase();
+  if (!lista.length) {
+    $('chipsCat').replaceChildren();
+    $('tituloCat').textContent = 'Tropes'; $('editarCat').classList.add('oculto');
+    $('estanteCat').replaceChildren(el('p', { class:'vacio', text: hcListo() ? 'Todavía no hay tropes. Ve a ⋮ → Hardcover y toca "Etiquetar".' : 'Conecta Hardcover en ⋮ → Hardcover para traer los tropes de tus libros.' }));
+    return;
+  }
+  if (!tropeActivo || !lista.some(([t]) => t === tropeActivo)) tropeActivo = lista[0][0];
+  const visiblesChips = q ? lista.filter(([t]) => t.toLowerCase().includes(q)) : lista.slice(0, 40);
+  $('chipsCat').replaceChildren(...visiblesChips.map(([t, n]) => el('button', { class: tropeActivo === t ? 'activo' : '', text:t + ' · ' + n, onclick:() => { tropeActivo = t; pintar(); } })));
+  $('tituloCat').textContent = tropeActivo; $('editarCat').classList.add('oculto');
+  const vis = [...libros.values()].filter(l => l.hc && (l.hc.tropes || []).includes(tropeActivo));
+  $('estanteCat').replaceChildren(...tarjetasDe(vis));
+}
+document.querySelectorAll('#modoCat button').forEach(b => b.onclick = () => { modoCat = b.dataset.m; guardarLocal('modoCat', modoCat); pintar(); });
+
+/* Chips de tropes y ánimo en la ficha de un libro */
+function bloqueHardcover(l) {
+  if (!l.hc) return l.hcBuscado ? el('p', { style:'font-size:13px;color:var(--suave)', text:'Hardcover no encontró este libro. Si el título está en español, prueba corrigiéndolo al título original y vuelve a etiquetar.' }) : null;
+  const chips = (lista, clase) => el('div', { class:'chipsMini' }, ...lista.map(t => el('span', { class:clase, text:t })));
+  return el('div', { class:'campo' },
+    l.hc.tropes.length ? el('div', {}, el('label', { text:'Tropes (Hardcover)' }), chips(l.hc.tropes, 'chipTrope')) : null,
+    l.hc.moods.length ? el('div', { style:'margin-top:10px' }, el('label', { text:'Ánimo' }), chips(l.hc.moods, 'chipMood')) : null,
+    l.hc.avisos.length ? el('div', { style:'margin-top:10px' }, el('label', { text:'Advertencias de contenido' }), chips(l.hc.avisos, 'chipMood')) : null,
+    l.hc.slug ? el('button', { class:'mini', style:'margin-top:10px', text:'Ver en Hardcover', onclick:() => window.open('https://hardcover.app/books/' + encodeURIComponent(l.hc.slug), '_blank') }) : null);
+}
+
+function etiquetarNuevosHC() {
+  const c = configHC();
+  if (!hcListo() || c.auto === false || etiquetando) return;
+  const nuevos = [...libros.values()].filter(l => !l.hcBuscado && (l.agregado || 0) > (c.desde || Infinity));
+  if (nuevos.length) etiquetarConHardcover(true, c.desde);
+}
+
 /* ---------- Sincronización con la tablet (un archivo en tu Drive) ----------
    Guarda en "Lector - datos de sincronizacion.json": estado, página, colecciones, sagas,
    portadas elegidas y ajustes de lectura. Si dos dispositivos cambian lo mismo,
@@ -1680,6 +1842,7 @@ function mezclar(remoto) {
     if ((r.ul || 0) > (l.ultimoLeido || 0) && !abierto) {
       l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = r.ul; cambiosAqui = true;
     }
+    if ((r.hb || 0) > (l.hcBuscado || 0)) { l.hc = r.hc || null; l.hcBuscado = r.hb; cambiosAqui = true; }
     if (r.m && (r.m.t || 0) > (l.tMarcas || 0) && !abierto) {
       l.subrayados = r.m.s || []; l.marcadores = r.m.b || []; l.tMarcas = r.m.t; cambiosAqui = true;
     }
@@ -1703,11 +1866,12 @@ function mezclar(remoto) {
     const previo = rl[l.id] || {};
     const td = Math.max(l.tDatos || 0, previo.td || 0), ul = Math.max(l.ultimoLeido || 0, previo.ul || 0);
     const tm = Math.max(l.tMarcas || 0, (previo.m && previo.m.t) || 0);
-    if (!td && !ul && !tm) continue;
+    const hb = Math.max(l.hcBuscado || 0, previo.hb || 0);
+    if (!td && !ul && !tm && !hb) continue;
     // si lo remoto es más nuevo (libro abierto aquí), se conserva lo remoto
     const pos = (previo.ul || 0) > (l.ultimoLeido || 0) ? { cfi:previo.cfi, pct:previo.pct } : { cfi:l.cfi, pct:l.pct };
     const m = previo.m && (previo.m.t || 0) > (l.tMarcas || 0) ? previo.m : (l.tMarcas ? { s:l.subrayados || [], b:l.marcadores || [], t:l.tMarcas } : undefined);
-    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, cal:l.calificacion || null, fin:l.terminado || null, td, cfi:pos.cfi, pct:pos.pct, ul, m };
+    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, cal:l.calificacion || null, fin:l.terminado || null, hc:(previo.hb || 0) > (l.hcBuscado || 0) ? previo.hc : (l.hc || null), hb, td, cfi:pos.cfi, pct:pos.pct, ul, m };
   }
   return { cambiosAqui, salida };
 }
