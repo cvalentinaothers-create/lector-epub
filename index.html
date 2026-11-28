@@ -330,7 +330,7 @@
     <h2>Lectura <button data-cerrar>✕</button></h2>
     <div class="fila"><label>Tema</label>
       <div class="opciones" id="opTema">
-        <button data-v="claro">Claro</button><button data-v="sepia">Sepia</button><button data-v="oscuro">Oscuro</button>
+        <button data-v="auto">Automático</button><button data-v="claro">Claro</button><button data-v="sepia">Sepia</button><button data-v="oscuro">Oscuro</button>
       </div></div>
     <div class="fila"><label>Tipo de letra</label>
       <div class="opciones" id="opLetra">
@@ -354,7 +354,7 @@ let token = null, clienteToken = null;
 let libro = null, rendition = null, libroActual = null, ubicacionesListas = false;
 
 /* ---------- Ajustes (se guardan en el dispositivo; la sincronización llega después) ---------- */
-const AJUSTES_BASE = { tema:'claro', letra:'Georgia, serif', tam:100, inter:1.5, marg:20, vista:'grande', color:'lila' };
+const AJUSTES_BASE = { tema:'claro', modo:'auto', letra:'Georgia, serif', tam:100, inter:1.5, marg:20, vista:'grande', color:'lila' };
 let ajustes = Object.assign({}, AJUSTES_BASE, leerLocal('ajustes') || {});
 function leerLocal(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
 function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -1164,7 +1164,7 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 function pintarSubrayado(s) {
   try { rendition.annotations.remove(s.cfi, 'highlight'); } catch {}
   rendition.annotations.add('highlight', s.cfi, { id:s.id }, () => editarSubrayado(s.id), 'sub-' + s.id,
-    { fill:COLORES_SUB[s.color] || COLORES_SUB.amarillo, 'fill-opacity': ajustes.tema === 'oscuro' ? '0.3' : '0.38', 'mix-blend-mode': ajustes.tema === 'oscuro' ? 'normal' : 'multiply' });
+    { fill:COLORES_SUB[s.color] || COLORES_SUB.amarillo, 'fill-opacity': temaActual() === 'oscuro' ? '0.3' : '0.38', 'mix-blend-mode': temaActual() === 'oscuro' ? 'normal' : 'multiply' });
 }
 function pintarTodasLasMarcas() {
   (libroActual.subrayados || []).forEach(pintarSubrayado);
@@ -1562,6 +1562,15 @@ const PALETAS = { lila:['Lila','#3a3570','#e4e1f6'], coral:['Coral','#a2452a','#
 function cambiarApariencia(campo, valor) { ajustes[campo] = valor; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); pintar(); }
 function abrirApariencia() {
   const vistas = el('div', { style:'display:flex;gap:8px' });
+  const modos = el('div', { class:'opciones' });
+  const pintarModos = () => modos.replaceChildren(...[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => {
+    const activo = v === 'auto' ? ajustes.modo !== 'manual' : ajustes.modo === 'manual' && ajustes.tema === v;
+    return el('button', { class: activo ? 'activo' : '', text:t, onclick:() => {
+      if (v === 'auto') ajustes.modo = 'auto'; else { ajustes.modo = 'manual'; ajustes.tema = v; }
+      ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); pintarModos();
+    } });
+  }));
+  pintarModos();
   const colores = el('div', { style:'display:flex;gap:12px;flex-wrap:wrap' });
   const pintarOpciones = () => {
     vistas.replaceChildren(...[['grande', 'Grande', 2], ['mediana', 'Mediana', 3], ['pequena', 'Pequeña', 4]].map(([v, t, n]) => {
@@ -1579,9 +1588,10 @@ function abrirApariencia() {
   };
   pintarOpciones();
   abrirHoja('Apariencia',
+    el('div', { class:'campo' }, el('label', { text:'Modo oscuro (Automático sigue al teléfono)' }), modos),
     el('div', { class:'campo' }, el('label', { text:'Tamaño de las portadas' }), vistas),
     el('div', { class:'campo' }, el('label', { text:'Color' }), colores),
-    el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El tema claro, sepia u oscuro se elige dentro del lector, en Aa.' }));
+    el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El tema sepia se elige dentro del lector, en Aa.' }));
 }
 $('cambiarVista').onclick = () => { const orden = ['grande', 'mediana', 'pequena']; cambiarApariencia('vista', orden[(orden.indexOf(ajustes.vista || 'grande') + 1) % 3]); };
 
@@ -2001,7 +2011,7 @@ document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPanele
 const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636' }, oscuro:{ bg:'#121212', fg:'#ddd' } };
 const TAM_BASE_PX = 21;
 function cssLectura() {
-  const c = COLORES[ajustes.tema];
+  const c = COLORES[temaActual()];
   const px = (TAM_BASE_PX * ajustes.tam / 100).toFixed(1);
   const letra = ajustes.letra === 'original' ? '' :
     `body, body *:not(svg):not(math) { font-family: ${ajustes.letra} !important; }`;
@@ -2041,13 +2051,27 @@ function reacomodar() {
 function aplicarMargenes() {
   $('visor').style.paddingLeft = $('visor').style.paddingRight = ajustes.marg + 'px';
 }
+/* Modo oscuro: por defecto sigue al teléfono; si eliges un tema en Aa se respeta */
+const oscuroDelSistema = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function temaActual() {
+  if (ajustes.modo !== 'manual') {
+    if (oscuroDelSistema && oscuroDelSistema.matches) return 'oscuro';
+    return ajustes.tema === 'oscuro' ? 'claro' : ajustes.tema;
+  }
+  return ajustes.tema;
+}
+if (oscuroDelSistema) oscuroDelSistema.addEventListener('change', () => { aplicarAjustes(); });
+
 function aplicarAjustes() {
-  document.body.classList.toggle('oscuro', ajustes.tema === 'oscuro');
-  document.body.classList.toggle('sepia', ajustes.tema === 'sepia');
+  const tema = temaActual();
+  document.body.classList.toggle('oscuro', tema === 'oscuro');
+  document.body.classList.toggle('sepia', tema === 'sepia');
   document.documentElement.dataset.color = ajustes.color || 'lila';
   ['estante', 'estanteCat', 'tomos'].forEach(id => { const g = $(id); g.classList.remove('grande', 'mediana', 'pequena'); g.classList.add(ajustes.vista || 'grande'); });
-  document.querySelector('meta[name=theme-color]').content = ajustes.tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[ajustes.tema].bg;
-  $('lector').style.background = COLORES[ajustes.tema].bg;
+  document.querySelector('meta[name=theme-color]').content = tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[tema].bg;
+  $('lector').style.background = COLORES[tema].bg;
+  document.documentElement.style.colorScheme = tema === 'oscuro' ? 'dark' : 'light';
+  if (rendition && rendition.manager) { try { (libroActual.subrayados || []).forEach(pintarSubrayado); } catch {} }
   aplicarMargenes();
   if (rendition && rendition.manager) {
     rendition.getContents().forEach(ponerEstilo);
@@ -2056,11 +2080,14 @@ function aplicarAjustes() {
   $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
   $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
   $('marg').value = ajustes.marg; $('vMarg').textContent = ajustes.marg + ' px';
-  marcarActivo('opTema', ajustes.tema); marcarActivo('opLetra', ajustes.letra);
+  marcarActivo('opTema', ajustes.modo === 'manual' ? ajustes.tema : 'auto'); marcarActivo('opLetra', ajustes.letra);
   guardarLocal('ajustes', ajustes);
 }
 function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
-document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => { ajustes.tema = b.dataset.v; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
+document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => {
+  if (b.dataset.v === 'auto') ajustes.modo = 'auto'; else { ajustes.tema = b.dataset.v; ajustes.modo = 'manual'; }
+  ajustes.t = Date.now(); aplicarAjustes(); programarSubida();
+});
 document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
 $('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
