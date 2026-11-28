@@ -929,13 +929,53 @@ function fichaSaga(nombre) {
 
 /* ---------- Buscar portadas en internet ---------- */
 async function imagenADatos(url) {
-  try { const r = await fetch(url); if (!r.ok) throw 0; return (await miniatura(await r.blob(), 400)) || url; }
-  catch { return url; }
+  if (/^data:image\//i.test(url)) return (await miniatura(await (await fetch(url)).blob(), 400)) || url;
+  // 1) directo; 2) a través de un servicio que entrega la imagen a cualquier página
+  for (const u of [url, 'https://images.weserv.nl/?url=' + encodeURIComponent(url.replace(/^https?:\/\//, '')) + '&w=500']) {
+    try { const r = await fetch(u); if (!r.ok) continue; const m = await miniatura(await r.blob(), 400); if (m) return m; } catch {}
+  }
+  return url;
+}
+
+/* Acepta cualquier enlace: de imagen (con o sin .jpg), de Google Imágenes o de una página (Goodreads, Amazon, etc.) */
+function esImagen(url) {
+  return new Promise(res => {
+    const img = new Image(); const t = setTimeout(() => res(false), 8000);
+    img.onload = () => { clearTimeout(t); res(img.naturalWidth > 40 && img.naturalHeight > 40); };
+    img.onerror = () => { clearTimeout(t); res(false); };
+    img.src = url;
+  });
+}
+function imagenDentroDeEnlace(url) {
+  try {
+    const u = new URL(url);
+    for (const k of ['imgurl', 'mediaurl', 'image_url', 'img_url', 'url']) {
+      const v = u.searchParams.get(k);
+      if (v && /^https?:\/\//i.test(v) && (k !== 'url' || /google\.|bing\./.test(u.host))) return v;
+    }
+  } catch {}
+  return null;
+}
+async function resolverImagen(texto) {
+  let url = (texto || '').trim();
+  if (/^data:image\//i.test(url)) return imagenADatos(url);
+  if (!/^https?:\/\//i.test(url)) return null;
+  url = imagenDentroDeEnlace(url) || url;
+  if (await esImagen(url)) return imagenADatos(url);
+  // es una página: buscar su imagen principal (la que aparece al compartirla)
+  try {
+    const d = await (await fetch('https://api.microlink.io/?url=' + encodeURIComponent(url))).json();
+    const candidatos = [d.data && d.data.url && imagenDentroDeEnlace(d.data.url), d.data && d.data.image && d.data.image.url].filter(Boolean);
+    for (const c of candidatos) if (await esImagen(c)) return imagenADatos(c);
+  } catch {}
+  return null;
 }
 async function desdeEnlace() {
-  const url = (prompt('Pega el enlace de la imagen (debe terminar en .jpg, .png o similar):') || '').trim();
-  if (!/^https?:\/\//i.test(url)) return null;
-  return imagenADatos(url);
+  const texto = (prompt('Pega el enlace de la imagen o de la página donde está la portada:') || '').trim();
+  if (!texto) return null;
+  const src = await resolverImagen(texto);
+  if (!src) alert('No encontré una imagen en ese enlace. Prueba manteniendo el dedo sobre la portada y eligiendo "Copiar dirección de la imagen".');
+  return src;
 }
 function buscarPortada(textoInicial, alElegir) {
   const iBusq = el('input', { type:'search', value:textoInicial.trim() });
@@ -1570,9 +1610,13 @@ $('borrarSel').onclick = async () => {
 async function pegarPortada() {
   let texto = '';
   try { texto = (await navigator.clipboard.readText()).trim(); } catch {}
-  if (!/^https?:\/\//i.test(texto)) texto = (prompt('Pega aquí la dirección de la imagen que copiaste:') || '').trim();
-  if (!/^https?:\/\//i.test(texto)) { if (texto) alert('Eso no parece la dirección de una imagen. En Google, mantén el dedo sobre la portada y elige "Copiar dirección de la imagen".'); return null; }
-  return imagenADatos(texto);
+  if (!/^(https?:\/\/|data:image\/)/i.test(texto)) texto = (prompt('Pega aquí el enlace de la imagen o de la página donde está la portada:') || '').trim();
+  if (!texto) return null;
+  estado('Buscando la imagen…');
+  const src = await resolverImagen(texto);
+  estado('');
+  if (!src) alert('No encontré una imagen en ese enlace. Prueba manteniendo el dedo sobre la portada y eligiendo "Copiar dirección de la imagen".');
+  return src;
 }
 
 /* ---------- Sincronización con la tablet (un archivo en tu Drive) ----------
