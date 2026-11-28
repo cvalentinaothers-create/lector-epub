@@ -215,6 +215,23 @@
   .cajaGoogle p { font-size:13px; color:var(--suave); margin:0 0 8px; }
   .estrella { border:none; background:none; font-size:28px; padding:2px 4px; color:var(--suave); line-height:1; }
   .estrella.llena { color:#e0a526; }
+  /* Menú del lector: título arriba; progreso, temas, letra y acciones abajo */
+  #barraSup .cajaTitulo { flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; }
+  #tituloLibro { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #capituloLibro { font-size:12px; color:var(--suave); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #barraSup button { width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; }
+  #barraInf { flex-direction:column; align-items:stretch; gap:12px; padding:14px 18px; }
+  #barraInf .filaInfo { display:flex; justify-content:space-between; font-size:12px; color:var(--suave); gap:10px; }
+  #barraInf .filaInfo span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #barraInf #porcentaje { min-width:0; }
+  #barraInf .filaTemas { display:flex; align-items:center; justify-content:center; gap:14px; }
+  #barraInf .etq { font-size:12px; color:var(--suave); }
+  #barraInf .separa { width:1px; height:24px; background:var(--borde); }
+  #barraInf .muestraTema { width:32px; height:32px; border-radius:50%; padding:0; border:2px solid var(--borde); }
+  #barraInf .muestraTema.activo { border-color:var(--acento); box-shadow:0 0 0 2px var(--fondo) inset; }
+  #barraInf .botonLetra { width:40px; height:40px; border-radius:50%; padding:0; background:transparent; border:1px solid var(--borde); font-family:Lora, Georgia, serif; }
+  #barraInf .filaAcciones { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  #barraInf .filaAcciones button { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; padding:6px 0; }
   #cargando { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--suave); z-index:4; background:var(--fondo); }
 
   /* ---------- Selección propia en el lector (sin menú ni búsqueda del navegador) ---------- */
@@ -335,8 +352,12 @@
   .hojita svg { width:100%; height:100%; display:block; }
   /* Hojas, paneles y lector */
   html[data-color=gabinete] .hoja, html[data-color=gabinete] .panel { border-top:2px solid var(--oro); }
-  html[data-color=gabinete] #lector .barra { background:#211826; }
-  html[data-color=gabinete] #tituloLibro { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:17px; text-align:center; }
+  html[data-color=gabinete] #lector .barra { background:#211826; color:#EADFCF; }
+  html[data-color=gabinete] #tituloLibro { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:18px; }
+  html[data-color=gabinete] #barraInf .filaAcciones svg { color:#C2A66B; }
+  html[data-color=gabinete] #barraInf .filaInfo, html[data-color=gabinete] #barraInf .etq, html[data-color=gabinete] #capituloLibro { color:#C59BB9; }
+  html[data-color=gabinete] #barraInf .botonLetra { border-color:#6E3B5C; }
+  html[data-color=gabinete] #barraInf .muestraTema.activo { border-color:#E89BB0; }
   html[data-color=gabinete] #progreso { accent-color:#E89BB0; }
   html[data-color=gabinete] #barraSeleccion { background:#EADFCF; color:#2B2130; border:1px solid #C2A66B; box-shadow:0 10px 28px rgba(0,0,0,.4); }
   html[data-color=gabinete] #barraSeleccion .trad { color:#6E3B5C; }
@@ -445,18 +466,31 @@
 <!-- Lector -->
 <section id="lector" class="oculto">
   <div id="barraSup" class="barra">
-    <button id="volver" aria-label="Volver">←</button>
-    <span id="tituloLibro"></span>
-    <button id="botonMarcador" aria-label="Marcar esta página"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
-    <button id="abrirIndice">Índice</button>
-    <button id="abrirAjustes">Aa</button>
+    <button id="volver" aria-label="Volver a la estantería"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 L8 12 L15 19"></path></svg></button>
+    <div class="cajaTitulo"><span id="tituloLibro"></span><span id="capituloLibro"></span></div>
+    <button id="botonMarcador" aria-label="Marcar esta página"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></button>
   </div>
   <div id="visor"></div>
   <div id="cargando">Abriendo libro…</div>
   <div id="pieInfo"></div>
   <div id="barraInf" class="barra">
-    <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" disabled>
-    <span id="porcentaje">–</span>
+    <div class="filaInfo"><span id="infoCapitulo"></span><span id="porcentaje">–</span></div>
+    <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="Avance en el libro">
+    <div class="filaTemas">
+      <span class="etq">Tema</span>
+      <button class="muestraTema" data-tema="oscuro" aria-label="Tema ciruela"></button>
+      <button class="muestraTema" data-tema="claro" aria-label="Tema pergamino"></button>
+      <button class="muestraTema" data-tema="sepia" aria-label="Tema sepia"></button>
+      <span class="separa"></span>
+      <button class="botonLetra" id="letraMenos" aria-label="Letra más pequeña" style="font-size:14px">A</button>
+      <button class="botonLetra" id="letraMas" aria-label="Letra más grande" style="font-size:20px">A</button>
+    </div>
+    <div class="filaAcciones">
+      <button id="abrirIndice"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6 H20 M4 12 H20 M4 18 H14"></path></svg><span>Índice</span></button>
+      <button id="abrirSubrayados"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 L8 19 L19 8 L16 5 L5 16Z M14 7 L17 10"></path></svg><span>Subrayados</span></button>
+      <button id="abrirBuscar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M16 16 L20 20"></path></svg><span>Buscar</span></button>
+      <button id="abrirAjustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 L8 6 L13 19 M5 14 H11 M15 19 V12 M15 14.5 Q15 12 18 12 Q21 12 21 14.5 V19 M21 16.5 Q21 15.5 18 15.5 Q15 15.5 15 17.3 Q15 19 17.5 19 Q21 19 21 16.5"></path></svg><span>Letra</span></button>
+    </div>
   </div>
 
   <div id="capaSeleccion" class="oculto"><div id="marcasSel"></div></div>
@@ -1236,7 +1270,8 @@ function buscarPortada(textoInicial, alElegir) {
 async function abrirLibro(l, irA) {
   libroActual = l; ubicacionesListas = false;
   $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.add('oculto');
-  $('lector').classList.remove('oculto', 'inmersivo');
+  $('lector').classList.remove('oculto'); $('lector').classList.add('inmersivo');
+  $('capituloLibro').textContent = ''; $('infoCapitulo').textContent = '';
   $('cargando').classList.remove('oculto');
   $('cargando').textContent = 'Abriendo libro…';
   $('tituloLibro').textContent = l.titulo;
@@ -1280,6 +1315,7 @@ function alMoverse(loc) {
   }
   const cap = nombreCapitulo(loc.start.href);
   $('pieInfo').textContent = (cap ? cap + ' · ' : '') + (pct != null ? Math.round(pct) + '%' : '');
+  $('capituloLibro').textContent = cap; $('infoCapitulo').textContent = cap;
   const l = libroActual;
   l.cfi = loc.start.cfi; if (pct != null) l.pct = pct; l.ultimoLeido = Date.now();
   if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); l.terminado = Date.now(); ofrecerSiguiente(l); }
@@ -2458,6 +2494,56 @@ document.addEventListener('keydown', teclas);
 function cerrarPaneles() { $('indice').classList.add('oculto'); $('ajustes').classList.add('oculto'); }
 $('abrirIndice').onclick = () => { cerrarPaneles(); verPestanaPanel('Indice'); $('indice').classList.remove('oculto'); };
 $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remove('oculto'); };
+$('abrirSubrayados').onclick = () => { cerrarPaneles(); verPestanaPanel('Subrayados'); $('indice').classList.remove('oculto'); };
+$('abrirBuscar').onclick = abrirBusquedaLibro;
+/* Temas y tamaño de letra desde el menú de abajo */
+document.querySelectorAll('.muestraTema').forEach(b => b.onclick = () => { ajustes.tema = b.dataset.tema; ajustes.modo = 'manual'; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
+const cambiarLetra = d => { ajustes.tam = Math.max(60, Math.min(300, ajustes.tam + d)); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
+$('letraMenos').onclick = () => cambiarLetra(-10);
+$('letraMas').onclick = () => cambiarLetra(10);
+function pintarMuestrasTema() {
+  const colores = { oscuro: esGabinete() ? COLORES.ciruela : COLORES.oscuro, claro: esGabinete() ? COLORES.pergamino : COLORES.claro, sepia: COLORES.sepia };
+  const activo = temaActual();
+  document.querySelectorAll('.muestraTema').forEach(b => {
+    b.style.background = colores[b.dataset.tema].bg; b.classList.toggle('activo', b.dataset.tema === activo);
+    b.setAttribute('aria-pressed', b.dataset.tema === activo ? 'true' : 'false');
+  });
+  const nombres = esGabinete() ? { oscuro:'ciruela', claro:'pergamino', sepia:'sepia' } : { oscuro:'oscuro', claro:'claro', sepia:'sepia' };
+  document.querySelectorAll('.muestraTema').forEach(b => b.setAttribute('aria-label', 'Tema ' + nombres[b.dataset.tema]));
+}
+
+/* Buscar dentro del libro abierto */
+async function buscarEnLibro(q, alAvanzar) {
+  const res = [], items = libro.spine.spineItems;
+  for (const [i, item] of items.entries()) {
+    try { await item.load(libro.load.bind(libro)); res.push(...item.find(q).map(r => ({ cfi:r.cfi, extracto:r.excerpt, capitulo:nombreCapitulo(item.href) }))); } catch {}
+    try { item.unload(); } catch {}
+    alAvanzar(Math.round((i + 1) / items.length * 100));
+    if (res.length >= 200) break;
+  }
+  return res;
+}
+function abrirBusquedaLibro() {
+  if (!libro) return;
+  cerrarPaneles();
+  const campo = el('input', { type:'search', placeholder:'Palabra o frase', 'aria-label':'Buscar en el libro' });
+  const lista = el('div');
+  let busquedaId = 0;
+  const buscar = async () => {
+    const q = campo.value.trim(); if (q.length < 2) { lista.replaceChildren(el('p', { class:'vacio', text:'Escribe al menos dos letras.' })); return; }
+    const id = ++busquedaId;
+    lista.replaceChildren(el('p', { class:'vacio', text:'Buscando…' }));
+    const res = await buscarEnLibro(q, pct => { if (id === busquedaId && lista.firstChild) lista.firstChild.textContent = 'Buscando… ' + pct + '%'; });
+    if (id !== busquedaId) return;
+    lista.replaceChildren(...(res.length ? [el('p', { style:'font-size:13px;color:var(--suave);margin:4px 0', text:res.length + (res.length >= 200 ? '+ resultados' : res.length === 1 ? ' resultado' : ' resultados') })].concat(
+      res.map(r => el('div', { class:'itemMarca', onclick:() => { cerrarHoja(); rendition.display(r.cfi); } },
+        r.capitulo ? el('div', { class:'cabItem' }, el('span', { text:r.capitulo })) : null,
+        el('div', { class:'textoItem', text:r.extracto })))) : [el('p', { class:'vacio', text:'No aparece en este libro.' })]));
+  };
+  campo.onkeydown = e => { if (e.key === 'Enter') buscar(); };
+  abrirHoja('Buscar en el libro', el('div', { class:'campo', style:'display:flex;gap:8px' }, campo, el('button', { class:'principal', style:'width:auto', text:'Buscar', onclick:buscar })), lista);
+  setTimeout(() => campo.focus(), 100);
+}
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
 /* ---------- Ajustes de lectura ---------- */
@@ -2545,6 +2631,7 @@ function aplicarAjustes() {
   document.querySelector('meta[name=theme-color]').content = esGabinete() ? '#2B2130' : tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[tema].bg;
   $('lector').style.background = coloresLectura().bg;
   document.documentElement.style.colorScheme = tema === 'oscuro' || esGabinete() ? 'dark' : 'light';
+  pintarMuestrasTema();
   const nombresTema = esGabinete() ? { claro:'Pergamino', oscuro:'Ciruela' } : { claro:'Claro', oscuro:'Oscuro' };
   document.querySelectorAll('#opTema button').forEach(b => { if (nombresTema[b.dataset.v]) b.textContent = nombresTema[b.dataset.v]; });
   if (rendition && rendition.manager) { try { (libroActual.subrayados || []).forEach(pintarSubrayado); } catch {} }
