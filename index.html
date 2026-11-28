@@ -94,6 +94,21 @@
   .filaTomo span { flex:1; font-size:14px; }
   .filaTomo input { width:70px; font:inherit; padding:8px; border-radius:8px; border:1px solid var(--borde); background:var(--fondo); color:var(--texto); }
 
+  .barraFija { position:sticky; top:0; z-index:8; display:flex; gap:8px; align-items:center; background:var(--fondo); margin:0 -18px 12px; padding:8px 18px; }
+  .barraFija .buscador { flex:1; min-width:0; margin:0; }
+  .botonIcono { width:44px; height:44px; flex:0 0 44px; border:none; border-radius:14px; background:var(--lila-bg); color:var(--lila); display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
+  .botonIcono.activo { background:var(--acento) !important; color:var(--fondo) !important; }
+  #navInferior { position:fixed; left:0; right:0; bottom:0; z-index:9; background:var(--panel); border-top:1px solid var(--borde); display:flex; justify-content:space-around; padding:6px 4px max(6px, env(safe-area-inset-bottom)); }
+  #navInferior button { border:none; background:none; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:var(--suave); padding:6px 8px; min-width:64px; border-radius:12px; }
+  #navInferior button.activo { color:var(--acento); font-weight:700; background:var(--lila-bg); }
+  body.modoSel #navInferior { display:none; }
+  #biblioteca, #vistaSaga { padding-bottom:110px !important; }
+  #lector { z-index:16; }
+  .tarjetaNota { background:var(--panel); border-radius:16px; padding:12px 14px; margin-bottom:10px; border-bottom:none; }
+  .palabraVocab { display:flex; gap:10px; align-items:center; cursor:default; }
+  #barraSel button { padding:10px 12px; }
+  .acciones { flex-wrap:wrap; }
+
   /* Fichas */
   .fondoHoja { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:20; }
   .hoja { position:fixed; left:0; right:0; bottom:0; max-height:88%; overflow-y:auto; background:var(--panel); border-radius:16px 16px 0 0; padding:16px 20px max(24px, env(safe-area-inset-bottom)); z-index:21; max-width:700px; margin:0 auto; }
@@ -156,6 +171,10 @@
   .notaItem { margin-top:6px; font-size:13px; color:var(--suave); font-style:italic; }
   .cita { margin:0 0 8px; padding:10px 12px; background:var(--fondo); border-radius:10px; font-size:14px; line-height:1.45; max-height:160px; overflow:auto; }
   .peligro { color:#c0392b !important; }
+  .cajaGoogle { background:var(--fondo); border-radius:12px; padding:10px 12px; margin-top:10px; }
+  .cajaGoogle p { font-size:13px; color:var(--suave); margin:0 0 8px; }
+  .estrella { border:none; background:none; font-size:28px; padding:2px 4px; color:var(--suave); line-height:1; }
+  .estrella.llena { color:#e0a526; }
   #cargando { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--suave); z-index:4; background:var(--fondo); }
 </style>
 </head>
@@ -163,33 +182,64 @@
 
 <!-- Biblioteca -->
 <section id="biblioteca">
-  <div class="cabecera"><h1>Hola, Coni</h1><label class="botonAgregar" title="Agregar libros a tu Drive" aria-label="Agregar libros a tu Drive"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><input id="archivoNuevo" type="file" accept=".epub,application/epub+zip" multiple hidden></label><button id="seleccionar">Seleccionar</button></div>
+  <div class="cabecera"><h1>Hola, Coni</h1></div>
+  <div class="barraFija">
+    <label class="buscador">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--suave)" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <input id="buscar" type="search" placeholder="Buscar en tu biblioteca" aria-label="Buscar">
+    </label>
+    <label class="botonIcono t-verde" title="Agregar libros a tu Drive" aria-label="Agregar libros a tu Drive"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><input id="archivoNuevo" type="file" accept=".epub,application/epub+zip" multiple hidden></label>
+    <button id="seleccionar" class="botonIcono" aria-label="Seleccionar libros" title="Seleccionar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></button>
+    <button id="menuMas" class="botonIcono" aria-label="Más opciones" title="Más opciones"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="18.5" r="1"></circle></svg></button>
+  </div>
   <button class="principal oculto" id="conectar">Conectar con Google Drive</button>
   <button id="actualizar" class="oculto">Actualizar desde Drive</button>
   <div id="estado"></div>
-  <label class="buscador">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--suave)" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-    <input id="buscar" type="search" placeholder="Buscar en tu biblioteca" aria-label="Buscar">
-  </label>
-  <div class="contadores" id="contadores"></div>
-  <div id="bloqueAhora">
-    <h2 class="seccion">Leyendo ahora</h2>
-    <div class="carrusel" id="carrusel"></div>
-  </div>
-  <div class="titSeccion">
-    <div class="pestanas" id="pestanas" role="tablist">
-      <button data-p="todo" role="tab">Todo</button><button data-p="sagas" role="tab">Sagas</button><button data-p="sueltos" role="tab">Sueltos</button>
+
+  <div id="secBiblioteca">
+    <div class="contadores" id="contadores"></div>
+    <div id="bloqueAhora">
+      <h2 class="seccion">Leyendo ahora</h2>
+      <div class="carrusel" id="carrusel"></div>
     </div>
-    <select id="orden" aria-label="Ordenar">
-      <option value="ultimo">Último leído</option>
-      <option value="autor">Autor</option>
-      <option value="titulo">Título</option>
-      <option value="agregado">Agregado</option>
-    </select>
+    <div class="titSeccion">
+      <div class="pestanas" id="pestanas" role="tablist">
+        <button data-p="todo" role="tab">Todo</button><button data-p="sagas" role="tab">Sagas</button><button data-p="sueltos" role="tab">Sueltos</button>
+      </div>
+      <select id="orden" aria-label="Ordenar">
+        <option value="ultimo">Último leído</option>
+        <option value="autor">Autor</option>
+        <option value="titulo">Título</option>
+        <option value="agregado">Agregado</option>
+      </select>
+    </div>
+    <div class="grilla" id="estante"></div>
   </div>
-  <div class="chips" id="filtros"></div>
-  <div class="grilla" id="estante"></div>
+
+  <div id="secCategorias" class="oculto">
+    <div class="chips" id="chipsCat"></div>
+    <div class="titSeccion"><h2 class="seccion" id="tituloCat"></h2><button id="editarCat" class="mini">Editar</button></div>
+    <div class="grilla" id="estanteCat"></div>
+  </div>
+
+  <div id="secNotas" class="oculto">
+    <div class="titSeccion"><h2 class="seccion">Tus subrayados</h2><span id="cuentaNotas" style="font-size:13px;color:var(--suave)"></span></div>
+    <div id="listaNotas"></div>
+  </div>
+
+  <div id="secVocabulario" class="oculto">
+    <div class="titSeccion"><h2 class="seccion">Vocabulario</h2><button id="exportarVocab" class="mini">Exportar para Parla</button></div>
+    <div class="chips" id="chipsVocab"></div>
+    <div id="listaVocab"></div>
+  </div>
 </section>
+
+<nav id="navInferior" aria-label="Secciones">
+  <button data-s="biblioteca" class="activo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3v16H5zM10 4h3v16h-3z"></path><path d="M15.5 5.2l2.9-.8 3.6 15-2.9.8z"></path></svg><span>Biblioteca</span></button>
+  <button data-s="categorias"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"></path><circle cx="7.5" cy="8" r="1.3"></circle></svg><span>Categorías</span></button>
+  <button data-s="notas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg><span>Notas</span></button>
+  <button data-s="vocabulario"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M5.5 9c1 2.5 3.5 4.5 6.5 5.5M11 5c-1 4-3.5 7-7 9"></path><path d="M13 21l4-9 4 9M14.5 18h5"></path></svg><span>Vocabulario</span></button>
+</nav>
 
 <!-- Vista de una saga -->
 <section id="vistaSaga" class="oculto">
@@ -201,7 +251,7 @@
   <div class="grilla" id="tomos"></div>
 </section>
 
-<div id="barraSel" class="oculto"><span id="cuentaSel"></span><button id="agruparSel" class="principal">Agrupar en saga</button><button id="cancelarSel">Cancelar</button></div>
+<div id="barraSel" class="oculto"><span id="cuentaSel"></span><button id="agruparSel">Saga</button><button id="catSel">Categoría</button><button id="borrarSel" class="peligro">Borrar</button><button id="cancelarSel" aria-label="Terminar selección">✕</button></div>
 <div id="hojas"></div>
 
 <!-- Lector -->
@@ -585,8 +635,7 @@ function pintarFiltros() {
   $('contadores').replaceChildren(...tarjetas.map(([v, t, c]) => el('button', { class: c + (filtro === v ? ' activo' : ''),
     'aria-pressed': filtro === v ? 'true' : 'false', onclick:() => { filtro = filtro === v ? 'todos' : v; pintar(); } },
     el('b', { text:String(cuenta(v)) }), el('span', { text:t }))));
-  const ops = colecciones.length || filtro !== 'todos' ? [['todos','Todos'], ...colecciones.map(c => ['col:' + c, c])] : [];
-  $('filtros').replaceChildren(...ops.map(([v, t]) => el('button', { class: filtro === v ? 'activo' : '', text:t, onclick:() => { filtro = v; pintar(); } })));
+
 }
 
 function pintarAhora() {
@@ -601,12 +650,24 @@ function pintarAhora() {
       el('div', { class:'p', text: l.pct != null ? Math.round(l.pct) + '%' : 'Recién empezado' })))));
 }
 
-function pintar() {
+function pintarBiblioteca() {
   pintarFiltros();
   pintarAhora();
   const q = $('buscar').value.trim().toLowerCase();
   const orden = $('orden').value;
   const visibles = [...libros.values()].filter(l => pasaFiltro(l, q));
+  const items = armarItems(visibles);
+  const enPestana = pestana === 'sagas' ? items.filter(it => it.saga) : pestana === 'sueltos' ? items.filter(it => !it.saga) : items.slice();
+  document.querySelectorAll('#pestanas button').forEach(b => { const a = b.dataset.p === pestana; b.classList.toggle('activo', a); b.setAttribute('aria-selected', a); });
+  items.length = 0; items.push(...enPestana);
+  const est = $('estante');
+  if (!libros.size) { est.replaceChildren(el('p', { class:'vacio', text:'Conecta tu Drive para ver tus libros.' })); return; }
+  if (!items.length) { est.replaceChildren(el('p', { class:'vacio', text:'No hay libros con este filtro.' })); return; }
+  est.replaceChildren(...items.map(it => it.saga ? tarjetaSaga(it) : tarjetaLibro(it.libro, false)));
+}
+
+function armarItems(visibles) {
+  const orden = $('orden').value;
   const grupos = new Map(), items = [];
   visibles.forEach(l => {
     if (l.saga) { const k = claveSaga(l.saga); if (!grupos.has(k)) { grupos.set(k, []); items.push({ saga:l.saga, k }); } grupos.get(k).push(l); }
@@ -625,15 +686,7 @@ function pintar() {
     orden === 'titulo' ? txt(a.titulo, b.titulo) :
     orden === 'agregado' ? b.agregado - a.agregado :
     b.ultimo - a.ultimo || txt(a.titulo, b.titulo));
-
-  const enPestana = pestana === 'sagas' ? items.filter(it => it.saga) : pestana === 'sueltos' ? items.filter(it => !it.saga) : items.slice();
-  document.querySelectorAll('#pestanas button').forEach(b => { const a = b.dataset.p === pestana; b.classList.toggle('activo', a); b.setAttribute('aria-selected', a); });
-  items.length = 0; items.push(...enPestana);
-  const est = $('estante');
-  if (!libros.size) { est.replaceChildren(el('p', { class:'vacio', text:'Conecta tu Drive para ver tus libros.' })); return; }
-  if (!items.length) { est.replaceChildren(el('p', { class:'vacio', text:'No hay libros con este filtro.' })); return; }
-  est.replaceChildren(...items.map(it => it.saga ? tarjetaSaga(it) : tarjetaLibro(it.libro, false)));
-  if (sagaAbierta) pintarSaga();
+  return items;
 }
 
 const COLOR_ESTADO = { 'leyendo':'t-verde', 'por leer':'t-naranja', 'leido':'t-lila' };
@@ -698,7 +751,7 @@ let seleccionando = false, seleccion = [];
 function modoSeleccion(activo) {
   seleccionando = activo; seleccion = [];
   document.body.classList.toggle('modoSel', activo);
-  $('seleccionar').textContent = activo ? 'Listo' : 'Seleccionar';
+  $('seleccionar').classList.toggle('activo', activo); $('seleccionar').setAttribute('aria-label', activo ? 'Terminar selección' : 'Seleccionar libros');
   actualizarBarraSel(); pintar();
 }
 function alternar(ids) {
@@ -709,7 +762,7 @@ function alternar(ids) {
 }
 function actualizarBarraSel() {
   $('barraSel').classList.toggle('oculto', !seleccionando);
-  $('cuentaSel').textContent = seleccion.length ? seleccion.length + (seleccion.length === 1 ? ' libro' : ' libros') : 'Toca los libros de la saga, en orden';
+  $('cuentaSel').textContent = seleccion.length ? seleccion.length + (seleccion.length === 1 ? ' libro' : ' libros') : 'Elige libros';
 }
 $('seleccionar').onclick = () => modoSeleccion(!seleccionando);
 $('cancelarSel').onclick = () => modoSeleccion(false);
@@ -750,7 +803,11 @@ function abrirHoja(titulo, ...contenido) {
 function cerrarHoja() { $('hojas').replaceChildren(); }
 
 function fichaLibro(l) {
-  const datos = { titulo:l.titulo, autor:l.autor, saga:l.saga, num:l.num, estado:l.estado, colecciones:[...l.colecciones], portadaPersonal:l.portadaPersonal };
+  const datos = { titulo:l.titulo, autor:l.autor, saga:l.saga, num:l.num, estado:l.estado, colecciones:[...l.colecciones], portadaPersonal:l.portadaPersonal, cal:l.calificacion || 0 };
+  const estrellas = el('div', { class:'opciones', role:'radiogroup', 'aria-label':'Calificación' });
+  const pintarEstrellas = () => estrellas.replaceChildren(...[1,2,3,4,5].map(n => el('button', { class:'estrella' + (n <= datos.cal ? ' llena' : ''), 'aria-label':n + (n === 1 ? ' estrella' : ' estrellas'),
+    text: n <= datos.cal ? '★' : '☆', onclick:() => { datos.cal = datos.cal === n ? 0 : n; pintarEstrellas(); } })));
+  pintarEstrellas();
   const campo = (etq, input) => el('div', { class:'campo' }, el('label', { text:etq }), input);
   const iTitulo = el('input', { type:'text', value:datos.titulo });
   const iAutor = el('input', { type:'text', value:datos.autor });
@@ -774,7 +831,7 @@ function fichaLibro(l) {
     return el('label', { class:'check' }, cb, c);
   }));
   pintarCol();
-  const iNuevaCol = el('input', { type:'text', placeholder:'Nueva colección' });
+  const iNuevaCol = el('input', { type:'text', placeholder:'Nueva categoría' });
   const agregarCol = () => {
     const n = iNuevaCol.value.trim(); if (!n) return;
     if (!colecciones.includes(n)) { colecciones.push(n); guardarColecciones(); guardarLocal('tColecciones', Date.now()); programarSubida(); }
@@ -790,7 +847,8 @@ function fichaLibro(l) {
     campo('Título', iTitulo), campo('Autor', iAutor),
     el('div', { class:'dosCampos' }, campo('Saga', iSaga), campo('Tomo', iNum)), listaSagas,
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
-    el('div', { class:'campo' }, el('label', { text:'Colecciones' }), cajaCol,
+    el('div', { class:'campo' }, el('label', { text:'Tu calificación' }), estrellas),
+    el('div', { class:'campo' }, el('label', { text:'Categorías' }), cajaCol,
       el('div', { style:'display:flex;gap:8px;margin-top:6px' }, iNuevaCol, el('button', { text:'Agregar', onclick:agregarCol }))),
     el('div', { class:'acciones' },
       el('button', { class:'peligro', text:'Borrar', onclick:() => borrarLibro(l) }),
@@ -799,7 +857,8 @@ function fichaLibro(l) {
         const nuevos = { titulo:iTitulo.value.trim() || l.titulo, autor:iAutor.value.trim(), saga:iSaga.value.trim(),
           num: iNum.value === '' ? null : parseFloat(iNum.value) };
         Object.entries(nuevos).forEach(([k, v]) => { if (v !== l[k] && !l.editados.includes(k)) l.editados.push(k); l[k] = v; });
-        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal;
+        if (datos.estado === 'leido' && l.estado !== 'leido') l.terminado = Date.now();
+        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.calificacion = datos.cal || null;
         await cambioUsuario(l); cerrarHoja(); pintar();
       } })));
 }
@@ -867,7 +926,13 @@ function buscarPortada(textoInicial, alElegir) {
   const fondo = el('div', { class:'fondoHoja', style:'z-index:30', onclick:() => cerrarBusqueda() });
   const hoja = el('div', { class:'hoja', style:'z-index:31' },
     el('h2', {}, el('span', { text:'Buscar portada' }), el('button', { text:'✕', onclick:() => cerrarBusqueda() })),
-    el('div', { style:'display:flex;gap:8px' }, iBusq, el('button', { text:'Buscar', onclick:buscar })), aviso, res);
+    el('div', { style:'display:flex;gap:8px' }, iBusq, el('button', { text:'Buscar', onclick:buscar })),
+    el('div', { class:'cajaGoogle' },
+      el('p', { text:'¿No está? Búscala en Google Imágenes, mantén el dedo sobre la portada, elige "Copiar dirección de la imagen" y vuelve aquí.' }),
+      el('div', { style:'display:flex;gap:8px;flex-wrap:wrap' },
+        el('button', { text:'Buscar en Google Imágenes', onclick:() => window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(iBusq.value.trim() + ' portada'), '_blank') }),
+        el('button', { class:'principal', style:'width:auto', text:'Pegar portada', onclick:async () => { const src = await pegarPortada(); if (src) { cerrarBusqueda(); alElegir(src); } } }))),
+    aviso, res);
   iBusq.onkeydown = e => { if (e.key === 'Enter') buscar(); };
   iBusq.style.cssText = 'flex:1;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto)';
   const cerrarBusqueda = () => { fondo.remove(); hoja.remove(); };
@@ -876,7 +941,7 @@ function buscarPortada(textoInicial, alElegir) {
 }
 
 /* ---------- Abrir y leer ---------- */
-async function abrirLibro(l) {
+async function abrirLibro(l, irA) {
   libroActual = l; ubicacionesListas = false;
   $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.add('oculto');
   $('lector').classList.remove('oculto', 'inmersivo');
@@ -895,7 +960,7 @@ async function abrirLibro(l) {
     rendition.hooks.content.register(conectarGestos);
     rendition.on('relocated', alMoverse);
     rendition.on('selected', alSeleccionar);
-    await rendition.display(l.cfi || undefined);
+    await rendition.display(irA || l.cfi || undefined);
     $('cargando').classList.add('oculto');
     pintarTodasLasMarcas();
     if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
@@ -924,7 +989,7 @@ function alMoverse(loc) {
   $('pieInfo').textContent = (cap ? cap + ' · ' : '') + (pct != null ? Math.round(pct) + '%' : '');
   const l = libroActual;
   l.cfi = loc.start.cfi; if (pct != null) l.pct = pct; l.ultimoLeido = Date.now();
-  if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); ofrecerSiguiente(l); }
+  if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); l.terminado = Date.now(); ofrecerSiguiente(l); }
   clearTimeout(guardadoPendiente);
   guardadoPendiente = setTimeout(() => { guardarLibro(l); programarSubida(); }, 800);
   actualizarBotonMarcador();
@@ -1178,6 +1243,11 @@ function abrirTraduccion() {
     res,
     el('div', { class:'acciones' },
       esPalabra ? el('button', { text:'WordReference', onclick:() => window.open('https://www.wordreference.com/' + parWR[de][a] + '/' + encodeURIComponent(texto), '_blank') }) : null,
+      el('button', { text:'Guardar palabra', onclick:e => {
+        if (!ultima) return;
+        agregarVocabulario({ id:nuevoId(), palabra:texto, traduccion:ultima, de, a, libro:libroActual.titulo, libroId:libroActual.id, cfi:sel.cfi, t:Date.now() });
+        e.target.textContent = 'Guardada ✓'; e.target.disabled = true;
+      } }),
       el('button', { class:'principal', text:'Subrayar con la traducción', onclick:() => {
         if (!ultima) return;
         seleccionActual = sel; crearSubrayado('azul');
@@ -1221,14 +1291,219 @@ async function subirLibros(archivos) {
 $('archivoNuevo').onchange = e => { const fs = e.target.files; if (fs && fs.length) subirLibros(fs).finally(() => { e.target.value = ''; }); };
 
 /* ---------- Borrar un libro (va a la papelera de Drive) ---------- */
+async function moverAPapelera(l) {
+  await driveEnviar('https://www.googleapis.com/drive/v3/files/' + l.id, { method:'PATCH', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ trashed:true }) });
+  libros.delete(l.id); await DB.borrar(l.id);
+}
 async function borrarLibro(l) {
   if (!confirm('¿Borrar "' + l.titulo + '"?\n\nEl archivo se mueve a la papelera de tu Google Drive. Desde ahí lo puedes recuperar durante 30 días.')) return;
   try {
-    await driveEnviar('https://www.googleapis.com/drive/v3/files/' + l.id, { method:'PATCH', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ trashed:true }) });
-    libros.delete(l.id); await DB.borrar(l.id);
+    await moverAPapelera(l);
     cerrarHoja(); if (sagaAbierta) pintarSaga(); pintar();
     estado('"' + l.titulo + '" se movió a la papelera de Drive.');
   } catch (e) { alert('No se pudo borrar: ' + e.message); }
+}
+
+/* ---------- Secciones: Biblioteca, Categorías, Notas, Vocabulario ---------- */
+let seccion = 'biblioteca', vocabulario = [], filtroVocab = 'todos', catActiva = leerLocal('catActiva') || null;
+const SECCIONES = { biblioteca:'secBiblioteca', categorias:'secCategorias', notas:'secNotas', vocabulario:'secVocabulario' };
+const AYUDA_BUSCAR = { biblioteca:'Buscar en tu biblioteca', categorias:'Buscar en esta categoría', notas:'Buscar en tus subrayados y notas', vocabulario:'Buscar palabras' };
+
+function irSeccion(s) {
+  if (sagaAbierta) { sagaAbierta = null; $('vistaSaga').classList.add('oculto'); $('biblioteca').classList.remove('oculto'); }
+  seccion = s;
+  Object.entries(SECCIONES).forEach(([k, id]) => $(id).classList.toggle('oculto', k !== s));
+  document.querySelectorAll('#navInferior button').forEach(b => { const a = b.dataset.s === s; b.classList.toggle('activo', a); b.setAttribute('aria-current', a ? 'page' : 'false'); });
+  $('buscar').placeholder = AYUDA_BUSCAR[s]; $('buscar').value = '';
+  window.scrollTo(0, 0); pintar();
+}
+document.querySelectorAll('#navInferior button').forEach(b => b.onclick = () => irSeccion(b.dataset.s));
+
+function pintar() {
+  if (seccion === 'biblioteca') pintarBiblioteca();
+  else if (seccion === 'categorias') pintarCategorias();
+  else if (seccion === 'notas') pintarNotas();
+  else pintarVocabulario();
+  if (sagaAbierta) pintarSaga();
+}
+
+const coincide = (l, q) => !q || [l.titulo, l.autor, l.saga].some(x => (x || '').toLowerCase().includes(q));
+function tarjetasDe(lista) { return armarItems(lista).map(it => it.saga ? tarjetaSaga(it) : tarjetaLibro(it.libro, false)); }
+
+/* Categorías */
+function pintarCategorias() {
+  const todos = [...libros.values()];
+  const cuenta = c => todos.filter(l => l.colecciones.includes(c)).length;
+  const sinCat = todos.filter(l => !l.colecciones.length).length;
+  if (!catActiva || (catActiva !== '__sin' && !colecciones.includes(catActiva))) catActiva = colecciones[0] || '__sin';
+  const ops = [...colecciones.map(c => [c, c + ' · ' + cuenta(c)]), ['__sin', 'Sin categoría · ' + sinCat]];
+  $('chipsCat').replaceChildren(
+    ...ops.map(([v, t]) => el('button', { class: catActiva === v ? 'activo' : '', text:t, onclick:() => { catActiva = v; guardarLocal('catActiva', v); pintar(); } })),
+    el('button', { text:'+ Nueva', onclick:nuevaCategoria }));
+  $('tituloCat').textContent = catActiva === '__sin' ? 'Sin categoría' : catActiva;
+  $('editarCat').classList.toggle('oculto', catActiva === '__sin');
+  const q = $('buscar').value.trim().toLowerCase();
+  const vis = todos.filter(l => (catActiva === '__sin' ? !l.colecciones.length : l.colecciones.includes(catActiva)) && coincide(l, q));
+  const est = $('estanteCat');
+  if (!colecciones.length && !q) est.replaceChildren(el('p', { class:'vacio', text:'Todavía no tienes categorías. Toca "+ Nueva", o usa Seleccionar en la biblioteca para darle una categoría a varios libros a la vez.' }));
+  else if (!vis.length) est.replaceChildren(el('p', { class:'vacio', text:'No hay libros aquí.' }));
+  else est.replaceChildren(...tarjetasDe(vis));
+}
+function marcarColecciones() { guardarColecciones(); guardarLocal('tColecciones', Date.now()); programarSubida(); }
+function nuevaCategoria() {
+  const n = (prompt('Nombre de la nueva categoría (por ejemplo: Fantasía, Romance, En inglés):') || '').trim();
+  if (!n) return;
+  if (!colecciones.includes(n)) { colecciones.push(n); marcarColecciones(); }
+  catActiva = n; guardarLocal('catActiva', n); pintar();
+}
+$('editarCat').onclick = () => {
+  const viejo = catActiva; if (!viejo || viejo === '__sin') return;
+  const iNombre = el('input', { type:'text', value:viejo });
+  abrirHoja('Editar categoría',
+    el('div', { class:'campo' }, el('label', { text:'Nombre' }), iNombre),
+    el('div', { class:'acciones' },
+      el('button', { class:'peligro', text:'Eliminar categoría', onclick:async () => {
+        if (!confirm('¿Eliminar la categoría "' + viejo + '"? Los libros no se borran.')) return;
+        colecciones = colecciones.filter(c => c !== viejo); marcarColecciones();
+        for (const l of libros.values()) if (l.colecciones.includes(viejo)) { l.colecciones = l.colecciones.filter(c => c !== viejo); await cambioUsuario(l); }
+        catActiva = null; cerrarHoja(); pintar();
+      } }),
+      el('button', { class:'principal', text:'Guardar', onclick:async () => {
+        const nuevo = iNombre.value.trim(); if (!nuevo || nuevo === viejo) { cerrarHoja(); return; }
+        colecciones = [...new Set(colecciones.map(c => c === viejo ? nuevo : c))]; marcarColecciones();
+        for (const l of libros.values()) if (l.colecciones.includes(viejo)) { l.colecciones = [...new Set(l.colecciones.map(c => c === viejo ? nuevo : c))]; await cambioUsuario(l); }
+        catActiva = nuevo; guardarLocal('catActiva', nuevo); cerrarHoja(); pintar();
+      } })));
+};
+
+/* Notas: todos los subrayados de todos los libros */
+function pintarNotas() {
+  const q = $('buscar').value.trim().toLowerCase();
+  const todas = [];
+  for (const l of libros.values()) (l.subrayados || []).forEach(s => todas.push({ l, s }));
+  const vis = todas.filter(({ l, s }) => !q || [s.texto, s.nota, l.titulo, l.autor].some(x => (x || '').toLowerCase().includes(q)))
+    .sort((a, b) => (b.s.t || 0) - (a.s.t || 0));
+  $('cuentaNotas').textContent = todas.length ? todas.length + (todas.length === 1 ? ' subrayado' : ' subrayados') : '';
+  if (!vis.length) {
+    $('listaNotas').replaceChildren(el('p', { class:'vacio', text: todas.length ? 'Nada coincide con tu búsqueda.' : 'Cuando subrayes algo en un libro, aparecerá aquí.' }));
+    return;
+  }
+  $('listaNotas').replaceChildren(...vis.slice(0, 400).map(({ l, s }) => {
+    const punto = el('span', { class:'punto' }); punto.style.background = COLORES_SUB[s.color] || COLORES_SUB.amarillo;
+    return el('div', { class:'itemMarca tarjetaNota', onclick:() => abrirLibro(l, s.cfi) },
+      el('div', { class:'cabItem' }, punto, el('span', { text: l.titulo + (s.pct != null ? ' · ' + s.pct + '%' : '') })),
+      el('div', { class:'textoItem', text:s.texto }),
+      s.nota ? el('div', { class:'notaItem', text:s.nota }) : null);
+  }));
+}
+
+/* Vocabulario: palabras que tradujiste */
+function guardarVocabulario() { DB.escribir('vocabulario', vocabulario); guardarLocal('tVocab', Date.now()); programarSubida(); }
+function agregarVocabulario(e) {
+  const clave = (e.palabra + '|' + e.de + '|' + e.a).toLowerCase();
+  vocabulario = vocabulario.filter(v => (v.palabra + '|' + v.de + '|' + v.a).toLowerCase() !== clave);
+  vocabulario.unshift(e); guardarVocabulario();
+}
+function pintarVocabulario() {
+  const q = $('buscar').value.trim().toLowerCase();
+  const cuenta = k => vocabulario.filter(v => v.de === k).length;
+  $('chipsVocab').replaceChildren(...[['todos', 'Todas · ' + vocabulario.length], ...Object.entries(IDIOMAS).filter(([k]) => cuenta(k)).map(([k, n]) => [k, n + ' · ' + cuenta(k)])]
+    .map(([v, t]) => el('button', { class: filtroVocab === v ? 'activo' : '', text:t, onclick:() => { filtroVocab = v; pintar(); } })));
+  const vis = vocabulario.filter(v => (filtroVocab === 'todos' || v.de === filtroVocab) && (!q || [v.palabra, v.traduccion].some(x => (x || '').toLowerCase().includes(q))));
+  if (!vis.length) {
+    $('listaVocab').replaceChildren(el('p', { class:'vacio', text: vocabulario.length ? 'Nada coincide.' : 'Cuando traduzcas una palabra en un libro, toca "Guardar palabra" y aparecerá aquí.' }));
+    return;
+  }
+  $('listaVocab').replaceChildren(...vis.map(v => el('div', { class:'itemMarca tarjetaNota palabraVocab' },
+    el('div', { style:'flex:1;min-width:0' },
+      el('div', {}, el('b', { text:v.palabra }), el('span', { style:'color:var(--suave)', text:'  →  ' }), el('span', { text:v.traduccion })),
+      el('div', { class:'cabItem', style:'margin-top:4px' }, el('span', { text:(IDIOMAS[v.de] || v.de) + ' → ' + (IDIOMAS[v.a] || v.a) + (v.libro ? ' · ' + v.libro : '') }))),
+    el('button', { class:'mini', 'aria-label':'Quitar ' + v.palabra, text:'✕', onclick:() => { vocabulario = vocabulario.filter(x => x.id !== v.id); guardarVocabulario(); pintar(); } }))));
+}
+
+/* Descargas (vocabulario para Parla y lecturas para el recomendador) */
+const celda = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+function bajarArchivo(nombre, texto, tipo) {
+  const b = new Blob(['﻿' + texto], { type:(tipo || 'text/csv') + ';charset=utf-8' });
+  const a = el('a', { href:URL.createObjectURL(b), download:nombre });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function exportarVocabulario() {
+  if (!vocabulario.length) { alert('Todavía no tienes palabras guardadas.'); return; }
+  const filas = [['palabra','traduccion','idioma_origen','idioma_destino','libro','fecha']]
+    .concat(vocabulario.map(v => [v.palabra, v.traduccion, v.de, v.a, v.libro || '', new Date(v.t).toISOString().slice(0, 10)]));
+  bajarArchivo('vocabulario-lector.csv', filas.map(f => f.map(celda).join(',')).join('\n'));
+}
+function exportarLecturas() {
+  const fecha = t => t ? new Date(t).toISOString().slice(0, 10).replace(/-/g, '/') : '';
+  const estante = { 'leido':'read', 'leyendo':'currently-reading', 'por leer':'to-read' };
+  const filas = [['Title','Author','My Rating','Exclusive Shelf','Date Read','Date Added','Bookshelves','Series','Series Number']]
+    .concat([...libros.values()].map(l => [
+      l.saga && l.num != null ? l.titulo + ' (' + l.saga + ', #' + l.num + ')' : l.titulo, l.autor, l.calificacion || 0, estante[l.estado],
+      l.estado === 'leido' ? fecha(l.terminado) : '', fecha(l.agregado), l.colecciones.join(', '), l.saga || '', l.num ?? '']));
+  bajarArchivo('mis-lecturas.csv', filas.map(f => f.map(celda).join(',')).join('\n'));
+}
+$('menuMas').onclick = () => abrirHoja('Más opciones',
+  el('div', { class:'botonesCol' },
+    el('button', { text:'Actualizar libros desde Drive', onclick:() => { cerrarHoja(); $('actualizar').onclick(); } }),
+    el('button', { text:'Exportar mis lecturas (recomendador / Goodreads)', onclick:() => { exportarLecturas(); cerrarHoja(); } }),
+    el('button', { text:'Exportar vocabulario (para Parla)', onclick:() => { exportarVocabulario(); cerrarHoja(); } })),
+  el('p', { style:'font-size:13px;color:var(--suave);margin-top:14px', text:'Las exportaciones se descargan como planillas CSV, con el formato que usa Goodreads para las lecturas.' }));
+$('exportarVocab').onclick = exportarVocabulario;
+
+/* Seleccionar: categoría y borrar en bloque */
+$('catSel').onclick = () => {
+  const elegidos = seleccion.map(id => libros.get(id)).filter(Boolean);
+  if (!elegidos.length) return;
+  const marca = {};   // 'todos' | 'ninguno' | 'algunos'
+  colecciones.forEach(c => { const n = elegidos.filter(l => l.colecciones.includes(c)).length; marca[c] = n === elegidos.length ? 'todos' : n ? 'algunos' : 'ninguno'; });
+  const caja = el('div');
+  const pintarCajas = () => caja.replaceChildren(...colecciones.map(c => {
+    const cb = el('input', { type:'checkbox' }); cb.checked = marca[c] === 'todos'; cb.indeterminate = marca[c] === 'algunos';
+    cb.onchange = () => { marca[c] = cb.checked ? 'todos' : 'ninguno'; };
+    return el('label', { class:'check' }, cb, c);
+  }));
+  pintarCajas();
+  const iNueva = el('input', { type:'text', placeholder:'Nueva categoría' });
+  iNueva.style.cssText = 'flex:1;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto)';
+  abrirHoja('Categoría de ' + elegidos.length + (elegidos.length === 1 ? ' libro' : ' libros'), caja,
+    el('div', { style:'display:flex;gap:8px;margin-top:8px' }, iNueva, el('button', { text:'Agregar', onclick:() => {
+      const n = iNueva.value.trim(); if (!n) return;
+      if (!colecciones.includes(n)) { colecciones.push(n); marcarColecciones(); }
+      marca[n] = 'todos'; iNueva.value = ''; pintarCajas();
+    } })),
+    el('div', { class:'acciones' }, el('button', { class:'principal', text:'Guardar', onclick:async () => {
+      for (const l of elegidos) {
+        const antes = l.colecciones.join('|');
+        Object.entries(marca).forEach(([c, m]) => {
+          if (m === 'todos' && !l.colecciones.includes(c)) l.colecciones.push(c);
+          if (m === 'ninguno') l.colecciones = l.colecciones.filter(x => x !== c);
+        });
+        if (l.colecciones.join('|') !== antes) await cambioUsuario(l);
+      }
+      cerrarHoja(); modoSeleccion(false);
+    } })));
+};
+$('borrarSel').onclick = async () => {
+  const elegidos = seleccion.map(id => libros.get(id)).filter(Boolean);
+  if (!elegidos.length) return;
+  if (!confirm('¿Borrar ' + elegidos.length + (elegidos.length === 1 ? ' libro' : ' libros') + '?\n\nLos archivos se mueven a la papelera de tu Google Drive. Desde ahí los puedes recuperar durante 30 días.')) return;
+  let hechos = 0, fallos = 0;
+  for (const l of elegidos) {
+    estado('Borrando ' + (++hechos) + ' de ' + elegidos.length + '…');
+    try { await moverAPapelera(l); } catch { fallos++; }
+  }
+  modoSeleccion(false);
+  estado(fallos ? 'No se pudieron borrar ' + fallos + ' libros.' : (elegidos.length === 1 ? 'Libro movido' : elegidos.length + ' libros movidos') + ' a la papelera de Drive.', !!fallos);
+};
+
+/* Portada pegada desde Google Imágenes */
+async function pegarPortada() {
+  let texto = '';
+  try { texto = (await navigator.clipboard.readText()).trim(); } catch {}
+  if (!/^https?:\/\//i.test(texto)) texto = (prompt('Pega aquí la dirección de la imagen que copiaste:') || '').trim();
+  if (!/^https?:\/\//i.test(texto)) { if (texto) alert('Eso no parece la dirección de una imagen. En Google, mantén el dedo sobre la portada y elige "Copiar dirección de la imagen".'); return null; }
+  return imagenADatos(texto);
 }
 
 /* ---------- Sincronización con la tablet (un archivo en tu Drive) ----------
@@ -1272,7 +1547,7 @@ function mezclar(remoto) {
     if ((r.td || 0) > (l.tDatos || 0)) {
       l.estado = r.e || l.estado; l.colecciones = r.col || [];
       Object.entries(r.ed || {}).forEach(([k, v]) => { l[k] = v; if (!l.editados.includes(k)) l.editados.push(k); });
-      l.portadaPersonal = r.pp || null; l.tDatos = r.td; cambiosAqui = true;
+      l.portadaPersonal = r.pp || null; l.calificacion = r.cal || null; if (r.fin) l.terminado = r.fin; l.tDatos = r.td; cambiosAqui = true;
     }
     const abierto = libroActual && libroActual.id === id;
     if ((r.ul || 0) > (l.ultimoLeido || 0) && !abierto) {
@@ -1288,11 +1563,14 @@ function mezclar(remoto) {
   if (remoto.colecciones && (remoto.colecciones.t || 0) > (leerLocal('tColecciones') || 0)) {
     colecciones = remoto.colecciones.lista || []; guardarLocal('tColecciones', remoto.colecciones.t); cambiosAqui = true;
   }
+  if (remoto.vocabulario && (remoto.vocabulario.t || 0) > (leerLocal('tVocab') || 0)) {
+    vocabulario = remoto.vocabulario.lista || []; guardarLocal('tVocab', remoto.vocabulario.t); DB.escribir('vocabulario', vocabulario); cambiosAqui = true;
+  }
   if (remoto.ajustes && (remoto.ajustes.t || 0) > (ajustes.t || 0)) { ajustes = Object.assign({}, AJUSTES_BASE, remoto.ajustes); aplicarAjustes(); }
 
   // armar lo que se sube: lo de aquí + lo remoto de libros que este dispositivo aún no conoce
   const salida = { v:1, libros:Object.assign({}, rl), sagas:Object.assign({}, remoto.sagas || {}, sagasConfig),
-    colecciones:{ lista:colecciones, t:leerLocal('tColecciones') || 0 }, ajustes };
+    colecciones:{ lista:colecciones, t:leerLocal('tColecciones') || 0 }, vocabulario:{ lista:vocabulario, t:leerLocal('tVocab') || 0 }, ajustes };
   for (const l of libros.values()) {
     const ed = {}; l.editados.forEach(k => { ed[k] = l[k]; });
     const previo = rl[l.id] || {};
@@ -1302,7 +1580,7 @@ function mezclar(remoto) {
     // si lo remoto es más nuevo (libro abierto aquí), se conserva lo remoto
     const pos = (previo.ul || 0) > (l.ultimoLeido || 0) ? { cfi:previo.cfi, pct:previo.pct } : { cfi:l.cfi, pct:l.pct };
     const m = previo.m && (previo.m.t || 0) > (l.tMarcas || 0) ? previo.m : (l.tMarcas ? { s:l.subrayados || [], b:l.marcadores || [], t:l.tMarcas } : undefined);
-    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, td, cfi:pos.cfi, pct:pos.pct, ul, m };
+    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, cal:l.calificacion || null, fin:l.terminado || null, td, cfi:pos.cfi, pct:pos.pct, ul, m };
   }
   return { cambiosAqui, salida };
 }
@@ -1379,6 +1657,7 @@ function ofrecerSiguiente(l) {
     });
     sagasConfig = (await DB.leer('sagas')) || {};
     colecciones = (await DB.leer('colecciones')) || [];
+    vocabulario = (await DB.leer('vocabulario')) || [];
   } catch (e) { estado('No se pudo abrir el almacenamiento del dispositivo: ' + e.message, true); }
   pintar();
   const sesion = leerLocal('sesion');
@@ -1506,7 +1785,8 @@ function capasAbiertas() {
     + (visible('indice') ? 1 : 0) + (visible('ajustes') ? 1 : 0)
     + (visible('lector') ? 1 : 0)
     + (seleccionando ? 1 : 0)
-    + (visible('vistaSaga') ? 1 : 0);
+    + (visible('vistaSaga') ? 1 : 0)
+    + (seccion !== 'biblioteca' ? 1 : 0);
 }
 function cerrarCapaSuperior() {
   const busqueda = [...document.body.children].filter(e => e.classList.contains('fondoHoja')).pop();
@@ -1517,6 +1797,7 @@ function cerrarCapaSuperior() {
   if (visible('lector')) { cerrarLibro(); return; }
   if (seleccionando) { modoSeleccion(false); return; }
   if (visible('vistaSaga')) { cerrarSaga(); return; }
+  if (seccion !== 'biblioteca') { irSeccion('biblioteca'); return; }
 }
 function ajustarHistoria() {
   revisionPendiente = false;
