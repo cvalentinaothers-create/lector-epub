@@ -43,6 +43,7 @@
   .t-verde { background:var(--verde-bg) !important; color:var(--verde) !important; }
   .t-naranja { background:var(--naranja-bg) !important; color:var(--naranja) !important; }
   .t-lila { background:var(--lila-bg) !important; color:var(--lila) !important; }
+  .t-gris { background:var(--borde) !important; color:var(--suave) !important; }
   h2.seccion { font-size:20px; font-weight:700; margin:0 0 10px; }
   .carrusel { display:flex; gap:12px; overflow-x:auto; margin:0 -18px 20px; padding:0 18px 4px; scrollbar-width:none; }
   .ahora { flex:0 0 230px; background:var(--panel); border-radius:16px; padding:12px; display:flex; gap:12px; cursor:pointer; }
@@ -263,6 +264,9 @@
   .lomo .tl { writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:calc(100% - 20px); }
   .lomo .sim { font-size:10px; line-height:1; }
   .repisa .adorno svg { display:block; }
+  .lomo.dnf::before { content:''; position:absolute; top:-17px; left:50%; width:9px; height:20px; margin-left:-4px; background:#E89BB0; clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+  .lomo.dnf .sim { font-family:'Nunito Sans', sans-serif; font-size:9px; }
+  #secLeidos .titDnf { margin-top:26px; }
   .notaRepisa { text-align:center; font-size:12px; color:var(--suave); margin:12px 0 0; }
 
   /* ---------- Categorías como galería de cuadros ---------- */
@@ -428,6 +432,10 @@
     </div>
     <div class="titSeccion"><h2 class="seccion">Leídos</h2><span id="cuentaLeidos" style="font-size:13px;color:var(--suave)"></span></div>
     <div id="repisaLeidos"></div>
+    <div id="bloqueDnf" class="oculto">
+      <div class="titSeccion titDnf"><h2 class="seccion">Sin terminar (DNF)</h2><span id="cuentaDnf" style="font-size:13px;color:var(--suave)"></span></div>
+      <div id="repisaDnf"></div>
+    </div>
   </div>
 
   <div class="pestanas oculto" id="segNotas"><button data-n="notas">Subrayados</button><button data-n="vocabulario">Vocabulario</button></div>
@@ -823,7 +831,7 @@ async function miniatura(blob, ancho = 320) {
 }
 
 /* ---------- Estantería ---------- */
-const ESTADOS = { 'por leer':'Por leer', 'leyendo':'Leyendo', 'leido':'Leído' };
+const ESTADOS = { 'por leer':'Por leer', 'leyendo':'Leyendo', 'leido':'Leído', 'dnf':'DNF' };   // DNF: lo dejaste sin terminar
 const claveSaga = s => (s || '').trim().toLowerCase();
 const portadaDe = l => l.portadaPersonal || l.portada;
 
@@ -924,7 +932,7 @@ function armarItems(visibles) {
   return items;
 }
 
-const COLOR_ESTADO = { 'leyendo':'t-verde', 'por leer':'t-naranja', 'leido':'t-lila' };
+const COLOR_ESTADO = { 'leyendo':'t-verde', 'por leer':'t-naranja', 'leido':'t-lila', 'dnf':'t-gris' };
 
 /* ---------- Ilustraciones del gabinete (dibujos fijos, sin datos del usuario) ---------- */
 const ILUS = {
@@ -1132,6 +1140,7 @@ function fichaLibro(l) {
         if (nuevos.titulo !== l.titulo || nuevos.autor !== l.autor) l.hcBuscado = null;   // volver a buscar en Hardcover
         Object.entries(nuevos).forEach(([k, v]) => { if (v !== l[k] && !l.editados.includes(k)) l.editados.push(k); l[k] = v; });
         if (datos.estado === 'leido' && l.estado !== 'leido') l.terminado = Date.now();
+        if (datos.estado === 'dnf' && l.estado !== 'dnf') l.abandonado = Date.now();
         l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.calificacion = datos.cal || null;
         await cambioUsuario(l); cerrarHoja(); pintar();
       } })));
@@ -1832,9 +1841,10 @@ function lomo(l) {
   const h = hashTexto(l.saga ? claveSaga(l.saga) : l.titulo);   // los tomos de una saga comparten color
   const [fondo, letra, banda] = LOMOS[h % LOMOS.length];
   const alto = 128 + hashTexto(l.titulo) % 24, ancho = 30 + (hashTexto(l.id) % 4) * 3;
-  const b = el('button', { class:'lomo', 'aria-label':l.titulo + (l.autor ? ', de ' + l.autor : ''), onclick:() => fichaLibro(l) },
+  const dnf = l.estado === 'dnf';
+  const b = el('button', { class:'lomo' + (dnf ? ' dnf' : ''), 'aria-label':l.titulo + (l.autor ? ', de ' + l.autor : '') + (dnf ? ', sin terminar' : ''), onclick:() => fichaLibro(l) },
     el('span', { class:'tl', text:l.titulo }),
-    el('span', { class:'sim', text:(l.saga && ROMANOS(l.num)) || SIMBOLOS[h % SIMBOLOS.length] }));
+    el('span', { class:'sim', text: dnf ? (l.pct != null ? Math.round(l.pct) + '%' : 'DNF') : (l.saga && ROMANOS(l.num)) || SIMBOLOS[h % SIMBOLOS.length] }));
   Object.assign(b.style, { background:fondo, color:letra, borderTopColor:banda, borderBottomColor:banda, width:ancho + 'px', height:alto + 'px' });
   return b;
 }
@@ -1850,6 +1860,7 @@ function pintarLeidos() {
   }));
   const leidos = [...libros.values()].filter(l => l.estado === 'leido' && coincide(l, q))
     .sort((a, b) => (b.terminado || 0) - (a.terminado || 0) || (a.titulo || '').localeCompare(b.titulo || ''));
+  pintarDnf(q);
   $('cuentaLeidos').textContent = leidos.length ? leidos.length + (leidos.length === 1 ? ' libro' : ' libros') : '';
   if (!leidos.length) {
     $('repisaLeidos').replaceChildren(el('p', { class:'vacio', text: q ? 'Nada coincide con tu búsqueda.' : 'Cuando termines un libro, su lomo aparecerá aquí en la repisa.' }));
@@ -1859,6 +1870,14 @@ function pintarLeidos() {
   leidos.forEach((l, i) => { piezas.push(lomo(l)); if (i % 8 === 4) piezas.push(ilus(['campana', 'vela', 'mariposa', 'cristales'][n++ % 4], 'adorno', 50, 78)); });
   $('repisaLeidos').replaceChildren(el('div', { class:'repisa' }, ...piezas),
     el('p', { class:'notaRepisa', text:'Toca un lomo para ver su ficha y su portada' }));
+}
+/* Sin terminar: una repisa aparte; la cinta rosa marca hasta dónde llegaste */
+function pintarDnf(q) {
+  const dnf = [...libros.values()].filter(l => l.estado === 'dnf' && coincide(l, q))
+    .sort((a, b) => (b.abandonado || b.ultimoLeido || 0) - (a.abandonado || a.ultimoLeido || 0));
+  $('bloqueDnf').classList.toggle('oculto', !dnf.length);
+  $('cuentaDnf').textContent = dnf.length ? dnf.length + (dnf.length === 1 ? ' libro' : ' libros') : '';
+  if (dnf.length) $('repisaDnf').replaceChildren(el('div', { class:'repisa' }, ...dnf.map(lomo)));
 }
 
 const coincide = (l, q) => !q || [l.titulo, l.autor, l.saga, ...((l.hc && l.hc.tropes) || [])].some(x => (x || '').toLowerCase().includes(q));
@@ -1993,7 +2012,7 @@ function exportarVocabulario() {
 }
 function exportarLecturas() {
   const fecha = t => t ? new Date(t).toISOString().slice(0, 10).replace(/-/g, '/') : '';
-  const estante = { 'leido':'read', 'leyendo':'currently-reading', 'por leer':'to-read' };
+  const estante = { 'leido':'read', 'leyendo':'currently-reading', 'por leer':'to-read', 'dnf':'did-not-finish' };
   const filas = [['Title','Author','My Rating','Exclusive Shelf','Date Read','Date Added','Bookshelves','Series','Series Number']]
     .concat([...libros.values()].map(l => [
       l.saga && l.num != null ? l.titulo + ' (' + l.saga + ', #' + l.num + ')' : l.titulo, l.autor, l.calificacion || 0, estante[l.estado],
