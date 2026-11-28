@@ -882,6 +882,7 @@ function fichaLibro(l) {
   abrirHoja('Detalles del libro',
     el('div', { class:'portadaFicha' }, cajaTapa, el('div', { class:'botonesCol' },
       el('button', { text:'Buscar portada en internet', onclick:() => buscarPortada([iTitulo.value, iAutor.value].join(' '), src => { datos.portadaPersonal = src; pintarTapa(); }) }),
+      el('button', { text:'Elegir de la galería', onclick:async () => { const src = await desdeGaleria(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Pegar enlace de imagen', onclick:async () => { const src = await desdeEnlace(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Usar la del libro', onclick:() => { datos.portadaPersonal = null; pintarTapa(); } }))),
     campo('Título', iTitulo), campo('Autor', iAutor),
@@ -923,6 +924,7 @@ function fichaSaga(nombre) {
   abrirHoja('Portada de la saga',
     el('div', { class:'portadaFicha' }, caja, el('div', { class:'botonesCol' }, opciones,
       el('button', { text:'Buscar en internet', onclick:() => buscarPortada(nombre + ' ' + (tomosDeSaga(nombre)[0]?.autor || ''), elegir) }),
+      el('button', { text:'Elegir de la galería', onclick:async () => { const s = await desdeGaleria(); if (s) elegir(s); } }),
       el('button', { text:'Pegar enlace de imagen', onclick:async () => { const s = await desdeEnlace(); if (s) elegir(s); } }))),
     el('div', { class:'acciones' }, el('button', { class:'principal', text:'Listo', onclick:async () => { cfg.t = Date.now(); sagasConfig[k] = cfg; await guardarSagas(); programarSubida(); cerrarHoja(); pintar(); } })));
 }
@@ -970,6 +972,17 @@ async function resolverImagen(texto) {
   } catch {}
   return null;
 }
+/* Portada desde la galería del teléfono */
+function desdeGaleria() {
+  return new Promise(resolver => {
+    const entrada = el('input', { type:'file', accept:'image/*' });
+    entrada.onchange = async () => {
+      const f = entrada.files && entrada.files[0];
+      resolver(f ? await miniatura(f, 500) : null);
+    };
+    entrada.click();
+  });
+}
 async function desdeEnlace() {
   const texto = (prompt('Pega el enlace de la imagen o de la página donde está la portada:') || '').trim();
   if (!texto) return null;
@@ -1011,7 +1024,8 @@ function buscarPortada(textoInicial, alElegir) {
       el('p', { text:'¿No está? Búscala en Google Imágenes, mantén el dedo sobre la portada, elige "Copiar dirección de la imagen" y vuelve aquí.' }),
       el('div', { style:'display:flex;gap:8px;flex-wrap:wrap' },
         el('button', { text:'Buscar en Google Imágenes', onclick:() => window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(iBusq.value.trim() + ' portada'), '_blank') }),
-        el('button', { class:'principal', style:'width:auto', text:'Pegar portada', onclick:async () => { const src = await pegarPortada(); if (src) { cerrarBusqueda(); alElegir(src); } } }))),
+        el('button', { class:'principal', style:'width:auto', text:'Pegar portada', onclick:async () => { const src = await pegarPortada(); if (src) { cerrarBusqueda(); alElegir(src); } } }),
+        el('button', { text:'Elegir de la galería', onclick:async () => { const src = await desdeGaleria(); if (src) { cerrarBusqueda(); alElegir(src); } } }))),
     aviso, res);
   iBusq.onkeydown = e => { if (e.key === 'Enter') buscar(); };
   iBusq.style.cssText = 'flex:1;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--borde);background:var(--fondo);color:var(--texto)';
