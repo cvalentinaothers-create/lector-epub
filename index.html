@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <title>Lector EPUB</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -216,13 +216,145 @@
   .estrella { border:none; background:none; font-size:28px; padding:2px 4px; color:var(--suave); line-height:1; }
   .estrella.llena { color:#e0a526; }
   #cargando { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--suave); z-index:4; background:var(--fondo); }
+
+  /* ---------- Selección propia en el lector (sin menú ni búsqueda del navegador) ---------- */
+  #capaSeleccion { position:fixed; inset:0; pointer-events:none; z-index:8; }
+  #capaSeleccion .marcaSel { position:fixed; background:rgba(194,166,107,.42); border-radius:2px; }
+  .tirador { position:fixed; width:44px; height:44px; margin-left:-22px; z-index:9; touch-action:none; pointer-events:auto; }
+  .tirador::before { content:''; position:absolute; top:-2px; left:21px; width:2px; height:14px; background:#C2A66B; }
+  .tirador::after { content:''; position:absolute; top:10px; left:12px; width:20px; height:20px; border-radius:50%; background:#C2A66B; box-shadow:0 0 0 2px rgba(255,255,255,.35); }
+  #barraSeleccion { top:auto; bottom:auto; width:min(92vw, 400px); flex-direction:column; align-items:stretch; gap:10px; border-radius:8px; padding:12px 14px; color:var(--texto); }
+  #barraSeleccion .palabraSel { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  #barraSeleccion .palabraSel b { font-family:'Cormorant Garamond', Georgia, serif; font-size:24px; font-weight:600; }
+  #barraSeleccion .trad { font-size:14px; color:var(--suave); }
+  #barraSeleccion .filaSel { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #barraSeleccion .puntoColor { width:30px; height:30px; }
+  #barraSeleccion .accionSel { border:1px solid var(--borde); border-radius:99px; padding:7px 12px; font-size:13px; background:transparent; color:inherit; }
+  #barraSeleccion .accionSel.fuerte { background:var(--acento); color:var(--fondo); border-color:var(--acento); }
+
+  /* ---------- Leídos: repisa de lomos ---------- */
+  .listaLeyendo { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin-bottom:22px; }
+  .miniLeyendo { display:flex; gap:10px; padding:8px; border:1px solid var(--borde); border-radius:6px; background:var(--panel); cursor:pointer; text-align:left; align-items:center; }
+  .miniLeyendo .tapa { width:40px; flex-shrink:0; border-radius:3px; }
+  .miniLeyendo .t { font-size:15px; font-weight:600; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .miniLeyendo .barrita { margin-top:6px; }
+  .miniLeyendo .s { font-size:11px; color:var(--suave); margin-top:3px; }
+  .repisa { display:flex; flex-wrap:wrap; align-items:flex-end; gap:34px 3px; padding:18px 14px 24px; background:#241A28; border:1px solid #4A3548; border-radius:6px; }
+  .repisa > * { position:relative; flex-shrink:0; }
+  .repisa > *::after { content:''; position:absolute; left:-2px; right:-2px; bottom:-12px; height:9px; background:#5A3E2E; border-bottom:3px solid #4A3226; border-radius:1px; }
+  .lomo { border:0; border-radius:2px 2px 0 0; padding:7px 0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; border-top:3px double; border-bottom:3px double; cursor:pointer; font:inherit; }
+  .lomo .tl { writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:calc(100% - 20px); }
+  .lomo .sim { font-size:10px; line-height:1; }
+  .repisa .adorno svg { display:block; }
+  .notaRepisa { text-align:center; font-size:12px; color:var(--suave); margin:12px 0 0; }
+
+  /* ---------- Categorías como galería de cuadros ---------- */
+  #chipsCat.galeria { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:20px 18px; overflow:visible; padding:8px 5px 12px; margin-bottom:18px; }
+  #chipsCat.galeria button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; height:124px; padding:10px; white-space:normal; text-align:center; background:var(--panel); color:var(--texto); border:3px solid #C2A66B; outline:1px solid #C2A66B; outline-offset:3px; border-radius:4px; }
+  #chipsCat.galeria button.activo { background:#4A3548; outline:2px solid #E89BB0; }
+  #chipsCat.galeria .marco-ovalo { border-radius:50%; }
+  #chipsCat.galeria .marco-arco { border-radius:70px 70px 4px 4px; }
+  #chipsCat.galeria .marco-rect { border-style:double; border-width:5px; }
+  #chipsCat.galeria .nom { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:17px; line-height:1.1; }
+  #chipsCat.galeria .num { font-size:11px; color:var(--suave); }
+  #chipsCat.galeria button.nueva { border:2px dashed #8E5E82; outline:none; background:transparent; color:var(--suave); }
+  #chipsCat.galeria svg { display:block; }
+
+  /* ---------- Tema "Gabinete de curiosidades" ---------- */
+  .deco { display:none; }
+  #segNotas { display:inline-flex; margin-bottom:14px; }
+  html[data-color=gabinete] .deco { display:revert; }
+  html[data-color=gabinete] body, html[data-color=gabinete] body.oscuro, html[data-color=gabinete] body.sepia {
+    --fondo:#2B2130; --texto:#EADFCF; --suave:#C59BB9; --borde:#4A3548; --panel:#3A2B3D; --acento:#E89BB0;
+    --verde-bg:#3F5235; --verde:#D6E8CC; --naranja-bg:#5A3E2E; --naranja:#F2D2B6; --lila-bg:#4A3548; --lila:#EADFCF; --oro:#C2A66B;
+    font-family:'Nunito Sans', system-ui, sans-serif; }
+  html[data-color=gabinete] .cabecera { justify-content:center; gap:4px; margin-bottom:0; }
+  html[data-color=gabinete] .cabecera h1 { flex:0 1 auto; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:clamp(24px, 7.4vw, 34px); }
+  html[data-color=gabinete] .floreo svg { width:44px; height:22px; display:block; }
+  html[data-color=gabinete] .espejo { transform:scaleX(-1); }
+  html[data-color=gabinete] .resumen { text-align:center; font-size:12px; color:var(--suave); margin:0 0 12px; }
+  html[data-color=gabinete] h2.seccion, html[data-color=gabinete] .hoja h2, html[data-color=gabinete] .panel h2 > span:first-child:not(.pestanas) { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:22px; color:var(--oro); }
+  html[data-color=gabinete] h2.seccion::before { content:'✧ '; }
+  html[data-color=gabinete] .barraFija { background:var(--fondo); }
+  html[data-color=gabinete] .buscador { border:1px solid var(--borde); }
+  html[data-color=gabinete] .botonIcono { color:var(--texto); }
+  html[data-color=gabinete] .contadores button { border:1px solid rgba(194,166,107,.45); }
+  html[data-color=gabinete] .pestanas { background:transparent; border:1px solid #6E3B5C; border-radius:99px; }
+  html[data-color=gabinete] .pestanas button { border-radius:99px; color:var(--texto); }
+  html[data-color=gabinete] .pestanas button.activo { background:#B07AA1; color:#2B2130; box-shadow:none; }
+  html[data-color=gabinete] .chips button { background:transparent; border:1px solid #6E3B5C; border-radius:99px; }
+  html[data-color=gabinete] .chips button.activo { background:#B07AA1; color:#2B2130; border-color:#B07AA1; }
+  html[data-color=gabinete] button.principal { background:#E89BB0; color:#2B2130; border-color:#E89BB0; border-radius:99px; }
+  html[data-color=gabinete] .miniLeyendo { border-color:var(--oro); }
+  html[data-color=gabinete] .miniLeyendo .t, html[data-color=gabinete] .tarjeta .nombre { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; }
+  html[data-color=gabinete] .tarjeta .nombre { font-size:16px; }
+  html[data-color=gabinete] .grilla.mediana .nombre { font-size:14px; }
+  html[data-color=gabinete] .grilla.pequena .nombre { font-size:13px; }
+  /* Leyendo ahora: marco dorado y el gato */
+  html[data-color=gabinete] #carrusel { padding-top:46px; margin-top:-34px; }
+  html[data-color=gabinete] .ahora { position:relative; border:2px solid var(--oro); border-radius:4px; box-shadow:inset 0 0 0 3px var(--fondo), inset 0 0 0 4px var(--oro); padding:14px; }
+  html[data-color=gabinete] .ahora .tapa { border-radius:3px; }
+  html[data-color=gabinete] .ahora .t { font-family:'Cormorant Garamond', Georgia, serif; font-size:17px; font-weight:600; }
+  html[data-color=gabinete] .ahora .gatito { position:absolute; right:14px; top:-46px; width:58px; height:74px; pointer-events:none; }
+  /* Portadas en repisas de madera */
+  html[data-color=gabinete] .tapa { border-radius:3px; outline:1px solid var(--oro); outline-offset:2px; }
+  html[data-color=gabinete] .grilla .tarjeta { background:none; padding:0; border-radius:0; }
+  html[data-color=gabinete] .grilla.grande { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:34px 18px; }
+  html[data-color=gabinete] .grilla.mediana { gap:32px 12px; }
+  html[data-color=gabinete] .grilla.pequena { gap:28px 10px; }
+  html[data-color=gabinete] .grilla .abanico { height:0; padding-bottom:calc(129% + 12px); margin-bottom:18px; }
+  html[data-color=gabinete] .grilla .abanico .tapa { width:86%; }
+  html[data-color=gabinete] .grilla .abanico .tapa.c0 { left:0; top:12px; }
+  html[data-color=gabinete] .grilla .tarjeta:not(.esSaga) .abanico .tapa.c0 { left:7%; }
+  html[data-color=gabinete] .grilla .abanico .tapa.c1 { left:6%; top:10px; }
+  html[data-color=gabinete] .grilla .abanico .tapa.c2 { left:12%; top:8px; }
+  html[data-color=gabinete] .grilla .abanico::after { content:''; position:absolute; left:-10px; right:-10px; bottom:-10px; height:9px; background:#5A3E2E; border-bottom:3px solid #4A3226; border-radius:1px; }
+  html[data-color=gabinete] .grilla .insignia { border-radius:99px; }
+  .curiosidad { pointer-events:none; }
+  .curiosidad .abanico svg { position:absolute; left:50%; bottom:0; transform:translateX(-50%); height:50%; width:auto; max-width:92%; }
+  .piso { height:48px; margin:28px -18px 0; background:repeating-conic-gradient(#EADFCF 0 25%, #1A1320 0 50%) 0 0 / 24px 24px; }
+  /* Navegación */
+  html[data-color=gabinete] #navInferior { background:#211826; }
+  html[data-color=gabinete] #navInferior button { color:#C59BB9; }
+  html[data-color=gabinete] #navInferior button.activo { background:none; color:var(--texto); }
+  html[data-color=gabinete] #navInferior button.activo svg { color:#E89BB0; }
+  /* Notas: papelitos con cinta washi; vocabulario: etiquetas de herbario */
+  html[data-color=gabinete] .tarjetaNota { position:relative; background:#EADFCF; color:#2B2130; border-radius:2px; padding:20px 16px 14px; margin-bottom:24px; }
+  html[data-color=gabinete] #listaNotas .tarjetaNota::before { content:''; position:absolute; top:-9px; left:24px; width:68px; height:18px; background:#E89BB0; opacity:.85; transform:rotate(-4deg); }
+  html[data-color=gabinete] #listaNotas .tarjetaNota:nth-child(3n+2)::before { left:auto; right:28px; background:#6F8A5E; transform:rotate(5deg); }
+  html[data-color=gabinete] #listaNotas .tarjetaNota:nth-child(3n)::before { left:42%; background:#B07AA1; transform:rotate(-2deg); }
+  html[data-color=gabinete] #listaNotas .tarjetaNota:nth-child(odd) { transform:rotate(-.6deg); }
+  html[data-color=gabinete] #listaNotas .tarjetaNota:nth-child(even) { transform:rotate(.5deg); }
+  html[data-color=gabinete] .tarjetaNota .cabItem { color:#6E3B5C; }
+  html[data-color=gabinete] #listaNotas .textoItem { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:19px; line-height:1.3; -webkit-line-clamp:6; }
+  html[data-color=gabinete] .tarjetaNota .notaItem { color:#6E3B5C; font-family:'Cormorant Garamond', Georgia, serif; font-size:15px; font-style:normal; border-top:1px dashed #B07AA1; padding-top:6px; }
+  html[data-color=gabinete] .palabraVocab { border:1px dashed #8E5E82; padding:14px 16px; margin-bottom:14px; }
+  html[data-color=gabinete] .palabraVocab b { font-family:'Cormorant Garamond', Georgia, serif; font-size:22px; font-weight:600; }
+  html[data-color=gabinete] .palabraVocab .mini { background:transparent; border:1px solid #B07AA1; color:#6E3B5C; }
+  html[data-color=gabinete] .palabraVocab .hojita { display:block; width:34px; height:44px; flex-shrink:0; }
+  .hojita svg { width:100%; height:100%; display:block; }
+  /* Hojas, paneles y lector */
+  html[data-color=gabinete] .hoja, html[data-color=gabinete] .panel { border-top:2px solid var(--oro); }
+  html[data-color=gabinete] #lector .barra { background:#211826; }
+  html[data-color=gabinete] #tituloLibro { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:17px; text-align:center; }
+  html[data-color=gabinete] #progreso { accent-color:#E89BB0; }
+  html[data-color=gabinete] #barraSeleccion { background:#EADFCF; color:#2B2130; border:1px solid #C2A66B; box-shadow:0 10px 28px rgba(0,0,0,.4); }
+  html[data-color=gabinete] #barraSeleccion .trad { color:#6E3B5C; }
+  html[data-color=gabinete] #barraSeleccion .accionSel { border-color:#6E3B5C; color:#2B2130; }
+  html[data-color=gabinete] #barraSeleccion .accionSel.fuerte { background:#6E3B5C; color:#EADFCF; }
+  html[data-color=gabinete] #barraSeleccion .puntoColor.activo { border-color:#2B2130; }
 </style>
 </head>
 <body>
 
 <!-- Biblioteca -->
 <section id="biblioteca">
-  <div class="cabecera"><h1>Hola, Coni</h1></div>
+  <div class="cabecera">
+    <span class="deco floreo" aria-hidden="true"><svg viewBox="0 0 56 28"><path d="M54 14 C44 14 38 6 28 8 C18 10 18 21 25 21 C31 21 31 13 26 13" fill="none" stroke="#C2A66B" stroke-width="1.2" stroke-linecap="round"/><path d="M28 8 C22 3 14 4 10 9" fill="none" stroke="#C2A66B" stroke-width="1" stroke-linecap="round"/><path d="M8 9 Q9 12 12 13 Q9 14 8 17 Q7 14 4 13 Q7 12 8 9Z" fill="#E89BB0"/><path d="M40 2 Q40.6 4 42.5 4.5 Q40.6 5 40 7 Q39.4 5 37.5 4.5 Q39.4 4 40 2Z" fill="#EADFCF"/><circle cx="16" cy="22" r="1.2" fill="#C2A66B"/></svg></span>
+    <h1 id="tituloSeccion">Mi estantería</h1>
+    <span class="deco floreo espejo" aria-hidden="true"><svg viewBox="0 0 56 28"><path d="M54 14 C44 14 38 6 28 8 C18 10 18 21 25 21 C31 21 31 13 26 13" fill="none" stroke="#C2A66B" stroke-width="1.2" stroke-linecap="round"/><path d="M28 8 C22 3 14 4 10 9" fill="none" stroke="#C2A66B" stroke-width="1" stroke-linecap="round"/><path d="M8 9 Q9 12 12 13 Q9 14 8 17 Q7 14 4 13 Q7 12 8 9Z" fill="#E89BB0"/><path d="M40 2 Q40.6 4 42.5 4.5 Q40.6 5 40 7 Q39.4 5 37.5 4.5 Q39.4 4 40 2Z" fill="#EADFCF"/><circle cx="16" cy="22" r="1.2" fill="#C2A66B"/></svg></span>
+  </div>
+  <p id="resumen" class="deco resumen"></p>
   <div class="barraFija">
     <label class="buscador">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--suave)" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
@@ -264,7 +396,19 @@
     <div class="chips" id="chipsCat"></div>
     <div class="titSeccion"><h2 class="seccion" id="tituloCat"></h2><button id="editarCat" class="mini">Editar</button></div>
     <div class="grilla" id="estanteCat"></div>
+    <div class="deco piso" aria-hidden="true"></div>
   </div>
+
+  <div id="secLeidos" class="oculto">
+    <div id="bloqueLeyendo">
+      <h2 class="seccion">Leyendo</h2>
+      <div class="listaLeyendo" id="listaLeyendo"></div>
+    </div>
+    <div class="titSeccion"><h2 class="seccion">Leídos</h2><span id="cuentaLeidos" style="font-size:13px;color:var(--suave)"></span></div>
+    <div id="repisaLeidos"></div>
+  </div>
+
+  <div class="pestanas oculto" id="segNotas"><button data-n="notas">Subrayados</button><button data-n="vocabulario">Vocabulario</button></div>
 
   <div id="secNotas" class="oculto">
     <div class="titSeccion"><h2 class="seccion">Tus subrayados</h2><span id="cuentaNotas" style="font-size:13px;color:var(--suave)"></span></div>
@@ -279,10 +423,10 @@
 </section>
 
 <nav id="navInferior" aria-label="Secciones">
-  <button data-s="biblioteca" class="activo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3v16H5zM10 4h3v16h-3z"></path><path d="M15.5 5.2l2.9-.8 3.6 15-2.9.8z"></path></svg><span>Biblioteca</span></button>
+  <button data-s="biblioteca" class="activo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3v16H5zM10 4h3v16h-3z"></path><path d="M15.5 5.2l2.9-.8 3.6 15-2.9.8z"></path></svg><span>Estantería</span></button>
+  <button data-s="leidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 20V8h3v12M10 20V5h3v15M15.5 20l-1.5-11 3-.5 1.5 11.5"></path></svg><span>Leídos</span></button>
   <button data-s="categorias"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"></path><circle cx="7.5" cy="8" r="1.3"></circle></svg><span>Categorías</span></button>
   <button data-s="notas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg><span>Notas</span></button>
-  <button data-s="vocabulario"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M5.5 9c1 2.5 3.5 4.5 6.5 5.5M11 5c-1 4-3.5 7-7 9"></path><path d="M13 21l4-9 4 9M14.5 18h5"></path></svg><span>Vocabulario</span></button>
 </nav>
 
 <!-- Vista de una saga -->
@@ -315,6 +459,9 @@
     <span id="porcentaje">–</span>
   </div>
 
+  <div id="capaSeleccion" class="oculto"><div id="marcasSel"></div></div>
+  <div id="tirIni" class="tirador oculto" aria-hidden="true"></div>
+  <div id="tirFin" class="tirador oculto" aria-hidden="true"></div>
   <div id="barraSeleccion" class="oculto"></div>
 
   <div id="indice" class="panel oculto">
@@ -334,6 +481,7 @@
       </div></div>
     <div class="fila"><label>Tipo de letra</label>
       <div class="opciones" id="opLetra">
+        <button data-v="Lora, Georgia, serif" style="font-family:Lora,serif">Lora</button>
         <button data-v="Georgia, serif" style="font-family:Georgia,serif">Georgia</button>
         <button data-v="'Palatino Linotype', Palatino, serif" style="font-family:Palatino,serif">Palatino</button>
         <button data-v="system-ui, sans-serif">Sans</button>
@@ -693,6 +841,7 @@ function pintarAhora() {
     el('div', { class:'info' },
       el('div', {}, el('div', { class:'t', text:l.titulo }), el('div', { class:'s', text: l.saga ? l.saga + (l.num != null ? ' · ' + l.num : '') : (l.autor || '') })),
       el('div', { class:'p', text: l.pct != null ? Math.round(l.pct) + '%' : 'Recién empezado' })))));
+  if (esGabinete()) { const g = ilus('gato').firstChild; g.setAttribute('class', 'gatito'); g.setAttribute('aria-hidden', 'true'); $('carrusel').firstChild.append(g); }
 }
 
 function pintarBiblioteca() {
@@ -708,7 +857,13 @@ function pintarBiblioteca() {
   const est = $('estante');
   if (!libros.size) { est.replaceChildren(el('p', { class:'vacio', text:'Conecta tu Drive para ver tus libros.' })); return; }
   if (!items.length) { est.replaceChildren(el('p', { class:'vacio', text:'No hay libros con este filtro.' })); return; }
-  est.replaceChildren(...items.map(it => it.saga ? tarjetaSaga(it) : tarjetaLibro(it.libro, false)));
+  est.replaceChildren(...conCuriosidades(items.map(it => it.saga ? tarjetaSaga(it) : tarjetaLibro(it.libro, false))));
+}
+function pintarResumen() {
+  const todos = [...libros.values()];
+  const sagas = new Set(todos.filter(l => l.saga).map(l => claveSaga(l.saga))).size;
+  $('resumen').textContent = seccion === 'biblioteca' && todos.length
+    ? todos.length + (todos.length === 1 ? ' libro' : ' libros') + (sagas ? ' · ' + sagas + (sagas === 1 ? ' saga' : ' sagas') : '') : '';
 }
 
 function armarItems(visibles) {
@@ -735,6 +890,42 @@ function armarItems(visibles) {
 }
 
 const COLOR_ESTADO = { 'leyendo':'t-verde', 'por leer':'t-naranja', 'leido':'t-lila' };
+
+/* ---------- Ilustraciones del gabinete (dibujos fijos, sin datos del usuario) ---------- */
+const ILUS = {
+  vela:'<svg viewBox="8 28 36 72"><circle cx="24" cy="43" r="14" fill="#F2B8A2" opacity=".12"/><path d="M24 34 Q31 44 24 49 Q17 44 24 34Z" fill="#F2B8A2"/><path d="M24 40 Q27.5 45 24 48 Q20.5 45 24 40Z" fill="#FCE7C8"/><path d="M24 49 V53" stroke="#2B2130"/><rect x="18" y="53" width="12" height="33" fill="#EADFCF"/><path d="M30 55 Q31.5 63 29.5 68 Q28 64 28 56Z M18 55 Q17 59 18.5 61 Q19.5 58 19.5 55Z" fill="#D9CBB6"/><ellipse cx="24" cy="86" rx="11" ry="2.6" fill="#C2A66B"/><rect x="21" y="86" width="6" height="9" fill="#A88C55"/><ellipse cx="24" cy="97" rx="14" ry="3" fill="#C2A66B"/><path d="M36 82 Q42 82 40 90" fill="none" stroke="#C2A66B" stroke-width="1.5"/></svg>',
+  cristales:'<svg viewBox="153 42 42 58"><g stroke="#2B2130" stroke-width=".8"><polygon points="155,100 158,76 164,71 167,100" fill="#C57A93"/><polygon points="165,100 170,58 178,50 183,100" fill="#E89BB0"/><polygon points="170,58 176,64 178,50" fill="#F6C9D6"/><polygon points="176,64 178,100 170,100" fill="#F6C9D6" fill-opacity=".5"/><polygon points="180,100 186,74 193,78 191,100" fill="#C57A93"/><polygon points="186,74 190,80 193,78" fill="#F6C9D6"/></g><path d="M174 44 Q174.6 46 176.5 46.5 Q174.6 47 174 49 Q173.4 47 171.5 46.5 Q173.4 46 174 44Z" fill="#EADFCF"/></svg>',
+  campana:'<svg viewBox="92 24 56 76"><ellipse cx="120" cy="58" rx="22" ry="34" fill="#F2B8A2" opacity=".06"/><path d="M98 95 V52 Q98 30 120 30 Q142 30 142 52 V95" fill="#EADFCF" fill-opacity=".08" stroke="#EADFCF" stroke-opacity=".55" stroke-width="1.2"/><circle cx="120" cy="27" r="3" fill="#EADFCF" fill-opacity=".6"/><path d="M104 54 Q104 40 112 36" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/><path d="M120 94 Q118 76 121 56" fill="none" stroke="#556B47" stroke-width="1.5"/><path d="M120 82 Q110 76 108 82 Q114 87 120 82Z M120 72 Q130 64 132 70 Q126 76 120 72Z M121 62 Q113 54 111 60 Q116 65 121 62Z M121 56 Q126 48 129 53 Q125 58 121 56Z" fill="#6F8A5E" stroke="#3F5235" stroke-width=".6"/><rect x="94" y="94" width="52" height="6" rx="2" fill="#4A3226"/></svg>',
+  mariposa:'<svg viewBox="122 37 56 64"><rect x="126" y="40" width="48" height="58" fill="#EADFCF" stroke="#C2A66B" stroke-width="3"/><rect x="131" y="45" width="38" height="48" fill="none" stroke="#C2A66B" stroke-width=".8"/><g fill="#C2A66B"><circle cx="126" cy="40" r="2.5"/><circle cx="174" cy="40" r="2.5"/><circle cx="126" cy="98" r="2.5"/><circle cx="174" cy="98" r="2.5"/></g><path d="M150 68 Q137 52 134 62 Q133 71 150 68Z M150 68 Q163 52 166 62 Q167 71 150 68Z" fill="#6E3B5C" stroke="#2B2130" stroke-width=".6"/><path d="M150 69 Q140 80 143 84 Q147 86 150 69Z M150 69 Q160 80 157 84 Q153 86 150 69Z" fill="#B07AA1" stroke="#2B2130" stroke-width=".6"/><circle cx="140" cy="61" r="2" fill="#E89BB0"/><circle cx="160" cy="61" r="2" fill="#E89BB0"/><path d="M150 61 V81" stroke="#2B2130" stroke-width="1.6" stroke-linecap="round"/><path d="M150 61 Q147 55 145 54 M150 61 Q153 55 155 54" fill="none" stroke="#2B2130" stroke-width=".7"/></svg>',
+  gato:'<svg viewBox="192 22 58 74"><path d="M226 62 Q240 66 238 80 Q237 92 246 94" fill="none" stroke="#0E0A10" stroke-width="4" stroke-linecap="round"/><g fill="#0E0A10" stroke="#4A3548" stroke-width=".8"><ellipse cx="214" cy="55" rx="11.5" ry="14"/><ellipse cx="208" cy="68" rx="4" ry="2"/><ellipse cx="217" cy="68" rx="4" ry="2"/><circle cx="210" cy="37" r="8.5"/><polygon points="202.5,34 203.5,24 209,30"/><polygon points="211,30 217,24 217.5,34"/></g><ellipse cx="207" cy="37" rx="1.6" ry="1.3" fill="#C2A66B"/><ellipse cx="213" cy="37" rx="1.6" ry="1.3" fill="#C2A66B"/><path d="M200 40 H194 M200 42 L195 44 M220 40 H226 M220 42 L225 44" stroke="#6B5A6E" stroke-width=".5"/></svg>',
+  luna:'<svg viewBox="0 0 60 54"><path d="M34 6 A20 20 0 1 0 50 38 A16 16 0 1 1 34 6Z" fill="#EADFCF"/><path d="M12 10 Q12.8 13 15.5 13.5 Q12.8 14 12 17 Q11.2 14 8.5 13.5 Q11.2 13 12 10Z" fill="#C2A66B"/><path d="M52 8 Q52.5 10 54.5 10.5 Q52.5 11 52 13 Q51.5 11 49.5 10.5 Q51.5 10 52 8Z" fill="#E89BB0"/><circle cx="8" cy="40" r="1.3" fill="#C2A66B"/><circle cx="46" cy="50" r="1.1" fill="#EADFCF"/></svg>',
+  rosa:'<svg viewBox="0 0 54 58"><path d="M27 32 Q26 46 28 56" fill="none" stroke="#556B47" stroke-width="2"/><path d="M27 44 Q16 38 13 45 Q20 50 27 44Z M28 50 Q38 44 41 50 Q34 55 28 50Z" fill="#6F8A5E" stroke="#3F5235" stroke-width=".6"/><circle cx="27" cy="20" r="14" fill="#E89BB0" stroke="#6E3B5C" stroke-width=".8"/><path d="M27 10 Q36 13 34 22 Q31 29 23 27 Q17 23 21 17 Q25 13 30 17 Q32 22 27 23" fill="none" stroke="#C57A93" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  llave:'<svg viewBox="0 0 62 40"><circle cx="14" cy="20" r="11" fill="none" stroke="#C2A66B" stroke-width="3"/><circle cx="14" cy="20" r="4" fill="none" stroke="#C2A66B" stroke-width="1.5"/><path d="M25 20 H58 M46 20 V30 M52 20 V27 M58 20 V31" stroke="#C2A66B" stroke-width="3" stroke-linecap="round"/></svg>',
+  pluma:'<svg viewBox="0 0 56 58"><path d="M14 40 H34 L32 54 H16Z" fill="#1A1320"/><rect x="12" y="38" width="24" height="4" rx="1" fill="#6E3B5C"/><path d="M24 40 L46 4 Q52 10 44 22 Q38 30 28 34Z" fill="#B07AA1" stroke="#6E3B5C" stroke-width=".8"/><path d="M24 40 L44 10 M34 26 L40 24 M38 19 L44 17" stroke="#6E3B5C" stroke-width=".8"/></svg>',
+  fantasma:'<svg viewBox="0 0 50 58"><path d="M25 4 Q8 4 8 26 L6 54 Q12 50 16 54 Q21 50 25 54 Q29 50 34 54 Q38 50 44 54 L42 26 Q42 4 25 4Z" fill="#EADFCF" stroke="#B07AA1" stroke-width=".8"/><ellipse cx="19" cy="24" rx="2.6" ry="3.6" fill="#2B2130"/><ellipse cx="31" cy="24" rx="2.6" ry="3.6" fill="#2B2130"/></svg>',
+  hoja:'<svg viewBox="0 0 46 60"><path d="M23 58 Q22 34 24 6" fill="none" stroke="#556B47" stroke-width="1.4"/><path d="M23 46 Q10 42 8 48 Q15 53 23 46Z M23 34 Q36 28 38 34 Q31 40 23 34Z M24 22 Q12 16 10 22 Q17 27 24 22Z M24 12 Q32 4 35 10 Q30 15 24 12Z" fill="#6F8A5E" stroke="#3F5235" stroke-width=".6"/></svg>',
+  flor:'<svg viewBox="0 0 40 40"><g fill="#E89BB0" stroke="#C57A93" stroke-width=".6"><circle cx="20" cy="11" r="7"/><circle cx="20" cy="29" r="7"/><circle cx="11" cy="20" r="7"/><circle cx="29" cy="20" r="7"/></g><circle cx="20" cy="20" r="4" fill="#C2A66B"/></svg>'
+};
+function ilus(nombre, clase, ancho, alto) {
+  const s = el('span', { class:clase || '', 'aria-hidden':'true' });
+  s.innerHTML = ILUS[nombre];   // dibujo fijo de la app, nunca texto del usuario
+  const svg = s.firstChild; if (ancho) svg.setAttribute('width', ancho); if (alto) svg.setAttribute('height', alto);
+  return s;
+}
+const esGabinete = () => (ajustes.color || 'lila') === 'gabinete';
+const CURIOSIDADES = ['vela', 'cristales', 'campana', 'mariposa', 'gato'];
+function curiosidad(i) {
+  const caja = el('div', { class:'abanico' }); caja.append(ilus(CURIOSIDADES[(i + 1) % CURIOSIDADES.length]).firstChild);
+  return el('div', { class:'tarjeta curiosidad', 'aria-hidden':'true' }, caja);
+}
+/* Intercala objetos del gabinete entre los libros: uno cada 7, en posiciones que no dependen del orden */
+function conCuriosidades(tarjetas) {
+  if (!esGabinete() || seleccionando || tarjetas.length < 4) return tarjetas;
+  const salida = []; let n = 0;
+  tarjetas.forEach((t, i) => { salida.push(t); if (i % 7 === 2) salida.push(curiosidad(n++)); });
+  return salida;
+}
+function hashTexto(t) { let h = 0; for (const ch of t || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
 
 function abanico(portadas, titulo, insignia, claseInsignia) {
   const caja = el('div', { class:'abanico' });
@@ -1080,6 +1271,7 @@ async function abrirLibro(l, irA) {
 let guardadoPendiente = null;
 function alMoverse(loc) {
   if (!loc || !loc.start || !libroActual) return;
+  if (selPropia && !arrastrandoTirador) limpiarSeleccion();   // al cambiar de página la selección queda atrás
   let pct = null;
   if (ubicacionesListas) {
     pct = libro.locations.percentageFromCfi(loc.start.cfi) * 100;
@@ -1177,21 +1369,178 @@ function alSeleccionar(cfi, contents) {
   seleccionActual = { cfi, texto, contents };
   mostrarBarraSeleccion();
 }
+
+/* ---------- Selección propia ----------
+   El navegador no puede seleccionar el texto del libro (así Chrome no muestra su menú ni la búsqueda de Google).
+   Mantener el dedo sobre una palabra la marca; arrastrando el dedo o los tiradores dorados se alarga la selección. */
+const CSS_SIN_SELECCION = 'html, body, body * { -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; -webkit-tap-highlight-color:transparent !important; }';
+const LETRA = /[\p{L}\p{N}'’\-]/u, BORDE_PALABRA = /['’\-]/;
+let selPropia = null;   // { contents, doc, ancla, anclaFin, ini, fin, cajas }
+
+function puntoEn(doc, x, y) {
+  try {
+    if (doc.caretRangeFromPoint) { const r = doc.caretRangeFromPoint(x, y); return r ? { n:r.startContainer, o:r.startOffset } : null; }
+    if (doc.caretPositionFromPoint) { const p = doc.caretPositionFromPoint(x, y); return p ? { n:p.offsetNode, o:p.offset } : null; }
+  } catch {}
+  return null;
+}
+function palabraEn(p) {
+  if (!p || !p.n || p.n.nodeType !== 3) return null;
+  const t = p.n.data; let i = Math.min(p.o, t.length);
+  if (!(i < t.length && LETRA.test(t[i]))) { if (i > 0 && LETRA.test(t[i - 1])) i--; else return null; }
+  let a = i, b = i;
+  while (a > 0 && LETRA.test(t[a - 1])) a--;
+  while (b < t.length && LETRA.test(t[b])) b++;
+  while (a < b && BORDE_PALABRA.test(t[a])) a++;
+  while (b > a && BORDE_PALABRA.test(t[b - 1])) b--;
+  return a < b ? { n:p.n, a, b } : null;
+}
+function palabraBajo(doc, x, y) {
+  const w = palabraEn(puntoEn(doc, x, y)); if (!w) return null;
+  const r = doc.createRange(); r.setStart(w.n, w.a); r.setEnd(w.n, w.b);
+  // el punto tiene que caer de verdad sobre la palabra (no en un margen o entre párrafos)
+  return [...r.getClientRects()].some(c => x >= c.left - 8 && x <= c.right + 8 && y >= c.top - 6 && y <= c.bottom + 6) ? w : null;
+}
+function mismoOAntes(doc, p, q) {   // ¿p está antes que q (o en el mismo lugar)?
+  try { const r = doc.createRange(); r.setStart(p.n, p.o); r.collapse(true); return r.comparePoint(q.n, q.o) >= 0; } catch { return true; }
+}
+function rangoSel() {
+  const r = selPropia.doc.createRange(); r.setStart(selPropia.ini.n, selPropia.ini.o); r.setEnd(selPropia.fin.n, selPropia.fin.o); return r;
+}
+function cajasDeTexto(r) {   // rectángulos de cada línea seleccionada, solo del texto
+  const doc = r.startContainer.ownerDocument, cajas = [];
+  const raiz = r.commonAncestorContainer.nodeType === 3 ? r.commonAncestorContainer.parentNode : r.commonAncestorContainer;
+  const caminante = doc.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  for (let n = caminante.currentNode.nodeType === 3 ? caminante.currentNode : caminante.nextNode(); n; n = caminante.nextNode()) {
+    if (!r.intersectsNode(n)) continue;
+    const parte = doc.createRange(); parte.selectNodeContents(n);
+    if (n === r.startContainer) parte.setStart(n, r.startOffset);
+    if (n === r.endContainer) parte.setEnd(n, r.endOffset);
+    for (const c of parte.getClientRects()) if (c.width > .5 && c.height > .5) cajas.push(c);
+  }
+  return cajas;
+}
+function dibujarSeleccion() {
+  const capa = $('capaSeleccion');
+  if (!selPropia) { $('marcasSel').replaceChildren(); [capa, $('tirIni'), $('tirFin')].forEach(e => e.classList.add('oculto')); return; }
+  const f = selPropia.contents.window.frameElement.getBoundingClientRect();
+  const cajas = cajasDeTexto(rangoSel()).map(c => ({ left:f.left + c.left, top:f.top + c.top, right:f.left + c.right, bottom:f.top + c.bottom, width:c.width, height:c.height }))
+    .filter(c => c.right > 0 && c.left < window.innerWidth);
+  if (!cajas.length) return;
+  $('marcasSel').replaceChildren(...cajas.map(c => {
+    const d = el('div', { class:'marcaSel' });
+    Object.assign(d.style, { left:c.left + 'px', top:c.top + 'px', width:c.width + 'px', height:c.height + 'px' });
+    return d;
+  }));
+  const primera = cajas[0], ultima = cajas[cajas.length - 1];
+  Object.assign($('tirIni').style, { left:primera.left + 'px', top:primera.bottom + 'px' });
+  Object.assign($('tirFin').style, { left:ultima.right + 'px', top:ultima.bottom + 'px' });
+  selPropia.cajas = { arriba:Math.min(...cajas.map(c => c.top)), abajo:Math.max(...cajas.map(c => c.bottom)) };
+  [capa, $('tirIni'), $('tirFin')].forEach(e => e.classList.remove('oculto'));
+}
+function empezarSeleccion(contents, x, y) {
+  const doc = contents.document;
+  const w = palabraBajo(doc, x, y); if (!w) return false;
+  limpiarSeleccion();
+  selPropia = { contents, doc, ancla:{ n:w.n, o:w.a }, anclaFin:{ n:w.n, o:w.b }, ini:{ n:w.n, o:w.a }, fin:{ n:w.n, o:w.b } };
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch {}
+  dibujarSeleccion();
+  return true;
+}
+/* Arrastrar el dedo después de mantenerlo: la selección crece desde la primera palabra hasta donde está el dedo */
+function extenderHasta(x, y) {
+  if (!selPropia) return;
+  const w = palabraEn(puntoEn(selPropia.doc, x, y)); if (!w) return;
+  const p = { n:w.n, o:w.a };
+  if (mismoOAntes(selPropia.doc, p, selPropia.ancla) && !(p.n === selPropia.ancla.n && p.o === selPropia.ancla.o)) { selPropia.ini = p; selPropia.fin = selPropia.anclaFin; }
+  else { selPropia.ini = selPropia.ancla; selPropia.fin = { n:w.n, o:w.b }; }
+  dibujarSeleccion();
+}
+/* Mover un tirador (coordenadas de la pantalla) */
+function moverExtremo(cual, x, y) {
+  if (!selPropia) return;
+  const f = selPropia.contents.window.frameElement.getBoundingClientRect();
+  const w = palabraEn(puntoEn(selPropia.doc, x - f.left, y - f.top)); if (!w) return;
+  if (cual === 'ini') {
+    const p = { n:w.n, o:w.a };
+    if (mismoOAntes(selPropia.doc, selPropia.fin, p)) return;   // no puede pasar al final
+    selPropia.ini = p;
+  } else {
+    const p = { n:w.n, o:w.b };
+    if (mismoOAntes(selPropia.doc, p, selPropia.ini)) return;
+    selPropia.fin = p;
+  }
+  dibujarSeleccion();
+}
+function terminarSeleccion() {
+  if (!selPropia) return;
+  const r = rangoSel();
+  const texto = r.toString().replace(/\s+/g, ' ').trim();
+  let cfi = null; try { cfi = selPropia.contents.cfiFromRange(r); } catch {}
+  if (!texto || !cfi) { limpiarSeleccion(); return; }
+  seleccionActual = { cfi, texto, contents:selPropia.contents };
+  mostrarBarraSeleccion();
+}
+let arrastrandoTirador = null;
+['tirIni', 'tirFin'].forEach(id => {
+  const t = $(id);
+  t.addEventListener('pointerdown', e => { e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch {} arrastrandoTirador = id; $('barraSeleccion').classList.add('oculto'); });
+  // el dedo tapa el texto: se apunta un poco más arriba del tirador
+  t.addEventListener('pointermove', e => { if (arrastrandoTirador === id) moverExtremo(id === 'tirIni' ? 'ini' : 'fin', e.clientX, e.clientY - 30); });
+  const soltar = () => { if (arrastrandoTirador !== id) return; arrastrandoTirador = null; terminarSeleccion(); };
+  t.addEventListener('pointerup', soltar); t.addEventListener('pointercancel', soltar);
+});
+
 function limpiarSeleccion() {
   if (seleccionActual && seleccionActual.contents) { try { seleccionActual.contents.window.getSelection().removeAllRanges(); } catch {} }
-  seleccionActual = null; $('barraSeleccion').classList.add('oculto');
+  seleccionActual = null; selPropia = null; dibujarSeleccion();
+  $('barraSeleccion').classList.add('oculto');
+}
+function idiomasTraduccion() {
+  const de = IDIOMAS[idiomaLibro] ? idiomaLibro : 'en';
+  let a = leerLocal('idiomaDestino') || (de === 'es' ? 'it' : 'es'); if (a === de) a = de === 'es' ? 'en' : 'es';
+  return { de, a };
+}
+function ubicarBarraSeleccion() {
+  const b = $('barraSeleccion'), alto = b.offsetHeight, margen = 12;
+  const caj = selPropia && selPropia.cajas;
+  let top = window.innerHeight - alto - 80;
+  if (caj) {
+    if (caj.arriba - alto - margen > 60) top = caj.arriba - alto - margen;   // arriba de la selección
+    else top = caj.abajo + 44;                                               // o debajo, dejando ver los tiradores
+  }
+  b.style.top = Math.max(margen, Math.min(top, window.innerHeight - alto - margen)) + 'px';
 }
 function mostrarBarraSeleccion() {
+  if (!seleccionActual) return;
+  const sel = seleccionActual, texto = sel.texto;
+  const esPalabra = !/\s/.test(texto) && texto.length < 40;
+  const { de, a } = idiomasTraduccion();
+  let traduccion = '';
+  const trad = el('span', { class:'trad', text:'Traduciendo…' });
+  const guardar = el('button', { class:'accionSel fuerte', text:'Guardar palabra', onclick:() => {
+    if (!traduccion) return;
+    agregarVocabulario({ id:nuevoId(), palabra:texto, traduccion, de, a, libro:libroActual.titulo, libroId:libroActual.id, cfi:sel.cfi, t:Date.now() });
+    guardar.textContent = 'Guardada ✓'; guardar.disabled = true;
+  } });
   const b = $('barraSeleccion');
-  b.replaceChildren(
-    ...Object.entries(COLORES_SUB).map(([nombre, c]) => {
-      const bt = el('button', { class:'puntoColor', 'aria-label':'Subrayar en ' + nombre, onclick:() => crearSubrayado(nombre) });
-      bt.style.background = c; return bt;
-    }),
-    el('button', { class:'accionSel', text:'Nota', onclick:() => crearSubrayado('amarillo', true) }),
-    el('button', { class:'accionSel', text:'Traducir', onclick:abrirTraduccion }),
-    el('button', { class:'accionSel', 'aria-label':'Cancelar', text:'✕', onclick:limpiarSeleccion }));
+  b.replaceChildren(...[
+    esPalabra ? el('div', { class:'palabraSel' }, el('b', { text:texto }), trad) : null,
+    el('div', { class:'filaSel' },
+      ...Object.entries(COLORES_SUB).map(([nombre, c]) => {
+        const bt = el('button', { class:'puntoColor', 'aria-label':'Subrayar en ' + nombre, onclick:() => crearSubrayado(nombre) });
+        bt.style.background = c; return bt;
+      }),
+      el('button', { class:'accionSel', text:'Nota', onclick:() => crearSubrayado('amarillo', true) }),
+      el('button', { class:'accionSel', text: esPalabra ? 'Ver más' : 'Traducir', onclick:abrirTraduccion })),
+    el('div', { class:'filaSel' },
+      esPalabra ? guardar : null,
+      el('button', { class:'accionSel', style:'margin-left:auto', 'aria-label':'Cancelar selección', text:'✕', onclick:limpiarSeleccion }))].filter(Boolean));
   b.classList.remove('oculto');
+  ubicarBarraSeleccion();
+  if (esPalabra) traducirTexto(texto, de, a)
+    .then(t => { if (seleccionActual !== sel) return; traduccion = t.principal; trad.textContent = t.principal; ubicarBarraSeleccion(); })
+    .catch(() => { trad.textContent = 'Sin conexión para traducir'; });
 }
 function crearSubrayado(color, conNota) {
   if (!seleccionActual) return;
@@ -1408,25 +1757,71 @@ async function borrarLibro(l) {
 
 /* ---------- Secciones: Biblioteca, Categorías, Notas, Vocabulario ---------- */
 let seccion = 'biblioteca', vocabulario = [], filtroVocab = 'todos', catActiva = leerLocal('catActiva') || null;
-const SECCIONES = { biblioteca:'secBiblioteca', categorias:'secCategorias', notas:'secNotas', vocabulario:'secVocabulario' };
-const AYUDA_BUSCAR = { biblioteca:'Buscar en tu biblioteca', categorias:'Buscar en esta categoría', notas:'Buscar en tus subrayados y notas', vocabulario:'Buscar palabras' };
+const SECCIONES = { biblioteca:'secBiblioteca', leidos:'secLeidos', categorias:'secCategorias', notas:'secNotas', vocabulario:'secVocabulario' };
+const AYUDA_BUSCAR = { biblioteca:'Buscar en tu biblioteca', leidos:'Buscar en tus lecturas', categorias:'Buscar en esta categoría', notas:'Buscar en tus subrayados y notas', vocabulario:'Buscar palabras' };
+const TITULOS = { biblioteca:'Mi estantería', leidos:'Leyendo y leídos', categorias:'Categorías', notas:'Notas y vocabulario', vocabulario:'Notas y vocabulario' };
 
 function irSeccion(s) {
   if (sagaAbierta) { sagaAbierta = null; $('vistaSaga').classList.add('oculto'); $('biblioteca').classList.remove('oculto'); }
   seccion = s;
   Object.entries(SECCIONES).forEach(([k, id]) => $(id).classList.toggle('oculto', k !== s));
-  document.querySelectorAll('#navInferior button').forEach(b => { const a = b.dataset.s === s; b.classList.toggle('activo', a); b.setAttribute('aria-current', a ? 'page' : 'false'); });
+  const enNav = s === 'vocabulario' ? 'notas' : s;   // notas y vocabulario comparten pestaña
+  document.querySelectorAll('#navInferior button').forEach(b => { const a = b.dataset.s === enNav; b.classList.toggle('activo', a); b.setAttribute('aria-current', a ? 'page' : 'false'); });
+  $('segNotas').classList.toggle('oculto', enNav !== 'notas');
+  document.querySelectorAll('#segNotas button').forEach(b => { const a = b.dataset.n === s; b.classList.toggle('activo', a); b.setAttribute('aria-pressed', a ? 'true' : 'false'); });
+  $('tituloSeccion').textContent = TITULOS[s];
   $('buscar').placeholder = AYUDA_BUSCAR[s]; $('buscar').value = '';
   window.scrollTo(0, 0); pintar();
 }
-document.querySelectorAll('#navInferior button').forEach(b => b.onclick = () => irSeccion(b.dataset.s));
+document.querySelectorAll('#navInferior button').forEach(b => b.onclick = () => irSeccion(b.dataset.s === 'notas' ? (leerLocal('subNotas') || 'notas') : b.dataset.s));
+document.querySelectorAll('#segNotas button').forEach(b => b.onclick = () => { guardarLocal('subNotas', b.dataset.n); irSeccion(b.dataset.n); });
 
 function pintar() {
   if (seccion === 'biblioteca') pintarBiblioteca();
+  else if (seccion === 'leidos') pintarLeidos();
   else if (seccion === 'categorias') pintarCategorias();
   else if (seccion === 'notas') pintarNotas();
   else pintarVocabulario();
+  pintarResumen();
   if (sagaAbierta) pintarSaga();
+}
+
+/* Leyendo y leídos: lo que lees ahora y una repisa con los lomos de lo que terminaste */
+const LOMOS = [['#6E3B5C','#EADFCF','#C2A66B'], ['#556B47','#EADFCF','#C2A66B'], ['#B07AA1','#2B2130','#6E3B5C'], ['#8E5E82','#EADFCF','#EADFCF'],
+  ['#3F5235','#EADFCF','#C2A66B'], ['#E89BB0','#2B2130','#6E3B5C'], ['#4A3548','#EADFCF','#C2A66B'], ['#6F8A5E','#2B2130','#EADFCF']];
+const SIMBOLOS = ['✦', '❀', '☾', '✧', '❦'];
+const ROMANOS = n => { if (n == null || n < 1 || n > 39 || n % 1) return null; const d = ['', 'X', 'XX', 'XXX'], u = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']; return d[Math.floor(n / 10)] + u[n % 10]; };
+function lomo(l) {
+  const h = hashTexto(l.saga ? claveSaga(l.saga) : l.titulo);   // los tomos de una saga comparten color
+  const [fondo, letra, banda] = LOMOS[h % LOMOS.length];
+  const alto = 128 + hashTexto(l.titulo) % 24, ancho = 30 + (hashTexto(l.id) % 4) * 3;
+  const b = el('button', { class:'lomo', 'aria-label':l.titulo + (l.autor ? ', de ' + l.autor : ''), onclick:() => fichaLibro(l) },
+    el('span', { class:'tl', text:l.titulo }),
+    el('span', { class:'sim', text:(l.saga && ROMANOS(l.num)) || SIMBOLOS[h % SIMBOLOS.length] }));
+  Object.assign(b.style, { background:fondo, color:letra, borderTopColor:banda, borderBottomColor:banda, width:ancho + 'px', height:alto + 'px' });
+  return b;
+}
+function pintarLeidos() {
+  const q = $('buscar').value.trim().toLowerCase();
+  const leyendo = [...libros.values()].filter(l => l.estado === 'leyendo' && coincide(l, q)).sort((a, b) => (b.ultimoLeido || 0) - (a.ultimoLeido || 0));
+  $('bloqueLeyendo').classList.toggle('oculto', !leyendo.length);
+  $('listaLeyendo').replaceChildren(...leyendo.map(l => {
+    const barra = el('div', { class:'barrita' }, el('div')); barra.firstChild.style.width = Math.round(l.pct || 0) + '%';
+    return el('button', { class:'miniLeyendo', onclick:() => abrirLibro(l) }, tapa(portadaDe(l), l.titulo),
+      el('div', { style:'min-width:0;flex:1' }, el('div', { class:'t', text:l.titulo }), barra,
+        el('div', { class:'s', text: l.pct != null ? Math.round(l.pct) + '%' : 'Recién empezado' })));
+  }));
+  const leidos = [...libros.values()].filter(l => l.estado === 'leido' && coincide(l, q))
+    .sort((a, b) => (b.terminado || 0) - (a.terminado || 0) || (a.titulo || '').localeCompare(b.titulo || ''));
+  $('cuentaLeidos').textContent = leidos.length ? leidos.length + (leidos.length === 1 ? ' libro' : ' libros') : '';
+  if (!leidos.length) {
+    $('repisaLeidos').replaceChildren(el('p', { class:'vacio', text: q ? 'Nada coincide con tu búsqueda.' : 'Cuando termines un libro, su lomo aparecerá aquí en la repisa.' }));
+    return;
+  }
+  const piezas = []; let n = 0;
+  leidos.forEach((l, i) => { piezas.push(lomo(l)); if (i % 8 === 4) piezas.push(ilus(['campana', 'vela', 'mariposa', 'cristales'][n++ % 4], 'adorno', 50, 78)); });
+  $('repisaLeidos').replaceChildren(el('div', { class:'repisa' }, ...piezas),
+    el('p', { class:'notaRepisa', text:'Toca un lomo para ver su ficha y su portada' }));
 }
 
 const coincide = (l, q) => !q || [l.titulo, l.autor, l.saga, ...((l.hc && l.hc.tropes) || [])].some(x => (x || '').toLowerCase().includes(q));
@@ -1441,8 +1836,28 @@ function pintarCategorias() {
   const sinCat = todos.filter(l => !l.colecciones.length).length;
   if (!catActiva || (catActiva !== '__sin' && !colecciones.includes(catActiva))) catActiva = colecciones[0] || '__sin';
   const ops = [...colecciones.map(c => [c, c + ' · ' + cuenta(c)]), ['__sin', 'Sin categoría · ' + sinCat]];
-  $('chipsCat').replaceChildren(
-    ...ops.map(([v, t]) => el('button', { class: catActiva === v ? 'activo' : '', text:t, onclick:() => { catActiva = v; guardarLocal('catActiva', v); pintar(); } })),
+  const elegir = v => () => { catActiva = v; guardarLocal('catActiva', v); pintar(); };
+  $('chipsCat').classList.toggle('galeria', esGabinete());
+  if (esGabinete()) {
+    // galería de cuadros: cada categoría es un marco con su dibujo
+    const MARCOS = ['marco-ovalo', 'marco-arco', 'marco-rect'];
+    const dibujo = nombre => {
+      const n = nombre.toLowerCase();
+      if (/fantas|magia|hada|drag/.test(n)) return 'luna';
+      if (/roman|amor/.test(n)) return 'rosa';
+      if (/miste|thrill|polic|crimen|suspen/.test(n)) return 'llave';
+      if (/clás|clas/.test(n)) return 'pluma';
+      if (/terror|gót|got|horror|miedo/.test(n)) return 'fantasma';
+      return ['luna', 'rosa', 'llave', 'pluma', 'fantasma', 'flor', 'hoja'][hashTexto(n) % 7];
+    };
+    $('chipsCat').replaceChildren(
+      ...colecciones.map((c, i) => el('button', { class:MARCOS[i % 3] + (catActiva === c ? ' activo' : ''), 'aria-pressed': catActiva === c ? 'true' : 'false', onclick:elegir(c) },
+        ilus(dibujo(c), '', 46, 40), el('span', { class:'nom', text:c }), el('span', { class:'num', text:cuenta(c) + (cuenta(c) === 1 ? ' libro' : ' libros') }))),
+      el('button', { class:MARCOS[colecciones.length % 3] + (catActiva === '__sin' ? ' activo' : ''), 'aria-pressed': catActiva === '__sin' ? 'true' : 'false', onclick:elegir('__sin') },
+        el('span', { class:'nom', text:'Sin categoría' }), el('span', { class:'num', text:sinCat + (sinCat === 1 ? ' libro' : ' libros') })),
+      el('button', { class:'nueva', onclick:nuevaCategoria }, el('span', { style:'font-size:28px;line-height:1', text:'+' }), el('span', { class:'nom', style:'font-style:italic', text:'Nueva categoría' })));
+  } else $('chipsCat').replaceChildren(
+    ...ops.map(([v, t]) => el('button', { class: catActiva === v ? 'activo' : '', text:t, onclick:elegir(v) })),
     el('button', { text:'+ Nueva', onclick:nuevaCategoria }));
   $('tituloCat').textContent = catActiva === '__sin' ? 'Sin categoría' : catActiva;
   $('editarCat').classList.toggle('oculto', catActiva === '__sin');
@@ -1451,7 +1866,7 @@ function pintarCategorias() {
   const est = $('estanteCat');
   if (!colecciones.length && !q) est.replaceChildren(el('p', { class:'vacio', text:'Todavía no tienes categorías. Toca "+ Nueva", o usa Seleccionar en la biblioteca para darle una categoría a varios libros a la vez.' }));
   else if (!vis.length) est.replaceChildren(el('p', { class:'vacio', text:'No hay libros aquí.' }));
-  else est.replaceChildren(...tarjetasDe(vis));
+  else est.replaceChildren(...conCuriosidades(tarjetasDe(vis)));
 }
 function marcarColecciones() { guardarColecciones(); guardarLocal('tColecciones', Date.now()); programarSubida(); }
 function nuevaCategoria() {
@@ -1518,7 +1933,8 @@ function pintarVocabulario() {
     $('listaVocab').replaceChildren(el('p', { class:'vacio', text: vocabulario.length ? 'Nada coincide.' : 'Cuando traduzcas una palabra en un libro, toca "Guardar palabra" y aparecerá aquí.' }));
     return;
   }
-  $('listaVocab').replaceChildren(...vis.map(v => el('div', { class:'itemMarca tarjetaNota palabraVocab' },
+  $('listaVocab').replaceChildren(...vis.map((v, i) => el('div', { class:'itemMarca tarjetaNota palabraVocab' },
+    esGabinete() ? ilus(i % 2 ? 'flor' : 'hoja', 'hojita') : null,
     el('div', { style:'flex:1;min-width:0' },
       el('div', {}, el('b', { text:v.palabra }), el('span', { style:'color:var(--suave)', text:'  →  ' }), el('span', { text:v.traduccion })),
       el('div', { class:'cabItem', style:'margin-top:4px' }, el('span', { text:(IDIOMAS[v.de] || v.de) + ' → ' + (IDIOMAS[v.a] || v.a) + (v.libro ? ' · ' + v.libro : '') }))),
@@ -1558,7 +1974,7 @@ $('menuMas').onclick = () => abrirHoja('Más opciones',
 $('exportarVocab').onclick = exportarVocabulario;
 
 /* Apariencia: tamaño de portadas y color */
-const PALETAS = { lila:['Lila','#3a3570','#e4e1f6'], coral:['Coral','#a2452a','#f8ddd3'], salvia:['Salvia','#2f5d46','#d9e8dc'], azul:['Azul','#23508a','#d8e6f6'], rosa:['Rosa','#8e2f5a','#f5d9e6'] };
+const PALETAS = { gabinete:['Gabinete','#C2A66B','#2B2130'], lila:['Lila','#3a3570','#e4e1f6'], coral:['Coral','#a2452a','#f8ddd3'], salvia:['Salvia','#2f5d46','#d9e8dc'], azul:['Azul','#23508a','#d8e6f6'], rosa:['Rosa','#8e2f5a','#f5d9e6'] };
 function cambiarApariencia(campo, valor) { ajustes[campo] = valor; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); pintar(); }
 function abrirApariencia() {
   const vistas = el('div', { style:'display:flex;gap:8px' });
@@ -1773,11 +2189,13 @@ function pintarTropes() {
   const lista = contarTropes();
   const q = $('buscar').value.trim().toLowerCase();
   if (!lista.length) {
+    $('chipsCat').classList.remove('galeria');
     $('chipsCat').replaceChildren();
     $('tituloCat').textContent = 'Tropes'; $('editarCat').classList.add('oculto');
     $('estanteCat').replaceChildren(el('p', { class:'vacio', text: hcListo() ? 'Todavía no hay tropes. Ve a ⋮ → Hardcover y toca "Etiquetar".' : 'Conecta Hardcover en ⋮ → Hardcover para traer los tropes de tus libros.' }));
     return;
   }
+  $('chipsCat').classList.remove('galeria');
   if (!tropeActivo || !lista.some(([t]) => t === tropeActivo)) tropeActivo = lista[0][0];
   const visiblesChips = q ? lista.filter(([t]) => t.toLowerCase().includes(q)) : lista.slice(0, 40);
   $('chipsCat').replaceChildren(...visiblesChips.map(([t, n]) => el('button', { class: tropeActivo === t ? 'activo' : '', text:t + ' · ' + n, onclick:() => { tropeActivo = t; pintar(); } })));
@@ -1969,25 +2387,60 @@ function ofrecerSiguiente(l) {
 })();
 
 /* ---------- Gestos: tocar bordes, deslizar, tocar el centro ---------- */
+const PULSACION_LARGA = 450;   // milisegundos manteniendo el dedo para seleccionar
 function conectarGestos(contents) {
-  const doc = contents.document;
-  let x0 = null, y0 = null, t0 = 0;
-  const xEnPantalla = (e, x) => contents.window.frameElement.getBoundingClientRect().left + x;
-  doc.addEventListener('touchstart', e => { const t = e.changedTouches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive:true });
+  const doc = contents.document, win = contents.window;
+  // el navegador no selecciona: la app maneja la selección (ver "Selección propia")
+  const st = doc.createElement('style'); st.textContent = CSS_SIN_SELECCION; (doc.head || doc.documentElement).appendChild(st);
+  doc.addEventListener('contextmenu', e => e.preventDefault());
+  doc.addEventListener('selectstart', e => e.preventDefault());
+  doc.addEventListener('dragstart', e => e.preventDefault());
+  let x0 = null, y0 = null, t0 = 0, reloj = null, largo = false;
+  const xEnPantalla = (e, x) => win.frameElement.getBoundingClientRect().left + x;
+  const pararReloj = () => { clearTimeout(reloj); reloj = null; };
+  doc.addEventListener('touchstart', e => {
+    pararReloj();
+    if (e.touches.length > 1) { x0 = null; return; }
+    const t = e.changedTouches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); largo = false;
+    reloj = setTimeout(() => { reloj = null; if (x0 !== null && empezarSeleccion(contents, x0, y0)) largo = true; }, PULSACION_LARGA);
+  }, { passive:true });
+  doc.addEventListener('touchmove', e => {
+    const t = e.changedTouches[0];
+    if (largo) { e.preventDefault(); extenderHasta(t.clientX, t.clientY); return; }
+    if (x0 !== null && Math.hypot(t.clientX - x0, t.clientY - y0) > 10) pararReloj();
+  }, { passive:false });
   doc.addEventListener('touchend', e => {
+    pararReloj();
+    if (largo) { largo = false; x0 = null; e.preventDefault(); terminarSeleccion(); return; }
     if (x0 === null) return;
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     const x = xEnPantalla(e, t.clientX); x0 = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? rendition.next() : rendition.prev(); return; }
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - t0 < 400) tocar(x, doc);
   });
-  doc.addEventListener('click', e => { if (!('ontouchstart' in window)) tocar(xEnPantalla(e, e.clientX), doc); });
+  doc.addEventListener('touchcancel', () => { pararReloj(); x0 = null; if (largo) { largo = false; terminarSeleccion(); } });
+  // con mouse (computador): mantener apretado el botón también selecciona
+  let mx = null, my = null, mReloj = null, mLargo = false, saltarClick = false;
+  doc.addEventListener('mousedown', e => {
+    if ('ontouchstart' in window || e.button !== 0) return;
+    mx = e.clientX; my = e.clientY; mLargo = false; clearTimeout(mReloj);
+    mReloj = setTimeout(() => { if (mx !== null && empezarSeleccion(contents, mx, my)) mLargo = true; }, PULSACION_LARGA);
+  });
+  doc.addEventListener('mousemove', e => {
+    if (mLargo) { extenderHasta(e.clientX, e.clientY); return; }
+    if (mx !== null && Math.hypot(e.clientX - mx, e.clientY - my) > 6) { clearTimeout(mReloj); mx = null; }
+  });
+  doc.addEventListener('mouseup', () => { clearTimeout(mReloj); mx = null; if (mLargo) { mLargo = false; saltarClick = true; terminarSeleccion(); } });
+  doc.addEventListener('click', e => {
+    if (saltarClick) { saltarClick = false; return; }
+    if (!('ontouchstart' in window)) tocar(xEnPantalla(e, e.clientX), doc);
+  });
   doc.addEventListener('keydown', teclas);
 }
 function tocar(x, doc) {
   const sel = doc.getSelection && doc.getSelection();
   if (sel && sel.toString().length) return;
-  if (!$('barraSeleccion').classList.contains('oculto')) { limpiarSeleccion(); return; }
+  if (selPropia || !$('barraSeleccion').classList.contains('oculto')) { limpiarSeleccion(); return; }
   if (!$('indice').classList.contains('oculto') || !$('ajustes').classList.contains('oculto')) { cerrarPaneles(); return; }
   const ancho = window.innerWidth;
   if (x < ancho * 0.3) rendition.prev();
@@ -2008,13 +2461,29 @@ $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remo
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
 /* ---------- Ajustes de lectura ---------- */
-const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636' }, oscuro:{ bg:'#121212', fg:'#ddd' } };
+const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636', titulo:'#8a5a2b' }, oscuro:{ bg:'#121212', fg:'#ddd' },
+  ciruela:{ bg:'#241A28', fg:'#EADFCF', titulo:'#C2A66B' }, pergamino:{ bg:'#EADFCF', fg:'#2B2130', titulo:'#6E3B5C' } };
+const FUENTES_LECTOR = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap';
+/* En el gabinete, "oscuro" es ciruela y "claro" es pergamino */
+function coloresLectura() {
+  const t = temaActual();
+  if (esGabinete() && t === 'oscuro') return COLORES.ciruela;
+  if (esGabinete() && t === 'claro') return COLORES.pergamino;
+  return COLORES[t];
+}
 const TAM_BASE_PX = 21;
 function cssLectura() {
-  const c = COLORES[temaActual()];
+  const c = coloresLectura();
   const px = (TAM_BASE_PX * ajustes.tam / 100).toFixed(1);
   const letra = ajustes.letra === 'original' ? '' :
     `body, body *:not(svg):not(math) { font-family: ${ajustes.letra} !important; }`;
+  const adornos = !esGabinete() ? '' : `
+    html body h1, html body h2, html body h3 { font-family: 'Cormorant Garamond', Georgia, serif !important; font-weight: 600 !important;
+      color: ${c.titulo || c.fg} !important; text-align: center !important; letter-spacing: .02em; }
+    html body h1::after, html body h2::after { content: '❦'; display: block; font-size: .6em; margin-top: .35em; color: ${c.titulo || c.fg}; }
+    body h1 + p::first-letter, body h2 + p::first-letter, body h3 + p::first-letter {
+      float: left; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 3.3em; line-height: .8;
+      padding: .1em .1em 0 0; color: ${c.titulo || c.fg}; }`;
   return `
     html, body { background: ${c.bg} !important; color: ${c.fg} !important; }
     html { font-size: ${px}px !important; -webkit-text-size-adjust: 100% !important; }
@@ -2027,10 +2496,15 @@ function cssLectura() {
     body h3 { font-size: 1.2em !important; } body h4, body h5, body h6 { font-size: 1.05em !important; }
     body h1, body h2, body h3, body h4, body h5, body h6 { color: ${c.fg} !important; line-height: 1.3 !important; }
     ${letra}
+    ${adornos}
   `;
 }
 function ponerEstilo(contents) {
   const doc = contents.document;
+  if (!doc.getElementById('fuentes-lector')) {
+    const f = doc.createElement('link'); f.id = 'fuentes-lector'; f.rel = 'stylesheet'; f.href = FUENTES_LECTOR;
+    (doc.head || doc.documentElement).appendChild(f);
+  }
   let st = doc.getElementById('ajustes-lector');
   if (!st) { st = doc.createElement('style'); st.id = 'ajustes-lector'; (doc.head || doc.documentElement).appendChild(st); }
   st.textContent = cssLectura();
@@ -2068,9 +2542,11 @@ function aplicarAjustes() {
   document.body.classList.toggle('sepia', tema === 'sepia');
   document.documentElement.dataset.color = ajustes.color || 'lila';
   ['estante', 'estanteCat', 'tomos'].forEach(id => { const g = $(id); g.classList.remove('grande', 'mediana', 'pequena'); g.classList.add(ajustes.vista || 'grande'); });
-  document.querySelector('meta[name=theme-color]').content = tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[tema].bg;
-  $('lector').style.background = COLORES[tema].bg;
-  document.documentElement.style.colorScheme = tema === 'oscuro' ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = esGabinete() ? '#2B2130' : tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[tema].bg;
+  $('lector').style.background = coloresLectura().bg;
+  document.documentElement.style.colorScheme = tema === 'oscuro' || esGabinete() ? 'dark' : 'light';
+  const nombresTema = esGabinete() ? { claro:'Pergamino', oscuro:'Ciruela' } : { claro:'Claro', oscuro:'Oscuro' };
+  document.querySelectorAll('#opTema button').forEach(b => { if (nombresTema[b.dataset.v]) b.textContent = nombresTema[b.dataset.v]; });
   if (rendition && rendition.manager) { try { (libroActual.subrayados || []).forEach(pintarSubrayado); } catch {} }
   aplicarMargenes();
   if (rendition && rendition.manager) {
@@ -2093,6 +2569,12 @@ $('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); ajustes.t 
 $('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 
+/* Estreno del diseño "Gabinete de curiosidades": se activa una vez; después se puede cambiar en Apariencia */
+if (!ajustes.gabinete) {
+  ajustes.gabinete = 1; ajustes.color = 'gabinete'; ajustes.modo = 'manual'; ajustes.tema = 'oscuro';
+  if (!ajustes.letra || ajustes.letra === 'Georgia, serif') ajustes.letra = 'Lora, Georgia, serif';
+  ajustes.t = Date.now();
+}
 aplicarAjustes();
 
 /* ---------- Botón "atrás" del teléfono: cierra lo último que abriste ----------
