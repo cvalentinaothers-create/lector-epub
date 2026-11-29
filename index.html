@@ -179,8 +179,10 @@
   #porcentaje { font-size:13px; color:var(--suave); min-width:44px; text-align:right; }
   #lector.inmersivo #barraSup { transform:translateY(-110%); }
   #lector.inmersivo #barraInf { transform:translateY(110%); }
-  #pieInfo { position:absolute; bottom:12px; left:0; right:0; text-align:center; font-size:12px; color:var(--suave); pointer-events:none; }
-  #lector:not(.inmersivo) #pieInfo { display:none; }
+  /* Mientras lees: capítulo arriba; página del capítulo a la izquierda y porcentaje a la derecha */
+  #cabeInfo { position:absolute; top:14px; left:56px; right:56px; text-align:center; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:15px; letter-spacing:.03em; color:var(--info, var(--suave)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+  #pieInfo { position:absolute; bottom:12px; left:24px; right:24px; display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--info, var(--suave)); pointer-events:none; font-variant-numeric:tabular-nums; }
+  #lector:not(.inmersivo) #pieInfo, #lector:not(.inmersivo) #cabeInfo { display:none; }
 
   /* Paneles */
   .panel { position:fixed; left:0; right:0; bottom:0; max-height:75%; overflow-y:auto; background:var(--panel); border-top:1px solid var(--borde); border-radius:16px 16px 0 0; padding:16px 20px max(20px, env(safe-area-inset-bottom)); z-index:10; }
@@ -481,7 +483,8 @@
   </div>
   <div id="visor"></div>
   <div id="cargando">Abriendo libro…</div>
-  <div id="pieInfo"></div>
+  <div id="cabeInfo"></div>
+  <div id="pieInfo"><span id="piePagina"></span><span id="piePct"></span></div>
   <div id="barraInf" class="barra">
     <div class="filaInfo"><span id="infoCapitulo"></span><span id="porcentaje">–</span></div>
     <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="Avance en el libro">
@@ -1292,7 +1295,7 @@ async function abrirLibro(l, irA) {
   libroActual = l; ubicacionesListas = false;
   $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.add('oculto');
   $('lector').classList.remove('oculto'); $('lector').classList.add('inmersivo');
-  $('capituloLibro').textContent = ''; $('infoCapitulo').textContent = '';
+  $('capituloLibro').textContent = ''; $('infoCapitulo').textContent = ''; $('cabeInfo').textContent = ''; $('piePagina').textContent = ''; $('piePct').textContent = '';
   $('cargando').classList.remove('oculto');
   $('cargando').textContent = 'Abriendo libro…';
   $('tituloLibro').textContent = l.titulo;
@@ -1335,7 +1338,10 @@ function alMoverse(loc) {
     $('porcentaje').textContent = Math.round(pct) + '%';
   }
   const cap = nombreCapitulo(loc.start.href);
-  $('pieInfo').textContent = (cap ? cap + ' · ' : '') + (pct != null ? Math.round(pct) + '%' : '');
+  const pag = loc.start.displayed || {};   // páginas dentro del capítulo actual
+  $('cabeInfo').textContent = cap;
+  $('piePagina').textContent = pag.total ? 'Pág. ' + pag.page + ' / ' + pag.total : '';
+  $('piePct').textContent = pct != null ? Math.round(pct) + '%' : '';
   $('capituloLibro').textContent = cap; $('infoCapitulo').textContent = cap;
   const l = libroActual;
   l.cfi = loc.start.cfi; if (pct != null) l.pct = pct; l.ultimoLeido = Date.now();
@@ -2661,6 +2667,7 @@ function aplicarAjustes() {
   ['estante', 'estanteCat', 'tomos'].forEach(id => { const g = $(id); g.classList.remove('grande', 'mediana', 'pequena'); g.classList.add(ajustes.vista || 'grande'); });
   document.querySelector('meta[name=theme-color]').content = esGabinete() ? '#2B2130' : tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[tema].bg;
   $('lector').style.background = coloresLectura().bg;
+  $('lector').style.setProperty('--info', coloresLectura().titulo || coloresLectura().fg);
   document.documentElement.style.colorScheme = tema === 'oscuro' || esGabinete() ? 'dark' : 'light';
   pintarMuestrasTema();
   const nombresTema = esGabinete() ? { claro:'Pergamino', oscuro:'Ciruela' } : { claro:'Claro', oscuro:'Oscuro' };
