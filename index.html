@@ -527,11 +527,6 @@
       </div></div>
     <div class="fila"><label>Tipo de letra</label>
       <div class="opciones" id="opLetra">
-        <button data-v="Lora, Georgia, serif" style="font-family:Lora,serif">Lora</button>
-        <button data-v="Georgia, serif" style="font-family:Georgia,serif">Georgia</button>
-        <button data-v="'Palatino Linotype', Palatino, serif" style="font-family:Palatino,serif">Palatino</button>
-        <button data-v="system-ui, sans-serif">Sans</button>
-        <button data-v="original">Del libro</button>
       </div></div>
     <div class="fila"><label>Tamaño: <span id="vTam"></span></label><input id="tam" type="range" min="60" max="300" step="5"></div>
     <div class="fila"><label>Interlineado: <span id="vInter"></span></label><input id="inter" type="range" min="1.2" max="2.2" step="0.1"></div>
@@ -2586,7 +2581,46 @@ document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPanele
 /* ---------- Ajustes de lectura ---------- */
 const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636', titulo:'#8a5a2b' }, oscuro:{ bg:'#121212', fg:'#ddd' },
   ciruela:{ bg:'#241A28', fg:'#EADFCF', titulo:'#C2A66B' }, pergamino:{ bg:'#EADFCF', fg:'#2B2130', titulo:'#6E3B5C' } };
-const FUENTES_LECTOR = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap';
+/* Letras para leer: [nombre, valor CSS, familia de Google Fonts (null si ya viene en el teléfono)] */
+const ITAL = ':ital,wght@0,400;0,700;1,400';
+const FUENTES = [
+  ['Lora', 'Lora, Georgia, serif', 'Lora' + ITAL],
+  ['Literata', 'Literata, Georgia, serif', 'Literata' + ITAL],
+  ['EB Garamond', "'EB Garamond', Georgia, serif", 'EB+Garamond' + ITAL],
+  ['Crimson Pro', "'Crimson Pro', Georgia, serif", 'Crimson+Pro' + ITAL],
+  ['Libre Baskerville', "'Libre Baskerville', Georgia, serif", 'Libre+Baskerville' + ITAL],
+  ['Merriweather', 'Merriweather, Georgia, serif', 'Merriweather' + ITAL],
+  ['Alegreya', 'Alegreya, Georgia, serif', 'Alegreya' + ITAL],
+  ['Source Serif', "'Source Serif 4', Georgia, serif", 'Source+Serif+4' + ITAL],
+  ['Cormorant', "'Cormorant Garamond', Georgia, serif", 'Cormorant+Garamond' + ITAL],
+  ['IM Fell', "'IM Fell English', Georgia, serif", 'IM+Fell+English:ital@0;1'],
+  ['Atkinson', "'Atkinson Hyperlegible', sans-serif", 'Atkinson+Hyperlegible' + ITAL],
+  ['Nunito Sans', "'Nunito Sans', sans-serif", 'Nunito+Sans' + ITAL],
+  ['Georgia', 'Georgia, serif', null],
+  ['Palatino', "'Palatino Linotype', Palatino, serif", null],
+  ['Sans', 'system-ui, sans-serif', null],
+  ['Del libro', 'original', null]
+];
+/* El libro solo descarga la letra elegida, más Cormorant para los títulos del gabinete */
+function fuentesLector() {
+  const f = FUENTES.find(x => x[1] === ajustes.letra), fams = [];
+  if (!(f && f[2] && f[2].startsWith('Cormorant'))) fams.push('Cormorant+Garamond:wght@500;600');
+  if (f && f[2]) fams.push(f[2]);
+  return 'https://fonts.googleapis.com/css2?' + fams.map(x => 'family=' + x).join('&') + '&display=swap';
+}
+/* Botones de letras, cada uno escrito con su propia letra (se descargan solo las letras de los nombres) */
+(function pintarOpcionesLetra() {
+  const conGoogle = FUENTES.filter(f => f[2]);
+  const letras = [...new Set(conGoogle.map(f => f[0]).join(''))].join('');
+  const vista = document.createElement('link'); vista.rel = 'stylesheet';
+  vista.href = 'https://fonts.googleapis.com/css2?' + conGoogle.map(f => 'family=' + f[2].split(':')[0]).join('&') + '&text=' + encodeURIComponent(letras);
+  document.head.appendChild(vista);
+  $('opLetra').replaceChildren(...FUENTES.map(([nombre, valor]) => {
+    const b = el('button', { text:nombre }); b.dataset.v = valor;
+    if (valor !== 'original') b.style.fontFamily = valor;
+    return b;
+  }));
+})();
 /* En el gabinete, "oscuro" es ciruela y "claro" es pergamino */
 function coloresLectura() {
   const t = temaActual();
@@ -2624,10 +2658,9 @@ function cssLectura() {
 }
 function ponerEstilo(contents) {
   const doc = contents.document;
-  if (!doc.getElementById('fuentes-lector')) {
-    const f = doc.createElement('link'); f.id = 'fuentes-lector'; f.rel = 'stylesheet'; f.href = FUENTES_LECTOR;
-    (doc.head || doc.documentElement).appendChild(f);
-  }
+  let f = doc.getElementById('fuentes-lector');
+  if (!f) { f = doc.createElement('link'); f.id = 'fuentes-lector'; f.rel = 'stylesheet'; (doc.head || doc.documentElement).appendChild(f); }
+  const url = fuentesLector(); if (f.href !== url) f.href = url;
   let st = doc.getElementById('ajustes-lector');
   if (!st) { st = doc.createElement('style'); st.id = 'ajustes-lector'; (doc.head || doc.documentElement).appendChild(st); }
   st.textContent = cssLectura();
