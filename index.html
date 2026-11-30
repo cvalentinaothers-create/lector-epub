@@ -1409,6 +1409,20 @@ const COLORES_SUB = { amarillo:'#f7d354', verde:'#8ed1a5', azul:'#8cb8f0', rosa:
 let seleccionActual = null;   // { cfi, texto, contents }
 
 function marcasCambiaron(l) { l.tMarcas = Date.now(); guardarLibro(l); programarSubida(); }
+function anotarBorrado(l, id) { l.marcasBorradas = Object.assign({}, l.marcasBorradas, { [id]:Date.now() }); }
+/* Une las marcas de dos aparatos una por una: gana la versión más nueva de cada una, y lo borrado queda borrado */
+function unirMarcas(a, b, borrados) {
+  const m = new Map();
+  for (const x of [...(a || []), ...(b || [])]) { const p = m.get(x.id); if (!p || (x.t || 0) > (p.t || 0)) m.set(x.id, x); }
+  return [...m.values()].filter(x => !(borrados[x.id] && borrados[x.id] >= (x.t || 0)));
+}
+function unirBorrados(a, b) {
+  const r = Object.assign({}, a), limite = Date.now() - 180 * 864e5;   // se olvidan después de 6 meses
+  for (const [k, v] of Object.entries(b || {})) r[k] = Math.max(r[k] || 0, v);
+  for (const k of Object.keys(r)) if (r[k] < limite) delete r[k];
+  return r;
+}
+const huellaMarcas = l => JSON.stringify([(l.subrayados || []).map(x => x.id + ':' + (x.t || 0)).sort(), (l.marcadores || []).map(x => x.id + ':' + (x.t || 0)).sort()]);
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 function pintarSubrayado(s) {
@@ -1615,7 +1629,7 @@ function editarSubrayado(id, enfocarNota) {
   area.value = s.nota || '';
   const colores = el('div', { class:'opciones' });
   const pintarColores = () => colores.replaceChildren(...Object.entries(COLORES_SUB).map(([n, c]) => {
-    const b = el('button', { class:'puntoColor' + (s.color === n ? ' activo' : ''), 'aria-label':n, onclick:() => { s.color = n; pintarColores(); } });
+    const b = el('button', { class:'puntoColor' + (s.color === n ? ' activo' : ''), 'aria-label':n, onclick:() => { s.color = n; s.t = Date.now(); pintarColores(); } });
     b.style.background = c; return b;
   }));
   pintarColores();
@@ -1625,7 +1639,7 @@ function editarSubrayado(id, enfocarNota) {
     el('div', { class:'campo' }, el('label', { text:'Nota' }), area),
     el('div', { class:'acciones' },
       el('button', { text:'Borrar subrayado', onclick:() => {
-        l.subrayados = l.subrayados.filter(x => x.id !== id);
+        l.subrayados = l.subrayados.filter(x => x.id !== id); anotarBorrado(l, id);
         try { rendition.annotations.remove(s.cfi, 'highlight'); } catch {}
         marcasCambiaron(l); cerrarHoja(); pintarListasMarcas();
       } }),
@@ -1652,7 +1666,7 @@ function actualizarBotonMarcador() {
 async function alternarMarcador() {
   const l = libroActual; if (!l || !rendition) return;
   const m = marcadorEnPagina();
-  if (m) l.marcadores = l.marcadores.filter(x => x.id !== m.id);
+  if (m) { l.marcadores = l.marcadores.filter(x => x.id !== m.id); anotarBorrado(l, m.id); }
   else {
     const loc = rendition.currentLocation();
     let texto = '';
@@ -1679,7 +1693,7 @@ function pintarListasMarcas() {
   const mars = [...(libroActual.marcadores || [])].sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
   $('listaMarcadores').replaceChildren(...(mars.length ? mars.map(m => el('div', { class:'itemMarca', onclick:() => { rendition.display(m.cfi); cerrarPaneles(); } },
     el('div', { class:'cabItem' }, el('span', { text:(m.capitulo ? m.capitulo + ' · ' : '') + (m.pct != null ? m.pct + '%' : '') }),
-      el('button', { class:'mini', text:'Quitar', onclick:e => { e.stopPropagation(); libroActual.marcadores = libroActual.marcadores.filter(x => x.id !== m.id); marcasCambiaron(libroActual); pintarListasMarcas(); actualizarBotonMarcador(); } })),
+      el('button', { class:'mini', text:'Quitar', onclick:e => { e.stopPropagation(); libroActual.marcadores = libroActual.marcadores.filter(x => x.id !== m.id); anotarBorrado(libroActual, m.id); marcasCambiaron(libroActual); pintarListasMarcas(); actualizarBotonMarcador(); } })),
     el('div', { class:'textoItem', text:m.texto || 'Página marcada' }))) : [el('p', { class:'vacio', text:'Toca el marcador de arriba para guardar una página.' })]));
 }
 function verPestanaPanel(cual) {
@@ -1760,7 +1774,7 @@ function abrirTraduccion() {
         if (!ultima) return;
         seleccionActual = sel; crearSubrayado('azul');
         const s = libroActual.subrayados[libroActual.subrayados.length - 1];
-        s.nota = ultima; marcasCambiaron(libroActual); cerrarHoja();
+        s.nota = ultima; s.t = Date.now(); marcasCambiaron(libroActual); cerrarHoja();
       } })));
   $('barraSeleccion').classList.add('oculto');
   traducir();
@@ -2339,8 +2353,20 @@ function mezclar(remoto) {
       l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = r.ul; cambiosAqui = true;
     }
     if ((r.hb || 0) > (l.hcBuscado || 0)) { l.hc = r.hc || null; l.hcBuscado = r.hb; cambiosAqui = true; }
-    if (r.m && (r.m.t || 0) > (l.tMarcas || 0) && !abierto) {
-      l.subrayados = r.m.s || []; l.marcadores = r.m.b || []; l.tMarcas = r.m.t; cambiosAqui = true;
+    if (r.m) {
+      const antes = huellaMarcas(l), subsAntes = l.subrayados || [];
+      l.marcasBorradas = unirBorrados(l.marcasBorradas, r.m.x);
+      l.subrayados = unirMarcas(l.subrayados, r.m.s, l.marcasBorradas);
+      l.marcadores = unirMarcas(l.marcadores, r.m.b, l.marcasBorradas);
+      l.tMarcas = Math.max(l.tMarcas || 0, r.m.t || 0);
+      if (huellaMarcas(l) !== antes) {
+        cambiosAqui = true;
+        if (abierto) {
+          const quedan = new Set(l.subrayados.map(x => x.id));
+          subsAntes.filter(x => !quedan.has(x.id)).forEach(x => { try { rendition.annotations.remove(x.cfi, 'highlight'); } catch {} });
+          try { pintarTodasLasMarcas(); } catch {} actualizarBotonMarcador(); pintarListasMarcas();
+        }
+      }
     }
   }
   for (const [k, r] of Object.entries(remoto.sagas || {})) {
@@ -2366,7 +2392,7 @@ function mezclar(remoto) {
     if (!td && !ul && !tm && !hb) continue;
     // si lo remoto es más nuevo (libro abierto aquí), se conserva lo remoto
     const pos = (previo.ul || 0) > (l.ultimoLeido || 0) ? { cfi:previo.cfi, pct:previo.pct } : { cfi:l.cfi, pct:l.pct };
-    const m = previo.m && (previo.m.t || 0) > (l.tMarcas || 0) ? previo.m : (l.tMarcas ? { s:l.subrayados || [], b:l.marcadores || [], t:l.tMarcas } : undefined);
+    const m = l.tMarcas || previo.m ? { s:l.subrayados || [], b:l.marcadores || [], x:l.marcasBorradas || {}, t:tm } : undefined;   // ya unidas arriba
     salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, cal:l.calificacion || null, fin:l.terminado || null, hc:(previo.hb || 0) > (l.hcBuscado || 0) ? previo.hc : (l.hc || null), hb, td, cfi:pos.cfi, pct:pos.pct, ul, m };
   }
   return { cambiosAqui, salida };
@@ -2407,6 +2433,8 @@ function programarSubida() {
   clearTimeout(subidaPendiente);
   subidaPendiente = setTimeout(sincronizar, 4000);
 }
+// con la app abierta, cada minuto trae lo que hayas hecho en el otro aparato
+setInterval(() => { if (document.visibilityState === 'visible' && token && Date.now() - ultimaSync > 55000) sincronizar(); }, 60000);
 // al volver a la app (por ejemplo, después de leer en la tablet) trae lo último
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && token && Date.now() - ultimaSync > 15000) sincronizar();
