@@ -531,6 +531,10 @@
     <div class="fila"><label>Tamaño: <span id="vTam"></span></label><input id="tam" type="range" min="60" max="300" step="5"></div>
     <div class="fila"><label>Interlineado: <span id="vInter"></span></label><input id="inter" type="range" min="1.2" max="2.2" step="0.1"></div>
     <div class="fila"><label>Márgenes: <span id="vMarg"></span></label><input id="marg" type="range" min="0" max="60" step="4"></div>
+    <div class="fila"><label>Páginas</label>
+      <div class="opciones" id="opPag">
+        <button data-v="auto">Automático</button><button data-v="una">Una</button><button data-v="dos">Dos</button>
+      </div></div>
   </div>
 </section>
 
@@ -1301,7 +1305,7 @@ async function abrirLibro(l, irA) {
     if (l.escaneado !== l.modificado) zipLocal(datos.slice(0)).then(z => escanear(l, z)).then(pintarPronto).catch(() => {});
     libro = ePub(datos);
     aplicarMargenes();
-    rendition = libro.renderTo('visor', { width:'100%', height:'100%', flow:'paginated', spread:'none', allowScriptedContent:false });
+    rendition = libro.renderTo('visor', Object.assign({ width:'100%', height:'100%', flow:'paginated', allowScriptedContent:false }, opcionesPaginas()));
     registrarTemas();
     rendition.hooks.content.register(conectarGestos);
     rendition.on('relocated', alMoverse);
@@ -2706,6 +2710,24 @@ function reacomodar() {
     if (loc && loc.start) rendition.display(loc.start.cfi);
   }, 350);
 }
+/* Una o dos páginas. Se guarda solo en este dispositivo (en el PC puedes querer dos y en el celular una).
+   Automático: dos páginas cuando el lector mide al menos ANCHO_DOS_PAGINAS px de ancho (PC, tablet horizontal). */
+const ANCHO_DOS_PAGINAS = 900;
+let modoPaginas = leerLocal('paginas') || 'auto';
+function opcionesPaginas() {
+  if (modoPaginas === 'una') return { spread:'none' };
+  return { spread:'auto', minSpreadWidth: modoPaginas === 'dos' ? 1 : ANCHO_DOS_PAGINAS };
+}
+function aplicarPaginas() {
+  marcarActivo('opPag', modoPaginas);
+  if (!rendition || !rendition.manager) return;
+  const o = opcionesPaginas();
+  try { rendition.spread(o.spread, o.minSpreadWidth); } catch (e) {}
+  reacomodar();
+}
+document.querySelectorAll('#opPag button').forEach(b => b.onclick = () => {
+  modoPaginas = b.dataset.v; guardarLocal('paginas', modoPaginas); aplicarPaginas();
+});
 function aplicarMargenes() {
   $('visor').style.paddingLeft = $('visor').style.paddingRight = ajustes.marg + 'px';
 }
@@ -2742,7 +2764,7 @@ function aplicarAjustes() {
   $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
   $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
   $('marg').value = ajustes.marg; $('vMarg').textContent = ajustes.marg + ' px';
-  marcarActivo('opTema', ajustes.modo === 'manual' ? ajustes.tema : 'auto'); marcarActivo('opLetra', ajustes.letra);
+  marcarActivo('opTema', ajustes.modo === 'manual' ? ajustes.tema : 'auto'); marcarActivo('opLetra', ajustes.letra); marcarActivo('opPag', modoPaginas);
   guardarLocal('ajustes', ajustes);
 }
 function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
