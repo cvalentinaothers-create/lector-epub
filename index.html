@@ -2720,7 +2720,7 @@ let modoFlujo = leerLocal('flujo') || 'paginas';
 const esContinuo = () => modoFlujo === 'continuo';
 function avanzar(dir) {
   if (!rendition) return;
-  hayActividad();
+  hayActividad(); pausaSeguimiento();
   const c = esContinuo() && rendition.manager && rendition.manager.container;
   if (c) {
     // deslizar: se baja (o sube) una pantalla; en el borde del capítulo se pasa al siguiente (o al anterior, desde su final)
@@ -3548,6 +3548,7 @@ reproductor.addEventListener('timeupdate', () => {
     if (!$('panelAudio').classList.contains('oculto')) pintarPanelAudio();
   }
   if (!reproductor.paused) hayActividad();
+  seguirAprox();
   pintarTiempoAudio();
   if (!guardadoAudioPend) guardadoAudioPend = setTimeout(() => { guardadoAudioPend = null; guardarPosAudio(); }, 15000);
 });
@@ -3576,6 +3577,65 @@ setInterval(() => {
   const s = leerLocal('sesion');
   if (audioSonando() && document.visibilityState === 'visible' && s && s.vence - Date.now() < 8 * 60000) pedirToken().then(avisarTokenSW).catch(() => {});
 }, 60000);
+
+/* --- Seguimiento aproximado: el texto avanza al ritmo del narrador ---
+   Se sabe dónde empieza y termina cada capítulo en el audio y cuánto texto tiene en el libro;
+   como el narrador lee parejo, se calcula por dónde va y se pasa la página sola. */
+let modoAudio = leerLocal('modoAudio') || 'capitulo';   // 'capitulo' o 'aprox'
+let manualHasta = 0, ultimoSeguimiento = 0, finas = null, preparandoFinas = null;
+async function prepararUbicacionesFinas() {
+  if (finas && finas.libro === libro) return finas;
+  if (preparandoFinas) return preparandoFinas;
+  const esteLibro = libro;
+  preparandoFinas = (async () => {
+    try {
+      const L = new esteLibro.locations.constructor(esteLibro.spine, esteLibro.load.bind(esteLibro));
+      await L.generate(350);   // trozos de unos 350 caracteres: más o menos un párrafo
+      if (libro !== esteLibro) return null;
+      finas = { libro:esteLibro, cfis:L._locations.slice(), sec:L._locations.map(c => { try { return new ePub.CFI(c).spinePos; } catch { return -1; } }) };
+    } catch (e) { console.warn('Ubicaciones finas', e); finas = null; }
+    preparandoFinas = null;
+    return finas;
+  })();
+  return preparandoFinas;
+}
+function seguirAprox() {
+  if (modoAudio !== 'aprox' || !seguirAudio || !au || reproductor.paused || !rendition || !libroActual || au.libroId !== libroActual.id) return;
+  const ahora = Date.now();
+  if (ahora < manualHasta || ahora - ultimoSeguimiento < 1200) return;
+  ultimoSeguimiento = ahora;
+  if (!finas || finas.libro !== libro) { prepararUbicacionesFinas(); return; }
+  const c = au.caps[au.cap], j = tocDeCap(au.cap); if (!c || j < 0) return;
+  const fin = c.fin || reproductor.duration; if (!fin || fin <= c.inicio) return;
+  const frac = Math.max(0, Math.min(0.999, (reproductor.currentTime - c.inicio) / (fin - c.inicio)));
+  const idxSpine = href => { try { const x = libro.spine.get(href); return x ? x.index : null; } catch { return null; } };
+  const desde = idxSpine(tocPlano[j].href); if (desde == null) return;
+  // el capítulo del libro va desde su archivo hasta el archivo donde empieza el capítulo siguiente del índice
+  let hasta = null;
+  for (let k = j + 1; k < tocPlano.length && hasta == null; k++) { const x = idxSpine(tocPlano[k].href); if (x != null && x > desde) hasta = x; }
+  const enCap = []; finas.sec.forEach((sp, i) => { if (sp >= desde && (hasta == null ? sp === desde : sp < hasta)) enCap.push(i); });
+  if (!enCap.length) return;
+  const i = enCap[Math.min(enCap.length - 1, Math.floor(frac * enCap.length))], cfi = finas.cfis[i];
+  const loc = rendition.currentLocation(); if (!loc || !loc.start) return;
+  const comp = new ePub.CFI();
+  if (esContinuo()) {
+    // deslizando: se baja suave hasta dejar la parte que se escucha en el tercio de arriba
+    const m = rendition.manager, v = m.views.first();
+    if (v && v.section.index === finas.sec[i]) {
+      try {
+        const y = v.element.offsetTop + v.contents.range(cfi).getBoundingClientRect().top - m.container.clientHeight * 0.3;
+        if (Math.abs(m.container.scrollTop - y) > m.container.clientHeight * 0.25) { irPorAudio = true; m.container.scrollTo({ top:Math.max(0, y), behavior:'smooth' }); setTimeout(() => { irPorAudio = false; }, 900); }
+      } catch {}
+      return;
+    }
+  } else {
+    try { if (comp.compare(cfi, loc.start.cfi) >= 0 && comp.compare(cfi, loc.end.cfi) <= 0) return; } catch { return; }   // ya está en pantalla
+  }
+  irPorAudio = true;
+  rendition.display(cfi).catch(() => {}).finally(() => setTimeout(() => { irPorAudio = false; }, 900));
+}
+// si pasas la página a mano, el seguimiento espera un rato para no quitarte la página de las manos
+function pausaSeguimiento() { manualHasta = Date.now() + 20000; }
 
 /* --- Temporizador para dormir --- */
 function ponerTemporizador(min) {
@@ -3802,6 +3862,12 @@ async function pintarPanelAudio() {
     el('div', { class:'campo' }, el('label', { text:'Velocidad' }), vel),
     el('div', { class:'campo' }, el('label', { text:'Apagar automáticamente' }), temp, restaTemp),
     el('label', { class:'check' }, seguir, 'El texto sigue al audio'),
+    el('div', { class:'campo' }, el('label', { text:'Cómo lo sigue' }),
+      chips([['capitulo', 'Normal (por capítulo)'], ['aprox', 'Aproximado (pasa las páginas)']], modoAudio, v => {
+        modoAudio = v; guardarLocal('modoAudio', v); if (v === 'aprox') { seguirAudio = true; guardarLocal('seguirAudio', true); prepararUbicacionesFinas(); }
+        pintarPanelAudio();
+      }),
+      modoAudio === 'aprox' ? el('p', { class:'notaEstad', text:'Calcula por dónde va el narrador y pasa la página sola. Puede ir un párrafo adelante o atrás; se reajusta en cada capítulo. Si pasas la página a mano, espera 20 segundos antes de seguir.' }) : null),
     el('div', { class:'campo' }, el('label', { text:'Este capítulo del audio va con este del libro' }), pareja,
       el('div', { class:'opciones', style:'margin-top:8px' },
         el('button', { text:'Llevar el texto al audio', onclick:() => { tocActual = -2; llevarTextoAlAudio(); cerrarPanelAudio(); } }),
