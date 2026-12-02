@@ -1,6 +1,6 @@
 // Guarda la app para que abra rápido y se pueda instalar.
 // Siempre intenta traer la versión nueva; si no hay internet, usa la guardada.
-const CACHE = 'lector-v2';
+const CACHE = 'lector-v3';
 const PROPIOS = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png'];
 const LIBRERIAS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
@@ -53,6 +53,7 @@ async function audioDesdeDrive(req, url) {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  if (url.origin === self.location.origin && url.pathname.endsWith('/audio/prueba')) { e.respondWith(new Response('', { status:200, headers:{ 'X-Lector-Audio':'1' } })); return; }
   if (url.origin === self.location.origin && url.pathname.includes('/audio/')) { e.respondWith(audioDesdeDrive(e.request, url)); return; }
   // Drive, Google y búsquedas de portadas siempre van directo a internet
   if (/googleapis\.com|google\.com|gstatic\.com|openlibrary\.org/.test(url.host)) return;
