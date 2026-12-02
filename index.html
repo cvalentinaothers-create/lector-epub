@@ -3170,14 +3170,18 @@ const reloj = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s
 async function listarDrive(q, campos) {
   let pagina = '', lista = [];
   do {
-    const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=nextPageToken,files(' + campos + ')&pageSize=1000' + (pagina ? '&pageToken=' + pagina : ''))).json();
+    const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=nextPageToken,files(' + campos + ')&pageSize=1000'
+      + '&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives' + (pagina ? '&pageToken=' + pagina : ''))).json();
     lista = lista.concat(d.files || []); pagina = d.nextPageToken;
   } while (pagina);
   return lista;
 }
 async function cargarCarpetasAudio(forzar) {
   if (carpetasAudio && !forzar) return carpetasAudio;
-  const raices = await listarDrive("mimeType='application/vnd.google-apps.folder' and name='Audiolibros' and trashed=false", 'id,name');
+  // acepta "Audiolibros", "audiolibros", "Audiolibro", "Audio libros", "Audiobooks"… (con o sin tilde, espacios de más, etc.)
+  const NOMBRES_RAIZ = ['audiolibros', 'audiolibro', 'audio libros', 'audio libro', 'audiobooks', 'audiobook', 'audio books'];
+  const posibles = await listarDrive("mimeType='application/vnd.google-apps.folder' and trashed=false and (name contains 'udio' or name contains 'Audio' or name contains 'audio' or name contains 'AUDIO')", 'id,name');
+  const raices = posibles.filter(c => NOMBRES_RAIZ.includes(normTxt(c.name)));
   const lista = [];
   for (const r of raices) lista.push(...await listarDrive("'" + r.id + "' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false", 'id,name'));
   lista.sort((a, b) => a.name.localeCompare(b.name, 'es'));
