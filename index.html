@@ -460,6 +460,7 @@
   .listaCapsAudio button, .listaCarpetas button { display:flex; justify-content:space-between; gap:10px; text-align:left; border:none; border-bottom:1px solid var(--borde); border-radius:0; background:none; padding:10px 12px; font-size:14px; }
   .listaCapsAudio button.activo, .listaCarpetas button.activo { background:var(--lila-bg); color:var(--lila); font-weight:700; }
   .explorador { max-height:300px; }
+  button.principal.peligroFondo { background:#a33a3a; border-color:#a33a3a; color:#fff; }
   .diagAudio { white-space:pre-wrap; font-size:12px; background:var(--fondo); border-radius:10px; padding:10px; margin-top:8px; user-select:text; }
   .rutaDrive { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--suave); margin:4px 0 6px; min-height:28px; }
   .rutaDrive span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -518,7 +519,7 @@
   <div id="secCategorias" class="oculto">
     <div class="pestanas" id="modoCat" style="display:inline-flex;margin-bottom:12px"><button data-m="categorias">Categorías</button><button data-m="tropes">Tropes</button></div>
     <div class="chips" id="chipsCat"></div>
-    <div class="titSeccion"><h2 class="seccion" id="tituloCat"></h2><button id="editarCat" class="mini">Editar</button></div>
+    <div class="titSeccion"><h2 class="seccion" id="tituloCat"></h2><span style="display:flex;gap:6px"><button id="editarCat" class="mini">Editar</button><button id="borrarVariasCat" class="mini">Borrar varias</button></span></div>
     <div class="grilla" id="estanteCat"></div>
     <div class="deco piso" aria-hidden="true"></div>
   </div>
@@ -720,6 +721,33 @@ let filtro = 'todos', sagaAbierta = null, pestana = leerLocal('pestana') || 'tod
 function guardarLibro(l) { libros.set(l.id, l); return DB.poner(l); }
 function guardarSagas() { return DB.escribir('sagas', sagasConfig); }
 function guardarColecciones() { return DB.escribir('colecciones', colecciones); }
+/* Categorías borradas: se recuerda cada una con su fecha, para que otro aparato o Hardcover no las vuelvan a crear.
+   Si la creas de nuevo a mano, vuelve. */
+let estadoCategorias = leerLocal('estadoCategorias') || {};   // nombre -> { t, borrada }
+const categoriaBorrada = c => !!(estadoCategorias[c] && estadoCategorias[c].borrada);
+function anotarCategoria(c, borrada) { estadoCategorias[c] = { t:Date.now(), borrada }; guardarLocal('estadoCategorias', estadoCategorias); }
+function unirEstadoCategorias(remoto) {
+  let cambio = false;
+  for (const [c, e] of Object.entries(remoto || {})) if (!estadoCategorias[c] || (e.t || 0) > (estadoCategorias[c].t || 0)) { estadoCategorias[c] = e; cambio = true; }
+  if (cambio) guardarLocal('estadoCategorias', estadoCategorias);
+  return cambio;
+}
+function quitarCategoriasBorradas() {
+  let cambio = false;
+  const antes = colecciones.length; colecciones = colecciones.filter(c => !categoriaBorrada(c)); if (colecciones.length !== antes) { guardarColecciones(); cambio = true; }
+  for (const l of libros.values()) if (l.colecciones.some(categoriaBorrada)) { l.colecciones = l.colecciones.filter(c => !categoriaBorrada(c)); DB.poner(l); cambio = true; }
+  return cambio;
+}
+function crearCategoria(n) {
+  if (categoriaBorrada(n) || !estadoCategorias[n]) anotarCategoria(n, false);
+  if (!colecciones.includes(n)) { colecciones.push(n); marcarColecciones(); }
+}
+async function borrarCategorias(nombres) {
+  nombres.forEach(c => anotarCategoria(c, true));
+  colecciones = colecciones.filter(c => !nombres.includes(c)); marcarColecciones();
+  for (const l of libros.values()) if (l.colecciones.some(c => nombres.includes(c))) { l.colecciones = l.colecciones.filter(c => !nombres.includes(c)); await cambioUsuario(l); }
+  if (nombres.includes(catActiva)) catActiva = null;
+}
 
 /* ---------- Conexión con Drive ---------- */
 function estado(t, err) { $('estado').textContent = t; $('estado').className = err ? 'error' : ''; }
@@ -1253,7 +1281,7 @@ function fichaLibro(l) {
   const iNuevaCol = el('input', { type:'text', placeholder:'Nueva categoría' });
   const agregarCol = () => {
     const n = iNuevaCol.value.trim(); if (!n) return;
-    if (!colecciones.includes(n)) { colecciones.push(n); guardarColecciones(); guardarLocal('tColecciones', Date.now()); programarSubida(); }
+    crearCategoria(n);
     if (!datos.colecciones.includes(n)) datos.colecciones.push(n);
     iNuevaCol.value = ''; pintarCol();
   };
@@ -2113,6 +2141,7 @@ function pintarCategorias() {
     el('button', { text:'+ Nueva', onclick:nuevaCategoria }));
   $('tituloCat').textContent = catActiva === '__sin' ? 'Sin categoría' : catActiva;
   $('editarCat').classList.toggle('oculto', catActiva === '__sin');
+  $('borrarVariasCat').classList.toggle('oculto', !colecciones.length);
   const q = $('buscar').value.trim().toLowerCase();
   const vis = todos.filter(l => (catActiva === '__sin' ? !l.colecciones.length : l.colecciones.includes(catActiva)) && coincide(l, q));
   const est = $('estanteCat');
@@ -2124,9 +2153,26 @@ function marcarColecciones() { guardarColecciones(); guardarLocal('tColecciones'
 function nuevaCategoria() {
   const n = (prompt('Nombre de la nueva categoría (por ejemplo: Fantasía, Romance, En inglés):') || '').trim();
   if (!n) return;
-  if (!colecciones.includes(n)) { colecciones.push(n); marcarColecciones(); }
+  crearCategoria(n);
   catActiva = n; guardarLocal('catActiva', n); pintar();
 }
+$('borrarVariasCat').onclick = () => {
+  const elegidas = new Set();
+  const todos = [...libros.values()];
+  const boton = el('button', { class:'principal peligroFondo', text:'Elige las categorías que quieres borrar' });
+  const actualizar = () => { boton.textContent = elegidas.size ? 'Borrar ' + elegidas.size + (elegidas.size === 1 ? ' categoría' : ' categorías') : 'Elige las categorías que quieres borrar'; };
+  const lista = el('div', {}, ...[...colecciones].sort((a, b) => a.localeCompare(b, 'es')).map(c => {
+    const n = todos.filter(l => l.colecciones.includes(c)).length;
+    const cb = el('input', { type:'checkbox' }); cb.onchange = () => { cb.checked ? elegidas.add(c) : elegidas.delete(c); actualizar(); };
+    return el('label', { class:'check' }, cb, c + ' · ' + n + (n === 1 ? ' libro' : ' libros'));
+  }));
+  boton.onclick = async () => {
+    if (!elegidas.size) return;
+    if (!confirm('¿Borrar ' + elegidas.size + (elegidas.size === 1 ? ' categoría' : ' categorías') + '? Los libros no se borran, solo dejan de estar en ellas.')) return;
+    await borrarCategorias([...elegidas]); cerrarHoja(); pintar();
+  };
+  abrirHoja('Borrar categorías', el('p', { class:'notaEstad', text:'Marca las que ya no quieres. Los libros quedan en tu estantería. Hardcover no las volverá a crear; si quieres alguna de vuelta, créala de nuevo con "+ Nueva".' }), lista, el('div', { class:'acciones' }, boton));
+};
 $('editarCat').onclick = () => {
   const viejo = catActiva; if (!viejo || viejo === '__sin') return;
   const iNombre = el('input', { type:'text', value:viejo });
@@ -2135,12 +2181,12 @@ $('editarCat').onclick = () => {
     el('div', { class:'acciones' },
       el('button', { class:'peligro', text:'Eliminar categoría', onclick:async () => {
         if (!confirm('¿Eliminar la categoría "' + viejo + '"? Los libros no se borran.')) return;
-        colecciones = colecciones.filter(c => c !== viejo); marcarColecciones();
-        for (const l of libros.values()) if (l.colecciones.includes(viejo)) { l.colecciones = l.colecciones.filter(c => c !== viejo); await cambioUsuario(l); }
+        await borrarCategorias([viejo]);
         catActiva = null; cerrarHoja(); pintar();
       } }),
       el('button', { class:'principal', text:'Guardar', onclick:async () => {
         const nuevo = iNombre.value.trim(); if (!nuevo || nuevo === viejo) { cerrarHoja(); return; }
+        anotarCategoria(viejo, true); anotarCategoria(nuevo, false);
         colecciones = [...new Set(colecciones.map(c => c === viejo ? nuevo : c))]; marcarColecciones();
         for (const l of libros.values()) if (l.colecciones.includes(viejo)) { l.colecciones = [...new Set(l.colecciones.map(c => c === viejo ? nuevo : c))]; await cambioUsuario(l); }
         catActiva = nuevo; guardarLocal('catActiva', nuevo); cerrarHoja(); pintar();
@@ -2286,7 +2332,7 @@ $('catSel').onclick = () => {
   abrirHoja('Categoría de ' + elegidos.length + (elegidos.length === 1 ? ' libro' : ' libros'), caja,
     el('div', { style:'display:flex;gap:8px;margin-top:8px' }, iNueva, el('button', { text:'Agregar', onclick:() => {
       const n = iNueva.value.trim(); if (!n) return;
-      if (!colecciones.includes(n)) { colecciones.push(n); marcarColecciones(); }
+      crearCategoria(n);
       marca[n] = 'todos'; iNueva.value = ''; pintarCajas();
     } })),
     el('div', { class:'acciones' }, el('button', { class:'principal', text:'Guardar', onclick:async () => {
@@ -2366,7 +2412,7 @@ function aplicarHardcover(l, r) {
     const k = String(g).toLowerCase().trim();
     if (IGNORAR_GENERO.includes(k)) continue;
     const nombre = GENEROS_ES[k];
-    if (nombre && !nuevos.includes(nombre)) nuevos.push(nombre);
+    if (nombre && !nuevos.includes(nombre) && !categoriaBorrada(nombre)) nuevos.push(nombre);
     if (nuevos.length >= 3) break;
   }
   let cambio = false;
@@ -2450,7 +2496,7 @@ function pintarTropes() {
   if (!lista.length) {
     $('chipsCat').classList.remove('galeria');
     $('chipsCat').replaceChildren();
-    $('tituloCat').textContent = 'Tropes'; $('editarCat').classList.add('oculto');
+    $('tituloCat').textContent = 'Tropes'; $('editarCat').classList.add('oculto'); $('borrarVariasCat').classList.add('oculto');
     $('estanteCat').replaceChildren(el('p', { class:'vacio', text: hcListo() ? 'Todavía no hay tropes. Ve a ⋮ → Hardcover y toca "Etiquetar".' : 'Conecta Hardcover en ⋮ → Hardcover para traer los tropes de tus libros.' }));
     return;
   }
@@ -2458,7 +2504,7 @@ function pintarTropes() {
   if (!tropeActivo || !lista.some(([t]) => t === tropeActivo)) tropeActivo = lista[0][0];
   const visiblesChips = q ? lista.filter(([t]) => t.toLowerCase().includes(q)) : lista.slice(0, 40);
   $('chipsCat').replaceChildren(...visiblesChips.map(([t, n]) => el('button', { class: tropeActivo === t ? 'activo' : '', text:t + ' · ' + n, onclick:() => { tropeActivo = t; pintar(); } })));
-  $('tituloCat').textContent = tropeActivo; $('editarCat').classList.add('oculto');
+  $('tituloCat').textContent = tropeActivo; $('editarCat').classList.add('oculto'); $('borrarVariasCat').classList.add('oculto');
   const vis = [...libros.values()].filter(l => l.hc && (l.hc.tropes || []).includes(tropeActivo));
   $('estanteCat').replaceChildren(...tarjetasDe(vis));
 }
@@ -2553,6 +2599,10 @@ function mezclar(remoto) {
   if (remoto.colecciones && (remoto.colecciones.t || 0) > (leerLocal('tColecciones') || 0)) {
     colecciones = remoto.colecciones.lista || []; guardarLocal('tColecciones', remoto.colecciones.t); cambiosAqui = true;
   }
+  if (unirEstadoCategorias(remoto.estadoCategorias)) cambiosAqui = true;
+  // las creadas en el otro aparato se suman; las borradas en cualquiera de los dos se quitan
+  for (const c of (remoto.colecciones && remoto.colecciones.lista) || []) if (!colecciones.includes(c) && !categoriaBorrada(c) && estadoCategorias[c]) { colecciones.push(c); cambiosAqui = true; }
+  if (quitarCategoriasBorradas()) cambiosAqui = true;
   if (remoto.vocabulario && (remoto.vocabulario.t || 0) > (leerLocal('tVocab') || 0)) {
     vocabulario = remoto.vocabulario.lista || []; guardarLocal('tVocab', remoto.vocabulario.t); DB.escribir('vocabulario', vocabulario); cambiosAqui = true;
   }
@@ -2561,7 +2611,7 @@ function mezclar(remoto) {
 
   // armar lo que se sube: lo de aquí + lo remoto de libros que este dispositivo aún no conoce
   const salida = { v:1, libros:Object.assign({}, rl), sagas:Object.assign({}, remoto.sagas || {}, sagasConfig),
-    colecciones:{ lista:colecciones, t:leerLocal('tColecciones') || 0 }, vocabulario:{ lista:vocabulario, t:leerLocal('tVocab') || 0 }, ajustes, tiempos };
+    colecciones:{ lista:colecciones, t:leerLocal('tColecciones') || 0 }, estadoCategorias, vocabulario:{ lista:vocabulario, t:leerLocal('tVocab') || 0 }, ajustes, tiempos };
   for (const l of libros.values()) {
     const ed = {}; l.editados.forEach(k => { ed[k] = l[k]; });
     const previo = rl[l.id] || {};
@@ -3932,6 +3982,7 @@ async function revisarAudioDisponible(l) {
     });
     sagasConfig = (await DB.leer('sagas')) || {};
     colecciones = (await DB.leer('colecciones')) || [];
+    quitarCategoriasBorradas();
     vocabulario = (await DB.leer('vocabulario')) || [];
     tiempos = unirTiempos((await DB.leer('tiempos')) || {}, {});
   } catch (e) { estado('No se pudo abrir el almacenamiento del dispositivo: ' + e.message, true); }
