@@ -2729,7 +2729,13 @@ function avanzar(dir) {
     else c.scrollBy({ top: dir * c.clientHeight * 0.85, behavior:'smooth' });
     return;
   }
-  dir > 0 ? rendition.next() : rendition.prev();
+  if (dir > 0) {
+    const m = rendition.manager, v = m && m.views && m.views.last();
+    if (v && v.contents) remedir(v.contents);
+    const c = m && m.container, alFinal = c && c.scrollLeft + c.offsetWidth + (m.layout ? m.layout.delta : 0) > c.scrollWidth + 1;
+    if (alFinal && faltaUltimaPagina()) return;
+    rendition.next();
+  } else rendition.prev();
 }
 function revisarFinCapitulo() {
   const c = esContinuo() && rendition && rendition.manager && rendition.manager.container;
@@ -3939,8 +3945,41 @@ async function revisarAudioDisponible(l) {
 
 /* ---------- Gestos: tocar bordes, deslizar, tocar el centro ---------- */
 const PULSACION_LARGA = 450;   // milisegundos manteniendo el dedo para seleccionar
+/* La librería mide cuántas páginas tiene el capítulo apenas lo abre. Si después termina de cargar la letra
+   (o una imagen) y el texto ocupa más, la última página quedaba fuera y se saltaba al capítulo siguiente.
+   Aquí se vuelve a medir cuando pasa eso. */
+function vistaDe(contents) { const m = rendition && rendition.manager; return m && m.views && m.views.all().find(v => v.contents === contents); }
+function remedir(contents) {
+  const v = vistaDe(contents); if (!v || esContinuo()) return false;
+  const doc = contents.document, ancho = v.element.offsetWidth;
+  if (doc.documentElement.scrollWidth <= ancho + 2) return false;   // el texto cabe: no hay nada que hacer
+  try { v._expanding = false; v.expand(true); } catch {}
+  return v.element.offsetWidth > ancho;
+}
+/* Antes de pasar al capítulo siguiente: ¿ya se vio la última línea? Si no, se muestra la página que falta */
+function faltaUltimaPagina() {
+  const m = rendition && rendition.manager, v = m && m.views && m.views.last();
+  if (!v || !v.contents || esContinuo() || !m.layout) return false;
+  const doc = v.contents.document, c = m.container;
+  const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT); let ult = null, n;
+  while ((n = w.nextNode())) if (n.textContent.trim()) ult = n;
+  if (!ult) return false;
+  const r = doc.createRange(); r.selectNodeContents(ult);
+  const cajas = r.getClientRects(); if (!cajas.length) return false;
+  const fin = cajas[cajas.length - 1];
+  const vistaHasta = c.scrollLeft - v.element.offsetLeft + c.offsetWidth;   // hasta dónde se ve, medido dentro del capítulo
+  if (fin.left < vistaHasta - 2) return false;   // la última línea ya está a la vista (o atrás)
+  const paso = m.layout.delta, necesario = Math.ceil((fin.right + 1) / paso) * paso;
+  if (necesario > v.element.offsetWidth) { try { v.reframe(necesario, v.element.offsetHeight); } catch {} }
+  m.scrollBy(paso, 0, true);   // mostrar la página siguiente del mismo capítulo
+  setTimeout(() => { try { const l = rendition.currentLocation(); if (l && l.start) alMoverse(l); } catch {} }, 60);
+  return true;
+}
 function conectarGestos(contents) {
   const doc = contents.document, win = contents.window;
+  const reajustar = () => setTimeout(() => remedir(contents), 50);
+  if (doc.fonts) { doc.fonts.addEventListener('loadingdone', reajustar); doc.fonts.ready.then(reajustar); }
+  doc.querySelectorAll('img, image').forEach(i => { if (!i.complete) i.addEventListener('load', reajustar); });
   // el navegador no selecciona: la app maneja la selección (ver "Selección propia")
   const st = doc.createElement('style'); st.textContent = CSS_SIN_SELECCION; (doc.head || doc.documentElement).appendChild(st);
   doc.addEventListener('contextmenu', e => e.preventDefault());
