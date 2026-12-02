@@ -261,7 +261,7 @@
   .miniLeyendo .s { font-size:11px; color:var(--suave); margin-top:3px; }
   .repisa { display:flex; flex-wrap:wrap; align-items:flex-end; gap:34px 3px; padding:18px 14px 24px; background:#241A28; border:1px solid #4A3548; border-radius:6px; }
   .repisa > * { position:relative; flex-shrink:0; }
-  .repisa > *::after { content:''; position:absolute; left:-2px; right:-2px; bottom:-12px; height:9px; background:#5A3E2E; border-bottom:3px solid #4A3226; border-radius:1px; }
+  .repisa > *::after { content:''; position:absolute; left:-2px; right:-2px; bottom:-12px; height:9px; background:var(--repisa); border-bottom:3px solid var(--repisa-sombra); border-radius:1px; }
   .lomo { border:0; border-radius:2px 2px 0 0; padding:7px 0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; border-top:3px double; border-bottom:3px double; cursor:pointer; font:inherit; }
   .lomo .tl { writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:calc(100% - 20px); }
   .lomo .sim { font-size:10px; line-height:1; }
@@ -285,7 +285,7 @@
 
   /* ---------- Tema "Gabinete de curiosidades" ---------- */
   .deco { display:none; }
-  html[data-color=gabinete] { background:#211826; }   /* lo que queda detrás de la barra de gestos */
+  html[data-color=gabinete] { background:var(--barra); }   /* lo que queda detrás de la barra de gestos */
   #segNotas { display:inline-flex; margin-bottom:14px; }
   html[data-color=gabinete] .deco { display:revert; }
   html[data-color=gabinete] body, html[data-color=gabinete] body.oscuro, html[data-color=gabinete] body.sepia {
@@ -305,10 +305,10 @@
   html[data-color=gabinete] .contadores button { border:1px solid rgba(194,166,107,.45); }
   html[data-color=gabinete] .pestanas { background:transparent; border:1px solid #6E3B5C; border-radius:99px; }
   html[data-color=gabinete] .pestanas button { border-radius:99px; color:var(--texto); }
-  html[data-color=gabinete] .pestanas button.activo { background:#B07AA1; color:#2B2130; box-shadow:none; }
+  html[data-color=gabinete] .pestanas button.activo { background:var(--acento-suave); color:#2B2130; box-shadow:none; }
   html[data-color=gabinete] .chips button { background:transparent; border:1px solid #6E3B5C; border-radius:99px; }
-  html[data-color=gabinete] .chips button.activo { background:#B07AA1; color:#2B2130; border-color:#B07AA1; }
-  html[data-color=gabinete] button.principal { background:#E89BB0; color:#2B2130; border-color:#E89BB0; border-radius:99px; }
+  html[data-color=gabinete] .chips button.activo { background:var(--acento-suave); color:#2B2130; border-color:var(--acento-suave); }
+  html[data-color=gabinete] button.principal { background:var(--acento); color:var(--sobre-acento); border-color:var(--acento); border-radius:99px; }
   html[data-color=gabinete] .miniLeyendo { border-color:var(--oro); }
   html[data-color=gabinete] .miniLeyendo .t, html[data-color=gabinete] .tarjeta .nombre { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; }
   html[data-color=gabinete] .tarjeta .nombre { font-size:16px; }
@@ -332,14 +332,14 @@
   html[data-color=gabinete] .grilla .tarjeta:not(.esSaga) .abanico .tapa.c0 { left:7%; }
   html[data-color=gabinete] .grilla .abanico .tapa.c1 { left:6%; top:10px; }
   html[data-color=gabinete] .grilla .abanico .tapa.c2 { left:12%; top:8px; }
-  html[data-color=gabinete] .grilla .abanico::after { content:''; position:absolute; left:-10px; right:-10px; bottom:-10px; height:9px; background:#5A3E2E; border-bottom:3px solid #4A3226; border-radius:1px; }
+  html[data-color=gabinete] .grilla .abanico::after { content:''; position:absolute; left:-10px; right:-10px; bottom:-10px; height:9px; background:var(--repisa); border-bottom:3px solid var(--repisa-sombra); border-radius:1px; }
   html[data-color=gabinete] .grilla .insignia { border-radius:99px; }
   .curiosidad { pointer-events:none; }
   .curiosidad .abanico svg { position:absolute; left:50%; bottom:0; transform:translateX(-50%); height:58%; width:auto; max-width:92%; }
   .piso { height:48px; margin:28px -18px 0; background:repeating-conic-gradient(#EADFCF 0 25%, #1A1320 0 50%) 0 0 / 24px 24px; }
   /* Navegación */
-  html[data-color=gabinete] #navInferior { background:#211826; }
-  html[data-color=gabinete] #navInferior button { color:#C59BB9; }
+  html[data-color=gabinete] #navInferior { background:var(--barra); }
+  html[data-color=gabinete] #navInferior button { color:var(--suave); }
   html[data-color=gabinete] #navInferior button.activo { background:none; color:var(--texto); }
   html[data-color=gabinete] #navInferior button.activo svg { color:#E89BB0; }
   /* Notas: papelitos con cinta washi; vocabulario: etiquetas de herbario */
@@ -359,13 +359,13 @@
   .hojita svg { width:100%; height:100%; display:block; }
   /* Hojas, paneles y lector */
   html[data-color=gabinete] .hoja, html[data-color=gabinete] .panel { border-top:2px solid var(--oro); }
-  html[data-color=gabinete] #lector .barra { background:#211826; color:#EADFCF; }
+  html[data-color=gabinete] #lector .barra { background:var(--barra); color:var(--texto); }
   html[data-color=gabinete] #tituloLibro { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:18px; }
   html[data-color=gabinete] #barraInf .filaAcciones svg { color:#C2A66B; }
   html[data-color=gabinete] #barraInf .filaInfo, html[data-color=gabinete] #barraInf .etq, html[data-color=gabinete] #capituloLibro { color:#C59BB9; }
   html[data-color=gabinete] #barraInf .botonLetra { border-color:#6E3B5C; }
-  html[data-color=gabinete] #barraInf .muestraTema.activo { border-color:#E89BB0; }
-  html[data-color=gabinete] #progreso { accent-color:#E89BB0; }
+  html[data-color=gabinete] #barraInf .muestraTema.activo { border-color:var(--acento); }
+  html[data-color=gabinete] #progreso { accent-color:var(--acento); }
   html[data-color=gabinete] #barraSeleccion { background:#EADFCF; color:#2B2130; border:1px solid #C2A66B; box-shadow:0 10px 28px rgba(0,0,0,.4); }
   html[data-color=gabinete] #barraSeleccion .trad { color:#6E3B5C; }
   html[data-color=gabinete] #barraSeleccion .accionSel { border-color:#6E3B5C; color:#2B2130; }
@@ -376,19 +376,19 @@
   #vistaCajon { padding:18px 14px 110px; max-width:960px; margin:0 auto; }
   #secCategorias.conCajones #estanteCat, #secCategorias.conCajones #tituloCat, #secCategorias.conCajones #editarCat, #secCategorias.conCajones .piso { display:none !important; }
   #secCategorias.conCajones .titSeccion { justify-content:flex-end; margin:-4px 0 8px; }
-  #chipsCat.mueble { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px 10px; overflow:visible; background:#3A2A22; border:3px solid #5A3D2F; border-radius:6px; padding:12px 10px; box-shadow:inset 0 0 0 1px #2A1E18; margin-bottom:16px; }
+  #chipsCat.mueble { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px 10px; overflow:visible; background:var(--madera-fondo); border:3px solid var(--madera-borde); border-radius:6px; padding:12px 10px; box-shadow:inset 0 0 0 1px #2A1E18; margin-bottom:16px; }
   #chipsCat.mueble button.cajon { display:flex; flex-direction:column; align-items:center; background:none; border:none; padding:0; border-radius:0; white-space:normal; color:inherit; height:auto; }
   .cajon .asoman { display:flex; gap:4px; align-items:flex-end; justify-content:center; height:58px; margin-bottom:-20px; position:relative; z-index:0; }
   .cajon .asoman img { width:38px; height:56px; object-fit:cover; border-radius:2px; box-shadow:0 2px 5px rgba(0,0,0,.45); }
   .cajon .asoman img:nth-child(1) { transform:rotate(-6deg); }
   .cajon .asoman img:nth-child(2) { height:60px; width:40px; }
   .cajon .asoman img:nth-child(3) { transform:rotate(5deg); height:54px; }
-  .cajon .frente { position:relative; z-index:1; width:100%; box-sizing:border-box; background:#6B4836; border:1px solid #8A5E46; border-radius:4px; padding:12px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:inset 0 0 0 4px #5E3F30, 0 3px 6px rgba(0,0,0,.35); }
+  .cajon .frente { position:relative; z-index:1; width:100%; box-sizing:border-box; background:var(--madera); border:1px solid var(--madera-borde); border-radius:4px; padding:12px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:inset 0 0 0 4px var(--madera-sombra), 0 3px 6px rgba(0,0,0,.35); }
   .cajon .etiqueta { width:100%; box-sizing:border-box; background:#EADFCF; border:2px solid #C2A66B; border-radius:3px; padding:5px 6px; text-align:center; color:#2B2130; box-shadow:0 0 0 1px #8E6B3A; display:flex; flex-direction:column; }
   .cajon .etiqueta .nom { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:17px; line-height:1.1; }
   .cajon .etiqueta .num { font-size:10px; color:#6E3B5C; }
   .perillaCajon { width:14px; height:14px; border-radius:50%; background:#C2A66B; box-shadow:inset 0 -2px 0 #8E6B3A, 0 1px 2px rgba(0,0,0,.5); }
-  .cajon.nuevo .frente { background:transparent; border:2px dashed #8A5E46; box-shadow:none; margin-top:38px; }
+  .cajon.nuevo .frente { background:transparent; border:2px dashed var(--madera-borde); box-shadow:none; margin-top:38px; }
   .cajon.nuevo .etiqueta { background:transparent; border-style:dashed; color:#EADFCF; box-shadow:none; }
   .cajon.nuevo .etiqueta .num { color:#C59BB9; }
   .cabCajon { display:flex; align-items:center; gap:10px; }
@@ -397,14 +397,14 @@
   .etiquetaCajon b { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:24px; line-height:1.05; }
   .etiquetaCajon span { font-size:11px; color:#6E3B5C; }
   #filtroCajon { margin:12px 0 0; }
-  .cajonAbierto { margin-top:12px; background:#6B4836; border-radius:6px 6px 0 0; padding:12px; box-shadow:inset 0 0 0 2px #8A5E46, 0 8px 18px rgba(0,0,0,.45); }
-  .fondoCajon { background:#2E211B; border-radius:3px; padding:16px 12px; box-shadow:inset 0 6px 14px rgba(0,0,0,.6); min-height:50vh; }
+  .cajonAbierto { margin-top:12px; background:var(--madera); border-radius:6px 6px 0 0; padding:12px; box-shadow:inset 0 0 0 2px var(--madera-borde), 0 8px 18px rgba(0,0,0,.45); }
+  .fondoCajon { background:var(--madera-cajon); border-radius:3px; padding:16px 12px; box-shadow:inset 0 6px 14px rgba(0,0,0,.6); min-height:50vh; }
   html[data-color=gabinete] .fondoCajon .grilla .abanico::after { display:none; }
   html[data-color=gabinete] .fondoCajon .grilla .abanico { margin-bottom:6px; }
   html[data-color=gabinete] .fondoCajon .grilla { gap:20px 14px; }
   .fondoCajon .tarjeta:nth-child(3n+1) .abanico { transform:rotate(-1.5deg); }
   .fondoCajon .tarjeta:nth-child(3n+2) .abanico { transform:rotate(1deg); }
-  .frenteCajon { position:relative; width:calc(100% - 4px); margin:-4px 2px 0; height:58px; display:flex; align-items:center; justify-content:center; gap:12px; background:#6B4836; border:none; border-radius:0 0 6px 6px; box-shadow:inset 0 0 0 2px #8A5E46, 0 6px 14px rgba(0,0,0,.4); color:#EADFCF; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:17px; }
+  .frenteCajon { position:relative; width:calc(100% - 4px); margin:-4px 2px 0; height:58px; display:flex; align-items:center; justify-content:center; gap:12px; background:var(--madera); border:none; border-radius:0 0 6px 6px; box-shadow:inset 0 0 0 2px var(--madera-borde), 0 6px 14px rgba(0,0,0,.4); color:#EADFCF; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:17px; }
   html:not([data-color=gabinete]) #vistaCajon .cajonAbierto, html:not([data-color=gabinete]) .frenteCajon { background:var(--panel); box-shadow:none; }
   html:not([data-color=gabinete]) .fondoCajon { background:transparent; box-shadow:none; }
 
@@ -445,7 +445,7 @@
   .cuaderno .notaEstad { color:#6E3B5C; }
 
   /* ---------- Gabinete 2: subrayados en corcho, vocabulario como fichero ---------- */
-  html[data-color=gabinete] #listaNotas.corcho { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:24px 14px; align-items:start; background-color:#A67C52; background-image:radial-gradient(rgba(70,40,20,.35) 1px, transparent 1.5px), radial-gradient(rgba(255,230,190,.18) 1px, transparent 1.5px); background-size:7px 7px, 11px 11px; border:10px solid #6B4836; border-radius:6px; box-shadow:inset 0 4px 10px rgba(0,0,0,.35), 0 0 0 2px #8A5E46; padding:22px 14px; }
+  html[data-color=gabinete] #listaNotas.corcho { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:24px 14px; align-items:start; background-color:#A67C52; background-image:radial-gradient(rgba(70,40,20,.35) 1px, transparent 1.5px), radial-gradient(rgba(255,230,190,.18) 1px, transparent 1.5px); background-size:7px 7px, 11px 11px; border:10px solid var(--madera); border-radius:6px; box-shadow:inset 0 4px 10px rgba(0,0,0,.35), 0 0 0 2px var(--madera-borde); padding:22px 14px; }
   html[data-color=gabinete] #listaNotas.corcho .tarjetaNota { background:var(--papel); margin:0; padding:18px 12px 10px; border-radius:1px; transform:rotate(var(--giro)); box-shadow:0 6px 10px rgba(0,0,0,.35); border:none; }
   html[data-color=gabinete] #listaNotas.corcho .tarjetaNota::before { display:none; }
   html[data-color=gabinete] #listaNotas.corcho .alfiler { position:absolute; top:-6px; left:50%; margin-left:-7px; width:14px; height:14px; border-radius:50%; background:#C2A66B; box-shadow:inset 0 -2px 0 #8E6B3A, 0 2px 3px rgba(0,0,0,.5); }
@@ -457,7 +457,7 @@
   .nivelVocab { margin-left:auto; font-size:10px; letter-spacing:1px; color:var(--suave); white-space:nowrap; }
   .lineaFicha { display:flex; align-items:baseline; gap:2px; flex-wrap:wrap; }
   .flechaVocab { color:var(--suave); white-space:pre; }
-  html[data-color=gabinete] #listaVocab.fichero { background:#2E211B; border:10px solid #6B4836; border-radius:6px; box-shadow:inset 0 6px 12px rgba(0,0,0,.5), 0 0 0 2px #8A5E46; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  html[data-color=gabinete] #listaVocab.fichero { background:var(--madera-cajon); border:10px solid var(--madera); border-radius:6px; box-shadow:inset 0 6px 12px rgba(0,0,0,.5), 0 0 0 2px var(--madera-borde); padding:10px; display:flex; flex-direction:column; gap:8px; }
   html[data-color=gabinete] #listaVocab.fichero .palabraVocab { background:#F4ECDC; color:#2B2130; border:none; border-radius:2px; padding:10px 12px; margin:0; box-shadow:0 3px 6px rgba(0,0,0,.4); transform:none; }
   html[data-color=gabinete] #listaVocab.fichero .lineaFicha { border-bottom:1.5px solid #B5474B; padding-bottom:4px; margin-bottom:2px; }
   html[data-color=gabinete] #listaVocab.fichero .lineaFicha b { font-family:'Courier Prime', 'Courier New', monospace; font-size:17px; font-weight:700; }
@@ -472,8 +472,8 @@
   html[data-color=gabinete] #repasarVocab { white-space:nowrap; background:#C2A66B; color:#2B2130; border:none; font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; padding:6px 10px; border-radius:4px; box-shadow:0 0 0 1px #8E6B3A; }
 
   /* ---------- Gabinete 2: reproductor como radio antigua ---------- */
-  .radio { background:#6B4836; border-radius:140px 140px 8px 8px; box-shadow:inset 0 0 0 3px #8A5E46, inset 0 0 0 9px #5E3F30, 0 6px 18px rgba(0,0,0,.45); padding:28px 22px 20px; display:flex; flex-direction:column; align-items:center; gap:10px; color:#EADFCF; margin-bottom:8px; }
-  .parlante { width:200px; max-width:70%; height:96px; border-radius:100px 100px 6px 6px; background-color:#3A2A22; background-image:repeating-linear-gradient(90deg, #4A372D 0 2px, transparent 2px 6px); box-shadow:inset 0 0 0 2px #C2A66B, inset 0 4px 10px rgba(0,0,0,.5); }
+  .radio { background:var(--madera); border-radius:140px 140px 8px 8px; box-shadow:inset 0 0 0 3px var(--madera-borde), inset 0 0 0 9px var(--madera-sombra), 0 6px 18px rgba(0,0,0,.45); padding:28px 22px 20px; display:flex; flex-direction:column; align-items:center; gap:10px; color:#EADFCF; margin-bottom:8px; }
+  .parlante { width:200px; max-width:70%; height:96px; border-radius:100px 100px 6px 6px; background-color:var(--madera-fondo); background-image:repeating-linear-gradient(90deg, #4A372D 0 2px, transparent 2px 6px); box-shadow:inset 0 0 0 2px #C2A66B, inset 0 4px 10px rgba(0,0,0,.5); }
   .capRadio { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:21px; text-align:center; line-height:1.15; }
   .radio .tiempoAudio { color:#E2CFB8; margin-top:-6px; }
   .dial { position:relative; width:100%; background:#EADFCF; border-radius:4px; padding:8px 10px 6px; box-sizing:border-box; box-shadow:inset 0 0 0 2px #C2A66B, inset 0 2px 8px rgba(0,0,0,.25); color:#2B2130; }
@@ -485,12 +485,12 @@
   .nomDial { text-align:center; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#6E3B5C; }
   .barraRadio { width:100%; accent-color:#C2A66B; }
   .radio .controlesAudio button { color:#EADFCF; }
-  .radio .controlesAudio .redondo { width:48px; height:48px; border-radius:50%; border:1px solid #C2A66B; background:#5E3F30; font-size:13px; }
+  .radio .controlesAudio .redondo { width:48px; height:48px; border-radius:50%; border:1px solid #C2A66B; background:var(--madera-sombra); font-size:13px; }
   .radio .controlesAudio .grande { width:72px; height:72px; border:3px solid #8E6B3A; background:#C2A66B; color:#2B2130; font-size:24px; box-shadow:0 4px 10px rgba(0,0,0,.45); }
   .perillas { display:flex; justify-content:space-between; align-items:flex-start; width:100%; }
   .grupoPerilla { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:80px; }
   .grupoPerilla.centro { justify-content:center; align-self:center; text-align:center; }
-  .perilla { position:relative; width:70px; height:70px; border-radius:50%; border:3px solid #8E6B3A; background:#3A2A22; color:#EADFCF; padding:0; box-shadow:0 3px 6px rgba(0,0,0,.4); font-family:'Cormorant Garamond', Georgia, serif; font-size:16px; }
+  .perilla { position:relative; width:70px; height:70px; border-radius:50%; border:3px solid #8E6B3A; background:var(--madera-fondo); color:#EADFCF; padding:0; box-shadow:0 3px 6px rgba(0,0,0,.4); font-family:'Cormorant Garamond', Georgia, serif; font-size:16px; }
   .perilla .aguja { position:absolute; top:4px; left:50%; margin-left:-1px; width:2px; height:10px; background:#C2A66B; transform-origin:1px 29px; transform:rotate(var(--ang)); transition:transform .25s; }
   .nomPerilla { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#E2CFB8; }
   .tintaRadio { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:15px; }
@@ -617,6 +617,28 @@
   #cuerpoAudio input[type=search] { width:100%; font:inherit; padding:10px; border-radius:10px; border:1px solid var(--borde); background:var(--fondo); color:var(--texto); }
   .listaCapsAudio .dur { color:var(--suave); font-size:12px; font-variant-numeric:tabular-nums; }
   html[data-color=gabinete] #miniAudio button.play, html[data-color=gabinete] .controlesAudio button.grande { background:#C2A66B; color:#2B2130; }
+
+  /* ---------- Apariencia: valores por defecto (nogal, rosa) y modo claro del gabinete ---------- */
+  body { --madera-fondo:#3A2A22; --madera:#6B4836; --madera-borde:#8A5E46; --madera-sombra:#5E3F30; --madera-cajon:#2E211B; --repisa:#5A3E2E; --repisa-sombra:#4A3226;
+    --acento-suave:#B07AA1; --sobre-acento:#2B2130; --barra:#211826; }
+  html[data-color=gabinete][data-modo=claro] body { --fondo:#F1E8D8; --texto:#2B2130; --suave:#7A5470; --borde:#DCCBB0; --panel:#FBF6EC; --oro:#A8843F;
+    --verde-bg:#DCE6D2; --verde:#3F5235; --naranja-bg:#F3DDCB; --naranja:#7A3D12; --lila-bg:#EAD9E4; --lila:#6E3B5C; --barra:#E8DCC5; }
+  html[data-color=gabinete][data-modo=claro] .repisa { background:#E8DCC5; border-color:#DCCBB0; }
+  html[data-color=gabinete][data-modo=claro] .cajon.nuevo .etiqueta { color:var(--texto); }
+  html[data-color=gabinete][data-modo=claro] .cajon.nuevo .etiqueta .num { color:var(--suave); }
+  html[data-color=gabinete][data-modo=claro] #navInferior { border-top-color:var(--oro); box-shadow:none; }
+  html[data-color=gabinete][data-modo=claro] #navInferior button.activo { background:var(--oro); color:#FBF6EC; }
+  html[data-color=gabinete][data-modo=claro] #navInferior button.activo svg { color:#FBF6EC; }
+  html[data-color=gabinete][data-modo=claro] .contadores button { border-color:rgba(168,132,63,.5); }
+  html[data-color=gabinete][data-modo=claro] .cuaderno { box-shadow:0 0 0 1px var(--oro), 0 4px 14px rgba(60,40,20,.18); }
+  html[data-color=gabinete][data-modo=claro] .curiosidad svg, html[data-color=gabinete][data-modo=claro] .repisa .adorno svg { filter:drop-shadow(0 1px 0 rgba(43,33,48,.35)); }
+  html[data-color=gabinete][data-modo=claro] .hoja, html[data-color=gabinete][data-modo=claro] .panel { box-shadow:0 -8px 24px rgba(60,40,20,.18); }
+  .muestraMadera { display:block; width:54px; height:10px; border-bottom:3px solid; margin:0 auto 6px; }
+  .opcionApariencia { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px; border-radius:12px; font-size:13px; }
+  .muestraModo { width:40px; height:26px; border-radius:6px; border:1px solid var(--oro); }
+  .acentoBoton { width:44px; height:44px; border-radius:50%; padding:0; border:3px solid transparent; }
+  .acentoBoton.activo { border-color:var(--texto); }
+  .opcionApariencia.activo { border:2px solid var(--oro); }
 </style>
 </head>
 <body>
@@ -1200,7 +1222,7 @@ function pintarAhora() {
     el('div', { class:'info' },
       el('div', {}, el('div', { class:'t', text:l.titulo }), el('div', { class:'s', text: l.saga ? l.saga + (l.num != null ? ' · ' + l.num : '') : (l.autor || '') })),
       el('div', { class:'p', text: l.pct != null ? Math.round(l.pct) + '%' : 'Recién empezado' })))));
-  if (esGabinete()) { const g = ilus('gato').firstChild; g.setAttribute('class', 'gatito'); g.setAttribute('aria-hidden', 'true'); $('carrusel').firstChild.append(g); }
+  if (adornosCada()) { const g = ilus('gato').firstChild; g.setAttribute('class', 'gatito'); g.setAttribute('aria-hidden', 'true'); $('carrusel').firstChild.append(g); }
 }
 
 function pintarBiblioteca() {
@@ -1282,7 +1304,32 @@ function ilus(nombre, clase, ancho, alto) {
   const svg = s.firstChild; if (ancho) svg.setAttribute('width', ancho); if (alto) svg.setAttribute('height', alto);
   return s;
 }
-const esGabinete = () => (ajustes.color || 'lila') === 'gabinete';
+const esGabinete = () => true;   // el gabinete es la única estética; sus modos y colores se eligen en Apariencia
+const ACENTOS = {
+  rosa:{ nombre:'Rosa', oscuro:['#E89BB0', '#B07AA1'], claro:['#B4517A', '#E8C3D3'] },
+  salvia:{ nombre:'Salvia', oscuro:['#9FC28A', '#6F8A5E'], claro:['#4F7340', '#C9DBBE'] },
+  lavanda:{ nombre:'Lavanda', oscuro:['#B9A2DE', '#8E7BB8'], claro:['#6A4F9C', '#D6CBEA'] },
+  oro:{ nombre:'Oro', oscuro:['#D9BC7A', '#A8864A'], claro:['#8E6B2A', '#E6D3A6'] },
+  coral:{ nombre:'Coral', oscuro:['#F0A38A', '#C07A62'], claro:['#A8492B', '#F0C9B9'] }
+};
+const MADERAS = {
+  nogal:{ nombre:'Nogal', fondo:'#3A2A22', madera:'#6B4836', borde:'#8A5E46', sombra:'#5E3F30', cajon:'#2E211B', repisa:'#5A3E2E', repisaSombra:'#4A3226' },
+  roble:{ nombre:'Roble', fondo:'#7A5440', madera:'#B88A66', borde:'#C99B76', sombra:'#A57A58', cajon:'#5A3E2E', repisa:'#9A6B4F', repisaSombra:'#7A5440' },
+  ebano:{ nombre:'Ébano', fondo:'#151012', madera:'#2E2426', borde:'#4A3A3C', sombra:'#231B1D', cajon:'#0E0B0C', repisa:'#2A2124', repisaSombra:'#151012' }
+};
+const modoBiblioteca = () => temaActual() === 'oscuro' ? 'oscuro' : 'claro';
+function aplicarApariencia() {
+  const modo = modoBiblioteca(), b = document.body.style;
+  const [fuerte, suave] = (ACENTOS[ajustes.acento] || ACENTOS.rosa)[modo];
+  const m = MADERAS[ajustes.madera] || MADERAS.nogal;
+  document.documentElement.dataset.modo = modo;
+  b.setProperty('--acento', fuerte); b.setProperty('--acento-suave', suave); b.setProperty('--sobre-acento', modo === 'claro' ? '#FBF6EC' : '#2B2130');
+  [['--madera-fondo', m.fondo], ['--madera', m.madera], ['--madera-borde', m.borde], ['--madera-sombra', m.sombra], ['--madera-cajon', m.cajon], ['--repisa', m.repisa], ['--repisa-sombra', m.repisaSombra]]
+    .forEach(([k, v]) => b.setProperty(k, v));
+  document.documentElement.style.background = modo === 'claro' ? '#E8DCC5' : '#211826';
+}
+/* Cuántos adornos del gabinete se ven entre los libros */
+const adornosCada = () => ajustes.adornos === 'ninguno' ? 0 : ajustes.adornos === 'algunos' ? 14 : 7;
 /* objetos de 64x90 con la base abajo, para las repisas */
 const CURIOSIDADES = ['vela', 'helecho', 'cristales', 'frasco-escarabajo', 'cuervo', 'campana-rosa', 'craneo-pajaro', 'planta-colgante', 'mariposa', 'frasco-polilla', 'cuervo-llave', 'campana', 'craneo-vela', 'lamina-mariposa', 'gato'];
 function curiosidad(i) {
@@ -1291,9 +1338,10 @@ function curiosidad(i) {
 }
 /* Intercala objetos del gabinete entre los libros: uno cada 7, en posiciones que no dependen del orden */
 function conCuriosidades(tarjetas) {
-  if (!esGabinete() || seleccionando || tarjetas.length < 4) return tarjetas;
+  const cada = adornosCada();
+  if (!cada || seleccionando || tarjetas.length < 4) return tarjetas;
   const salida = []; let n = 0;
-  tarjetas.forEach((t, i) => { salida.push(t); if (i % 7 === 2) salida.push(curiosidad(n++)); });
+  tarjetas.forEach((t, i) => { salida.push(t); if (i % cada === 2) salida.push(curiosidad(n++)); });
   return salida;
 }
 function hashTexto(t) { let h = 0; for (const ch of t || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
@@ -2256,7 +2304,8 @@ function pintarLeidos() {
     return;
   }
   const piezas = []; let n = 0;
-  leidos.forEach((l, i) => { piezas.push(lomo(l)); if (i % 8 === 4) { const o = CURIOSIDADES[(n++ * 3 + 2) % CURIOSIDADES.length]; piezas.push(ilus(o, 'adorno', o === 'gato' ? 50 : 58, o === 'gato' ? 64 : 82)); } });
+  const cadaLomos = adornosCada() ? adornosCada() + 1 : 0;
+  leidos.forEach((l, i) => { piezas.push(lomo(l)); if (cadaLomos && i % cadaLomos === 4) { const o = CURIOSIDADES[(n++ * 3 + 2) % CURIOSIDADES.length]; piezas.push(ilus(o, 'adorno', o === 'gato' ? 50 : 58, o === 'gato' ? 64 : 82)); } });
   $('repisaLeidos').replaceChildren(el('div', { class:'repisa' }, ...piezas),
     el('p', { class:'notaRepisa', text:'Toca un lomo para ver su ficha y su portada' }));
 }
@@ -2484,40 +2533,45 @@ $('exportarVocab').onclick = exportarVocabulario;
 $('repasarVocab').onclick = () => abrirRepaso();
 
 /* Apariencia: tamaño de portadas y color */
-const PALETAS = { gabinete:['Gabinete','#C2A66B','#2B2130'], lila:['Lila','#3a3570','#e4e1f6'], coral:['Coral','#a2452a','#f8ddd3'], salvia:['Salvia','#2f5d46','#d9e8dc'], azul:['Azul','#23508a','#d8e6f6'], rosa:['Rosa','#8e2f5a','#f5d9e6'] };
 function cambiarApariencia(campo, valor) { ajustes[campo] = valor; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); pintar(); }
 function abrirApariencia() {
-  const vistas = el('div', { style:'display:flex;gap:8px' });
-  const modos = el('div', { class:'opciones' });
-  const pintarModos = () => modos.replaceChildren(...[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => {
-    const activo = v === 'auto' ? ajustes.modo !== 'manual' : ajustes.modo === 'manual' && ajustes.tema === v;
-    return el('button', { class: activo ? 'activo' : '', text:t, onclick:() => {
-      if (v === 'auto') ajustes.modo = 'auto'; else { ajustes.modo = 'manual'; ajustes.tema = v; }
-      ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); pintarModos();
-    } });
-  }));
-  pintarModos();
-  const colores = el('div', { style:'display:flex;gap:12px;flex-wrap:wrap' });
-  const pintarOpciones = () => {
-    vistas.replaceChildren(...[['grande', 'Grande', 2], ['mediana', 'Mediana', 3], ['pequena', 'Pequeña', 4]].map(([v, t, n]) => {
-      const mini = el('div', { class:'miniGrilla' }, ...Array.from({ length:n * 2 }, () => el('i')));
-      mini.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
-      return el('button', { class:'opcionVista' + (ajustes.vista === v ? ' activo' : ''), 'aria-pressed': ajustes.vista === v ? 'true' : 'false',
-        onclick:() => { cambiarApariencia('vista', v); pintarOpciones(); } }, mini, el('span', { text:t }));
-    }));
-    colores.replaceChildren(...Object.entries(PALETAS).map(([k, [nombre, fuerte, suave]]) => {
-      const b = el('button', { class:'muestraColor' + ((ajustes.color || 'lila') === k ? ' activo' : ''), 'aria-label':nombre, title:nombre,
-        onclick:() => { cambiarApariencia('color', k); pintarOpciones(); } });
-      b.style.background = 'linear-gradient(135deg, ' + suave + ' 50%, ' + fuerte + ' 50%)';
-      return el('div', { style:'display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px' }, b, el('span', { text:nombre }));
-    }));
+  const caja = el('div');
+  const op = (activo, contenido, alTocar, etiqueta) => el('button', { class:'opcionApariencia' + (activo ? ' activo' : ''), 'aria-pressed':activo ? 'true' : 'false', 'aria-label':etiqueta || null, onclick:alTocar }, ...contenido);
+  const guardar = (campo, valor) => { if (campo) ajustes[campo] = valor; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); pintar(); pintarTodo(); };
+  const pintarTodo = () => {
+    const modoActual = ajustes.modo !== 'manual' ? 'auto' : (ajustes.tema === 'oscuro' ? 'oscuro' : 'claro');
+    const modo = modoBiblioteca();
+    caja.replaceChildren(
+      el('div', { class:'campo' }, el('label', { text:'Modo' }), el('div', { style:'display:flex;gap:8px' },
+        ...[['oscuro', 'Oscuro', '#2B2130'], ['claro', 'Claro', '#F1E8D8'], ['auto', 'Automático', 'linear-gradient(90deg, #F1E8D8 50%, #2B2130 50%)']].map(([v, t, fondo]) => {
+          const muestra = el('span', { class:'muestraModo' }); muestra.style.background = fondo;
+          return op(modoActual === v, [muestra, el('span', { text:t })], () => {
+            if (v === 'auto') ajustes.modo = 'auto'; else { ajustes.modo = 'manual'; ajustes.tema = v; }
+            guardar();
+          });
+        }))),
+      el('div', { class:'campo' }, el('label', { text:'Color de acento: ' + (ACENTOS[ajustes.acento] || ACENTOS.rosa).nombre }), el('div', { style:'display:flex;gap:12px;flex-wrap:wrap' },
+        ...Object.entries(ACENTOS).map(([k, a]) => {
+          const b = el('button', { class:'acentoBoton' + ((ajustes.acento || 'rosa') === k ? ' activo' : ''), 'aria-label':a.nombre, title:a.nombre, onclick:() => guardar('acento', k) });
+          b.style.background = a[modo][0]; return b;
+        }))),
+      el('div', { class:'campo' }, el('label', { text:'Madera de las repisas y cajones' }), el('div', { style:'display:flex;gap:8px' },
+        ...Object.entries(MADERAS).map(([k, m]) => {
+          const muestra = el('span', { class:'muestraMadera' }); muestra.style.background = m.repisa; muestra.style.borderColor = m.repisaSombra;
+          return op((ajustes.madera || 'nogal') === k, [muestra, el('span', { text:m.nombre })], () => guardar('madera', k));
+        }))),
+      el('div', { class:'campo' }, el('label', { text:'Adornos del gabinete' }), el('div', { style:'display:flex;gap:8px' },
+        ...[['todos', 'Todos'], ['algunos', 'Algunos'], ['ninguno', 'Ninguno']].map(([k, t]) => op((ajustes.adornos || 'todos') === k, [el('span', { text:t })], () => guardar('adornos', k))))),
+      el('div', { class:'campo' }, el('label', { text:'Tamaño de las portadas' }), el('div', { style:'display:flex;gap:8px' },
+        ...[['grande', 'Grande', 2], ['mediana', 'Mediana', 3], ['pequena', 'Pequeña', 4]].map(([v, t, n]) => {
+          const mini = el('div', { class:'miniGrilla' }, ...Array.from({ length:n * 2 }, () => el('i')));
+          mini.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+          return el('button', { class:'opcionVista' + (ajustes.vista === v ? ' activo' : ''), 'aria-pressed': ajustes.vista === v ? 'true' : 'false', onclick:() => guardar('vista', v) }, mini, el('span', { text:t }));
+        }))),
+      el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El modo claro u oscuro también cambia el color de la página de lectura; el sepia se elige dentro del lector, en Aa.' }));
   };
-  pintarOpciones();
-  abrirHoja('Apariencia',
-    el('div', { class:'campo' }, el('label', { text:'Modo oscuro (Automático sigue al teléfono)' }), modos),
-    el('div', { class:'campo' }, el('label', { text:'Tamaño de las portadas' }), vistas),
-    el('div', { class:'campo' }, el('label', { text:'Color' }), colores),
-    el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El tema sepia se elige dentro del lector, en Aa.' }));
+  pintarTodo();
+  abrirHoja('Apariencia', caja);
 }
 $('cambiarVista').onclick = () => { const orden = ['grande', 'mediana', 'pequena']; cambiarApariencia('vista', orden[(orden.indexOf(ajustes.vista || 'grande') + 1) % 3]); };
 
@@ -4596,12 +4650,14 @@ function aplicarAjustes() {
   const tema = temaActual();
   document.body.classList.toggle('oscuro', tema === 'oscuro');
   document.body.classList.toggle('sepia', tema === 'sepia');
-  document.documentElement.dataset.color = ajustes.color || 'lila';
+  ajustes.color = 'gabinete';
+  document.documentElement.dataset.color = 'gabinete';
+  aplicarApariencia();
   ['estante', 'estanteCat', 'tomos'].forEach(id => { const g = $(id); g.classList.remove('grande', 'mediana', 'pequena'); g.classList.add(ajustes.vista || 'grande'); });
-  document.querySelector('meta[name=theme-color]').content = esGabinete() ? '#2B2130' : tema === 'claro' ? getComputedStyle(document.body).getPropertyValue('--fondo').trim() || '#f4f2fb' : COLORES[tema].bg;
+  document.querySelector('meta[name=theme-color]').content = modoBiblioteca() === 'claro' ? '#F1E8D8' : '#2B2130';
   $('lector').style.background = coloresLectura().bg;
   $('lector').style.setProperty('--info', coloresLectura().titulo || coloresLectura().fg);
-  document.documentElement.style.colorScheme = tema === 'oscuro' || esGabinete() ? 'dark' : 'light';
+  document.documentElement.style.colorScheme = modoBiblioteca() === 'oscuro' ? 'dark' : 'light';
   pintarMuestrasTema();
   const nombresTema = esGabinete() ? { claro:'Pergamino', oscuro:'Ciruela' } : { claro:'Claro', oscuro:'Oscuro' };
   document.querySelectorAll('#opTema button').forEach(b => { if (nombresTema[b.dataset.v]) b.textContent = nombresTema[b.dataset.v]; });
