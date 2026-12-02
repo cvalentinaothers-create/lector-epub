@@ -459,6 +459,10 @@
   .listaCapsAudio, .listaCarpetas { max-height:240px; overflow-y:auto; display:flex; flex-direction:column; border:1px solid var(--borde); border-radius:10px; }
   .listaCapsAudio button, .listaCarpetas button { display:flex; justify-content:space-between; gap:10px; text-align:left; border:none; border-bottom:1px solid var(--borde); border-radius:0; background:none; padding:10px 12px; font-size:14px; }
   .listaCapsAudio button.activo, .listaCarpetas button.activo { background:var(--lila-bg); color:var(--lila); font-weight:700; }
+  .explorador { max-height:300px; }
+  .rutaDrive { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--suave); margin:4px 0 6px; min-height:28px; }
+  .rutaDrive span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #cuerpoAudio input[type=search] { width:100%; font:inherit; padding:10px; border-radius:10px; border:1px solid var(--borde); background:var(--fondo); color:var(--texto); }
   .listaCapsAudio .dur { color:var(--suave); font-size:12px; font-variant-numeric:tabular-nums; }
   html[data-color=gabinete] #miniAudio button.play, html[data-color=gabinete] .controlesAudio button.grande { background:#C2A66B; color:#2B2130; }
 </style>
@@ -3190,7 +3194,7 @@ async function cargarCarpetasAudio(forzar) {
   return lista;
 }
 function carpetaDeLibro(l, carpetas) {
-  if (l.audioCarpeta) return carpetas.find(c => c.id === l.audioCarpeta) || { id:l.audioCarpeta, name:'(carpeta elegida)' };
+  if (l.audioCarpeta) return carpetas.find(c => c.id === l.audioCarpeta) || { id:l.audioCarpeta, name:'(carpeta elegida a mano)' };
   const nombres = [l.titulo, (l.archivo || '').replace(/\.epub$/i, '')].map(normTxt).filter(Boolean);
   let mejor = null, puntos = 0;
   for (const c of carpetas) {
@@ -3203,6 +3207,7 @@ function carpetaDeLibro(l, carpetas) {
   return mejor;
 }
 const tipoAudio = nombre => /\.mp3$/i.test(nombre) ? 'audio/mpeg' : /\.(ogg|opus)$/i.test(nombre) ? 'audio/ogg' : /\.aac$/i.test(nombre) ? 'audio/aac' : 'audio/mp4';
+const esAudio = f => EXT_AUDIO.test(f.name) || /^audio\//.test(f.mimeType || '');
 async function pistasDe(carpeta) {
   const archivos = await listarDrive("'" + carpeta.id + "' in parents and trashed=false", 'id,name,size,mimeType');
   return archivos.filter(f => EXT_AUDIO.test(f.name) || /^audio\//.test(f.mimeType || ''))
@@ -3438,10 +3443,18 @@ function capituloEn(pista, t) {
 async function prepararAudio(l, forzar) {
   if (au && au.libroId === l.id && !forzar) return au;
   detenerAudio();
-  const carpetas = await cargarCarpetasAudio(forzar);
-  const carpeta = carpetaDeLibro(l, carpetas);
-  if (!carpeta) return null;
-  const pistas = await pistasDe(carpeta);
+  let carpeta, pistas;
+  if (l.audioArchivo) {   // archivo elegido a mano
+    const f = await (await drive('https://www.googleapis.com/drive/v3/files/' + l.audioArchivo + '?fields=id,name,size,mimeType&supportsAllDrives=true')).json();
+    carpeta = { id:null, name:f.name };
+    pistas = [{ id:f.id, nombre:f.name, tam:parseInt(f.size, 10) || 0, tipo:tipoAudio(f.name) }];
+  } else {
+    const carpetas = l.audioCarpeta ? [] : await cargarCarpetasAudio(forzar);
+    carpeta = carpetaDeLibro(l, carpetas);
+    if (!carpeta) return null;
+    if (l.audioCarpeta) try { carpeta = await (await drive('https://www.googleapis.com/drive/v3/files/' + l.audioCarpeta + '?fields=id,name&supportsAllDrives=true')).json(); } catch {}
+    pistas = await pistasDe(carpeta);
+  }
   if (!pistas.length) return { sinAudio:true, carpeta };
   estadoAudio('Leyendo los capítulos del audio…');
   const caps = await capitulosDe(pistas);
@@ -3637,12 +3650,79 @@ function pintarSinAudio(r) {
     el('p', { class:'notaEstad', id:'estadoAudio', text:explicacion }),
     carpetas.length ? el('div', { class:'campo' }, el('label', { text:'Elegir la carpeta de este libro' }),
       el('div', { class:'listaCarpetas' }, ...carpetas.map(c => el('button', { class: l.audioCarpeta === c.id ? 'activo' : '', text:c.name, onclick:() => elegir(c) })))) : null,
-    el('div', { class:'acciones' }, el('button', { text:'Buscar de nuevo', onclick:async () => {
+    el('div', { class:'acciones' }, el('button', { class:'principal', text:'Elegir en mi Drive', onclick:explorarDrive }), el('button', { text:'Buscar de nuevo', onclick:async () => {
       $('cuerpoAudio').replaceChildren(el('p', { class:'notaEstad', id:'estadoAudio', text:'Buscando…' }));
       const r2 = await prepararAudio(l, true).catch(() => null);
       if (r2 && !r2.sinAudio) pintarPanelAudio(); else pintarSinAudio(r2);
     } })));
 }
+/* Elegir a mano la carpeta o el archivo del audiolibro, recorriendo tu Drive */
+function explorarDrive() {
+  const l = libroActual, CARPETA = 'application/vnd.google-apps.folder';
+  const pila = [{ id:'root', name:'Mi unidad' }];
+  const lista = el('div', { class:'listaCarpetas explorador' });
+  const ruta = el('div', { class:'rutaDrive' });
+  const accion = el('div');
+  const buscador = el('input', { type:'search', placeholder:'Buscar por nombre en tu Drive', 'aria-label':'Buscar en tu Drive' });
+  const guardarEleccion = async (campo, id) => {
+    l.audioCarpeta = campo === 'audioCarpeta' ? id : null; l.audioArchivo = campo === 'audioArchivo' ? id : null;
+    ['audioCarpeta', 'audioArchivo'].forEach(k => { if (!l.editados.includes(k)) l.editados.push(k); });
+    l.audioDesfase = 0;
+    await cambioUsuario(l);
+    $('cuerpoAudio').replaceChildren(el('p', { class:'notaEstad', id:'estadoAudio', text:'Abriendo el audio…' }));
+    const r = await prepararAudio(l, true).catch(e => { estadoAudio('No se pudo abrir: ' + e.message); return null; });
+    if (r && !r.sinAudio) pintarPanelAudio(); else pintarSinAudio(r);
+  };
+  const fila = f => f.mimeType === CARPETA
+    ? el('button', { onclick:() => { pila.push({ id:f.id, name:f.name }); buscador.value = ''; abrir(); } }, el('span', { text:'📁  ' + f.name }), el('span', { class:'dur', text:'›' }))
+    : el('button', { onclick:() => guardarEleccion('audioArchivo', f.id) }, el('span', { text:'♪  ' + f.name }), el('span', { class:'dur', text: f.size ? Math.round(f.size / 1048576) + ' MB' : '' }));
+  const mostrar = (items, titulo, carpetaActual) => {
+    const carpetas = items.filter(f => f.mimeType === CARPETA).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric:true }));
+    const audios = items.filter(f => f.mimeType !== CARPETA && esAudio(f)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }));
+    ruta.replaceChildren(
+      pila.length > 1 && !titulo ? el('button', { class:'mini', text:'‹ Atrás', onclick:() => { pila.pop(); abrir(); } }) : null,
+      el('span', { text: titulo || pila.map(x => x.name).join(' › ') }));
+    lista.replaceChildren(...(carpetas.length || audios.length ? [...carpetas, ...audios].map(fila)
+      : [el('p', { class:'notaEstad', style:'padding:10px 12px;margin:0', text: titulo ? 'No encontré nada con ese nombre.' : 'Esta carpeta no tiene subcarpetas ni audios.' })]));
+    accion.replaceChildren(carpetaActual && audios.length
+      ? el('button', { class:'principal', text: audios.length === 1 ? 'Usar el audio de esta carpeta' : 'Usar esta carpeta (' + audios.length + ' audios, en orden)', onclick:() => guardarEleccion('audioCarpeta', carpetaActual) })
+      : el('p', { class:'notaEstad', text:'Entra a la carpeta del audiolibro y toca el archivo (♪), o usa la carpeta completa si el audio viene en varias partes.' }));
+  };
+  const cargando = () => lista.replaceChildren(el('p', { class:'notaEstad', style:'padding:10px 12px;margin:0', text:'Cargando…' }));
+  const abrir = async () => {
+    cargando();
+    const actual = pila[pila.length - 1];
+    try {
+      const items = actual.id === 'compartidos'
+        ? await listarDrive("sharedWithMe=true and trashed=false", 'id,name,size,mimeType')
+        : await listarDrive("'" + actual.id + "' in parents and trashed=false", 'id,name,size,mimeType');
+      mostrar(items, null, actual.id === 'compartidos' ? null : actual.id);
+    } catch (e) { lista.replaceChildren(el('p', { class:'error', text:'No se pudo abrir: ' + e.message })); }
+  };
+  let pendiente = null;
+  buscador.oninput = () => {
+    clearTimeout(pendiente);
+    const q = buscador.value.trim();
+    if (q.length < 2) { abrir(); return; }
+    pendiente = setTimeout(async () => {
+      cargando();
+      try {
+        const items = await listarDrive("trashed=false and name contains '" + q.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'", 'id,name,size,mimeType');
+        mostrar(items, 'Resultados para «' + q + '»', null);
+      } catch (e) { lista.replaceChildren(el('p', { class:'error', text:'No se pudo buscar: ' + e.message })); }
+    }, 400);
+  };
+  $('cuerpoAudio').replaceChildren(
+    el('p', { class:'notaEstad', id:'estadoAudio', text:'Elige el audiolibro de «' + l.titulo + '».' }),
+    buscador,
+    el('div', { class:'opciones', style:'margin:8px 0' },
+      el('button', { text:'Mi unidad', onclick:() => { pila.length = 1; pila[0] = { id:'root', name:'Mi unidad' }; buscador.value = ''; abrir(); } }),
+      el('button', { text:'Compartidos conmigo', onclick:() => { pila.length = 1; pila[0] = { id:'compartidos', name:'Compartidos conmigo' }; buscador.value = ''; abrir(); } })),
+    ruta, lista, accion,
+    el('button', { class:'mini', style:'margin-top:8px', text:'Volver', onclick:() => { au && au.libroId === l.id ? pintarPanelAudio() : abrirPanelAudio(); } }));
+  abrir();
+}
+
 async function pintarPanelAudio() {
   if (!au || $('panelAudio').classList.contains('oculto')) return;
   const l = libros.get(au.libroId), c = au.caps[au.cap] || au.caps[0];
@@ -3703,8 +3783,8 @@ async function pintarPanelAudio() {
         el('button', { text:'Llevar el audio al texto', onclick:() => { const i = capDeToc(tocActual); if (i >= 0) irACapitulo(i, !reproductor.paused, false); } }))),
     el('div', { class:'campo' }, el('label', { text:'Capítulos del audio' }), lista),
     el('div', { class:'campo' }, el('label', { text:'En este aparato' }), botonBajar, avance),
-    el('p', { class:'notaEstad', text:'Carpeta: ' + (au.carpeta.name || '') + ' · ' + au.pistas.length + (au.pistas.length === 1 ? ' archivo' : ' archivos') }),
-    el('button', { class:'mini', text:'Usar otra carpeta', onclick:() => { pintarSinAudio(null); } }));
+    el('p', { class:'notaEstad', text:(au.carpeta.id ? 'Carpeta: ' : 'Archivo: ') + (au.carpeta.name || '') + (au.carpeta.id ? ' · ' + au.pistas.length + (au.pistas.length === 1 ? ' archivo' : ' archivos') : '') }),
+    el('button', { class:'mini', text:'Elegir otro audio en mi Drive', onclick:explorarDrive }));
   pintarTiempoAudio();
   $('audTiempoPanel').textContent = $('audTiempo').textContent;
 }
