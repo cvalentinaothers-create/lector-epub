@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito+Sans:wght@400;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <title>Lector EPUB</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -372,6 +372,156 @@
   html[data-color=gabinete] #barraSeleccion .accionSel.fuerte { background:#6E3B5C; color:#EADFCF; }
   html[data-color=gabinete] #barraSeleccion .puntoColor.activo { border-color:#2B2130; }
 
+  /* ---------- Gabinete 2: categorías como cajones de botica ---------- */
+  #vistaCajon { padding:18px 14px 110px; max-width:960px; margin:0 auto; }
+  #secCategorias.conCajones #estanteCat, #secCategorias.conCajones #tituloCat, #secCategorias.conCajones #editarCat, #secCategorias.conCajones .piso { display:none !important; }
+  #secCategorias.conCajones .titSeccion { justify-content:flex-end; margin:-4px 0 8px; }
+  #chipsCat.mueble { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px 10px; overflow:visible; background:#3A2A22; border:3px solid #5A3D2F; border-radius:6px; padding:12px 10px; box-shadow:inset 0 0 0 1px #2A1E18; margin-bottom:16px; }
+  #chipsCat.mueble button.cajon { display:flex; flex-direction:column; align-items:center; background:none; border:none; padding:0; border-radius:0; white-space:normal; color:inherit; height:auto; }
+  .cajon .asoman { display:flex; gap:4px; align-items:flex-end; justify-content:center; height:58px; margin-bottom:-20px; position:relative; z-index:0; }
+  .cajon .asoman img { width:38px; height:56px; object-fit:cover; border-radius:2px; box-shadow:0 2px 5px rgba(0,0,0,.45); }
+  .cajon .asoman img:nth-child(1) { transform:rotate(-6deg); }
+  .cajon .asoman img:nth-child(2) { height:60px; width:40px; }
+  .cajon .asoman img:nth-child(3) { transform:rotate(5deg); height:54px; }
+  .cajon .frente { position:relative; z-index:1; width:100%; box-sizing:border-box; background:#6B4836; border:1px solid #8A5E46; border-radius:4px; padding:12px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:inset 0 0 0 4px #5E3F30, 0 3px 6px rgba(0,0,0,.35); }
+  .cajon .etiqueta { width:100%; box-sizing:border-box; background:#EADFCF; border:2px solid #C2A66B; border-radius:3px; padding:5px 6px; text-align:center; color:#2B2130; box-shadow:0 0 0 1px #8E6B3A; display:flex; flex-direction:column; }
+  .cajon .etiqueta .nom { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:17px; line-height:1.1; }
+  .cajon .etiqueta .num { font-size:10px; color:#6E3B5C; }
+  .perillaCajon { width:14px; height:14px; border-radius:50%; background:#C2A66B; box-shadow:inset 0 -2px 0 #8E6B3A, 0 1px 2px rgba(0,0,0,.5); }
+  .cajon.nuevo .frente { background:transparent; border:2px dashed #8A5E46; box-shadow:none; margin-top:38px; }
+  .cajon.nuevo .etiqueta { background:transparent; border-style:dashed; color:#EADFCF; box-shadow:none; }
+  .cajon.nuevo .etiqueta .num { color:#C59BB9; }
+  .cabCajon { display:flex; align-items:center; gap:10px; }
+  .cabCajon > button { width:44px; height:44px; border:none; background:none; color:#C2A66B; font-size:24px; padding:0; }
+  .etiquetaCajon { flex:1; background:#EADFCF; border:2px solid #C2A66B; border-radius:3px; padding:6px 10px; text-align:center; color:#2B2130; box-shadow:0 0 0 1px #8E6B3A, 0 3px 8px rgba(0,0,0,.35); display:flex; flex-direction:column; }
+  .etiquetaCajon b { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:24px; line-height:1.05; }
+  .etiquetaCajon span { font-size:11px; color:#6E3B5C; }
+  #filtroCajon { margin:12px 0 0; }
+  .cajonAbierto { margin-top:12px; background:#6B4836; border-radius:6px 6px 0 0; padding:12px; box-shadow:inset 0 0 0 2px #8A5E46, 0 8px 18px rgba(0,0,0,.45); }
+  .fondoCajon { background:#2E211B; border-radius:3px; padding:16px 12px; box-shadow:inset 0 6px 14px rgba(0,0,0,.6); min-height:50vh; }
+  html[data-color=gabinete] .fondoCajon .grilla .abanico::after { display:none; }
+  html[data-color=gabinete] .fondoCajon .grilla .abanico { margin-bottom:6px; }
+  html[data-color=gabinete] .fondoCajon .grilla { gap:20px 14px; }
+  .fondoCajon .tarjeta:nth-child(3n+1) .abanico { transform:rotate(-1.5deg); }
+  .fondoCajon .tarjeta:nth-child(3n+2) .abanico { transform:rotate(1deg); }
+  .frenteCajon { position:relative; width:calc(100% - 4px); margin:-4px 2px 0; height:58px; display:flex; align-items:center; justify-content:center; gap:12px; background:#6B4836; border:none; border-radius:0 0 6px 6px; box-shadow:inset 0 0 0 2px #8A5E46, 0 6px 14px rgba(0,0,0,.4); color:#EADFCF; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:17px; }
+  html:not([data-color=gabinete]) #vistaCajon .cajonAbierto, html:not([data-color=gabinete]) .frenteCajon { background:var(--panel); box-shadow:none; }
+  html:not([data-color=gabinete]) .fondoCajon { background:transparent; box-shadow:none; }
+
+  /* ---------- Gabinete 2: estadísticas como cuaderno de laboratorio ---------- */
+  .cuaderno { position:relative; background-color:#EADFCF; background-image:repeating-linear-gradient(transparent 0 27px, rgba(110,59,92,.13) 27px 28px); color:#2B2130; border-radius:4px; box-shadow:0 0 0 1px #C2A66B, 0 6px 20px rgba(0,0,0,.45); padding:18px 18px 22px; display:flex; flex-direction:column; gap:18px; margin-bottom:14px; }
+  .cabCuaderno { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid #6E3B5C; padding-bottom:6px; }
+  .titCuad { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:600; font-size:28px; }
+  .anioCuad { font-family:'Cormorant Garamond', Georgia, serif; font-size:18px; color:#6E3B5C; }
+  .etqCuad { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6E3B5C; margin-bottom:6px; }
+  .metaCuad { display:flex; gap:16px; align-items:flex-end; }
+  .cifraCuad { font-family:'Cormorant Garamond', Georgia, serif; font-size:46px; font-weight:600; line-height:1; }
+  .cifraCuad i { font-size:22px; }
+  .tintaCuad { margin:6px 0 8px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px; line-height:1.3; }
+  .cuaderno .mini { background:transparent; border:1px solid #6E3B5C; color:#6E3B5C; }
+  .frasco { position:relative; width:100px; height:156px; flex:0 0 100px; }
+  .tapaFrasco { position:absolute; left:28px; top:0; width:44px; height:12px; background:#7A5440; border-radius:2px; }
+  .cuelloFrasco { position:absolute; left:33px; top:12px; width:34px; height:10px; border:2px solid #8E6B3A; border-top:none; box-sizing:border-box; }
+  .vidrio { position:absolute; left:0; right:0; top:22px; bottom:0; border:2px solid #8E6B3A; border-radius:18px 18px 10px 10px; overflow:hidden; background:rgba(255,255,255,.35); display:flex; flex-direction:column-reverse; padding:6px; gap:2px; box-sizing:border-box; }
+  .vidrio i { display:block; border-radius:2px; flex-shrink:0; }
+  .cuaderno .columnas { height:96px; border-bottom:6px solid #7A5440; gap:3px; }
+  .cuaderno .columnas .pila i { opacity:1; border-radius:2px 2px 0 0; box-shadow:inset 0 3px 0 rgba(194,166,107,.85); }
+  .cuaderno .columnas .col:nth-child(4n+1) .pila i { background:#6E3B5C; }
+  .cuaderno .columnas .col:nth-child(4n+2) .pila i { background:#556B47; }
+  .cuaderno .columnas .col:nth-child(4n+3) .pila i { background:#B07AA1; }
+  .cuaderno .columnas .col:nth-child(4n) .pila i { background:#7A5440; }
+  .cuaderno .columnas .v { color:#2B2130; font-family:'Cormorant Garamond', Georgia, serif; font-size:13px; }
+  .cuaderno .columnas .m { color:#6E3B5C; }
+  .filasCuad { font-family:'Cormorant Garamond', Georgia, serif; font-size:18px; display:flex; flex-direction:column; gap:4px; }
+  .filaCuad { display:flex; align-items:baseline; gap:6px; }
+  .filaCuad .puntos { flex:1; border-bottom:1.5px dotted #8E6B3A; transform:translateY(-4px); }
+  .filaCuad b { font-weight:600; color:#6E3B5C; }
+  .cuaderno .filaRank { font-family:'Cormorant Garamond', Georgia, serif; font-size:17px; }
+  .cuaderno .barraRank { background:rgba(110,59,92,.15); }
+  .cuaderno .barraRank i { background:#6E3B5C; }
+  .cuaderno .filaRank .n { color:#6E3B5C; }
+  .sello { position:absolute; right:16px; top:64px; width:62px; height:62px; border-radius:50%; border:2px solid #6E3B5C; color:#6E3B5C; display:flex; align-items:center; justify-content:center; text-align:center; font-family:'Cormorant Garamond', Georgia, serif; font-size:12px; line-height:1.05; transform:rotate(-12deg); padding:6px; box-sizing:border-box; opacity:.85; }
+  .cuaderno .mosaicoLibro { color:#6E3B5C; }
+  .cuaderno .notaEstad { color:#6E3B5C; }
+
+  /* ---------- Gabinete 2: subrayados en corcho, vocabulario como fichero ---------- */
+  html[data-color=gabinete] #listaNotas.corcho { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:24px 14px; align-items:start; background-color:#A67C52; background-image:radial-gradient(rgba(70,40,20,.35) 1px, transparent 1.5px), radial-gradient(rgba(255,230,190,.18) 1px, transparent 1.5px); background-size:7px 7px, 11px 11px; border:10px solid #6B4836; border-radius:6px; box-shadow:inset 0 4px 10px rgba(0,0,0,.35), 0 0 0 2px #8A5E46; padding:22px 14px; }
+  html[data-color=gabinete] #listaNotas.corcho .tarjetaNota { background:var(--papel); margin:0; padding:18px 12px 10px; border-radius:1px; transform:rotate(var(--giro)); box-shadow:0 6px 10px rgba(0,0,0,.35); border:none; }
+  html[data-color=gabinete] #listaNotas.corcho .tarjetaNota::before { display:none; }
+  html[data-color=gabinete] #listaNotas.corcho .alfiler { position:absolute; top:-6px; left:50%; margin-left:-7px; width:14px; height:14px; border-radius:50%; background:#C2A66B; box-shadow:inset 0 -2px 0 #8E6B3A, 0 2px 3px rgba(0,0,0,.5); }
+  html[data-color=gabinete] #listaNotas.corcho .textoItem { font-size:17px; -webkit-line-clamp:7; }
+  html[data-color=gabinete] #listaNotas.corcho .cabItem { flex-wrap:wrap; font-size:10px; }
+  html[data-color=gabinete] #listaNotas.corcho .cabItem .punto { display:none; }
+  html[data-color=gabinete] #listaNotas.corcho .mini { padding:2px 7px; font-size:10px; background:transparent; border:1px solid #8E5E82; color:#4A3548; }
+  html[data-color=gabinete] #listaNotas.corcho .vacio { color:#2B2130; grid-column:1/-1; }
+  .nivelVocab { margin-left:auto; font-size:10px; letter-spacing:1px; color:var(--suave); white-space:nowrap; }
+  .lineaFicha { display:flex; align-items:baseline; gap:2px; flex-wrap:wrap; }
+  .flechaVocab { color:var(--suave); white-space:pre; }
+  html[data-color=gabinete] #listaVocab.fichero { background:#2E211B; border:10px solid #6B4836; border-radius:6px; box-shadow:inset 0 6px 12px rgba(0,0,0,.5), 0 0 0 2px #8A5E46; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  html[data-color=gabinete] #listaVocab.fichero .palabraVocab { background:#F4ECDC; color:#2B2130; border:none; border-radius:2px; padding:10px 12px; margin:0; box-shadow:0 3px 6px rgba(0,0,0,.4); transform:none; }
+  html[data-color=gabinete] #listaVocab.fichero .lineaFicha { border-bottom:1.5px solid #B5474B; padding-bottom:4px; margin-bottom:2px; }
+  html[data-color=gabinete] #listaVocab.fichero .lineaFicha b { font-family:'Courier Prime', 'Courier New', monospace; font-size:17px; font-weight:700; }
+  html[data-color=gabinete] #listaVocab.fichero .tradVocab { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:18px; }
+  html[data-color=gabinete] #listaVocab.fichero .flechaVocab, html[data-color=gabinete] #listaVocab.fichero .nivelVocab { color:#6E3B5C; }
+  html[data-color=gabinete] #listaVocab.fichero .cabItem { font-family:'Courier Prime', 'Courier New', monospace; color:#7A5440; }
+  html[data-color=gabinete] #listaVocab.fichero .vacio { color:#EADFCF; }
+  html[data-color=gabinete] #chipsVocab { gap:4px; margin-bottom:0; padding-left:10px; }
+  html[data-color=gabinete] #chipsVocab button { border:none; border-radius:5px 5px 0 0; background:#E2D6C0; color:#4A3548; padding:6px 12px; }
+  html[data-color=gabinete] #chipsVocab button.activo { background:#F4ECDC; color:#2B2130; font-weight:700; }
+  #secVocabulario .titSeccion .mini { white-space:nowrap; }
+  html[data-color=gabinete] #repasarVocab { white-space:nowrap; background:#C2A66B; color:#2B2130; border:none; font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; padding:6px 10px; border-radius:4px; box-shadow:0 0 0 1px #8E6B3A; }
+
+  /* ---------- Gabinete 2: reproductor como radio antigua ---------- */
+  .radio { background:#6B4836; border-radius:140px 140px 8px 8px; box-shadow:inset 0 0 0 3px #8A5E46, inset 0 0 0 9px #5E3F30, 0 6px 18px rgba(0,0,0,.45); padding:28px 22px 20px; display:flex; flex-direction:column; align-items:center; gap:10px; color:#EADFCF; margin-bottom:8px; }
+  .parlante { width:200px; max-width:70%; height:96px; border-radius:100px 100px 6px 6px; background-color:#3A2A22; background-image:repeating-linear-gradient(90deg, #4A372D 0 2px, transparent 2px 6px); box-shadow:inset 0 0 0 2px #C2A66B, inset 0 4px 10px rgba(0,0,0,.5); }
+  .capRadio { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:21px; text-align:center; line-height:1.15; }
+  .radio .tiempoAudio { color:#E2CFB8; margin-top:-6px; }
+  .dial { position:relative; width:100%; background:#EADFCF; border-radius:4px; padding:8px 10px 6px; box-sizing:border-box; box-shadow:inset 0 0 0 2px #C2A66B, inset 0 2px 8px rgba(0,0,0,.25); color:#2B2130; }
+  .numsDial { display:flex; }
+  .numsDial button { flex:1; border:none; background:none; padding:2px 0; font-family:'Cormorant Garamond', Georgia, serif; font-size:16px; color:#2B2130; min-height:32px; }
+  .numsDial button.activo { font-weight:700; color:#6E3B5C; }
+  .rayasDial { height:12px; background-image:repeating-linear-gradient(90deg, #2B2130 0 1px, transparent 1px 8px); }
+  .agujaDial { position:absolute; top:4px; bottom:4px; width:2px; margin-left:10px; background:#B5474B; transition:left .8s linear; pointer-events:none; }
+  .nomDial { text-align:center; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#6E3B5C; }
+  .barraRadio { width:100%; accent-color:#C2A66B; }
+  .radio .controlesAudio button { color:#EADFCF; }
+  .radio .controlesAudio .redondo { width:48px; height:48px; border-radius:50%; border:1px solid #C2A66B; background:#5E3F30; font-size:13px; }
+  .radio .controlesAudio .grande { width:72px; height:72px; border:3px solid #8E6B3A; background:#C2A66B; color:#2B2130; font-size:24px; box-shadow:0 4px 10px rgba(0,0,0,.45); }
+  .perillas { display:flex; justify-content:space-between; align-items:flex-start; width:100%; }
+  .grupoPerilla { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:80px; }
+  .grupoPerilla.centro { justify-content:center; align-self:center; text-align:center; }
+  .perilla { position:relative; width:70px; height:70px; border-radius:50%; border:3px solid #8E6B3A; background:#3A2A22; color:#EADFCF; padding:0; box-shadow:0 3px 6px rgba(0,0,0,.4); font-family:'Cormorant Garamond', Georgia, serif; font-size:16px; }
+  .perilla .aguja { position:absolute; top:4px; left:50%; margin-left:-1px; width:2px; height:10px; background:#C2A66B; transform-origin:1px 29px; transform:rotate(var(--ang)); transition:transform .25s; }
+  .nomPerilla { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#E2CFB8; }
+  .tintaRadio { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:15px; }
+  .radio .notaEstad { color:#E2CFB8; }
+
+  /* ---------- Gabinete 2: repaso con cartas que se dan vuelta ---------- */
+  .carta { perspective:1000px; width:min(270px, 78vw); height:360px; margin:8px auto 12px; cursor:pointer; }
+  .interiorCarta { position:relative; width:100%; height:100%; transition:transform .6s cubic-bezier(.3,.7,.3,1); transform-style:preserve-3d; }
+  .carta.vuelta .interiorCarta { transform:rotateY(180deg); }
+  .caraCarta { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; padding:26px 16px; box-sizing:border-box; background:var(--panel); border:1px solid var(--borde); }
+  .caraCarta.reverso { transform:rotateY(180deg); justify-content:center; gap:12px; }
+  .idiomaCarta { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--suave); }
+  .libroCarta { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:15px; color:var(--suave); }
+  .carta .palabraRep { margin:0; }
+  .carta .tradRep { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:600; font-size:34px; margin:0; }
+  .escucharRep { display:inline-flex; align-items:center; gap:6px; }
+  .pistaCarta { text-align:center; font-size:13px; color:var(--suave); margin:0 0 10px; }
+  html[data-color=gabinete] .caraCarta.frente { background:#2F2335; border:2px solid #C2A66B; box-shadow:inset 0 0 0 6px #2F2335, inset 0 0 0 7px rgba(194,166,107,.55), 0 14px 30px rgba(0,0,0,.5); }
+  html[data-color=gabinete] .caraCarta.reverso { background:#EADFCF; color:#2B2130; border:2px solid #C2A66B; box-shadow:inset 0 0 0 6px #EADFCF, inset 0 0 0 7px rgba(142,107,58,.6), 0 14px 30px rgba(0,0,0,.5); }
+  html[data-color=gabinete] .caraCarta .idiomaCarta { color:#C2A66B; }
+  html[data-color=gabinete] .caraCarta.reverso .idiomaCarta, html[data-color=gabinete] .caraCarta.reverso .libroCarta { color:#6E3B5C; }
+  html[data-color=gabinete] .pistaCarta { font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px; }
+  .lunaCarta svg { display:block; }
+
+  /* ---------- Gabinete 2: barra de abajo con grabados ---------- */
+  html[data-color=gabinete] #navInferior { border-top:1px solid #C2A66B; box-shadow:0 -1px 0 #4A3548; }
+  html[data-color=gabinete] #navInferior button { font-family:'Cormorant Garamond', Georgia, serif; font-size:13px; }
+  html[data-color=gabinete] #navInferior button svg { stroke-width:2.2; }
+  html[data-color=gabinete] #navInferior button.activo { background:#C2A66B; color:#2B2130; font-weight:600; }
+  html[data-color=gabinete] #navInferior button.activo svg { color:#2B2130; }
+
   /* ---------- Fase 3 ---------- */
   #navInferior button { min-width:56px; padding:6px 4px; }
   /* tiempo restante */
@@ -545,7 +695,7 @@
   </div>
 
   <div id="secVocabulario" class="oculto">
-    <div class="titSeccion"><h2 class="seccion">Vocabulario</h2><span style="display:flex;gap:6px"><button id="repasarVocab" class="mini">Repasar</button><button id="exportarVocab" class="mini">Exportar para Parla</button></span></div>
+    <div class="titSeccion"><h2 class="seccion">Vocabulario</h2><span style="display:flex;gap:6px"><button id="repasarVocab" class="mini">Repasar</button><button id="exportarVocab" class="mini" aria-label="Exportar para Parla">Exportar</button></span></div>
     <div class="chips" id="chipsVocab"></div>
     <div id="listaVocab"></div>
   </div>
@@ -557,11 +707,11 @@
 </section>
 
 <nav id="navInferior" aria-label="Secciones">
-  <button data-s="biblioteca" class="activo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3v16H5zM10 4h3v16h-3z"></path><path d="M15.5 5.2l2.9-.8 3.6 15-2.9.8z"></path></svg><span>Estantería</span></button>
-  <button data-s="leidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 20V8h3v12M10 20V5h3v15M15.5 20l-1.5-11 3-.5 1.5 11.5"></path></svg><span>Leídos</span></button>
-  <button data-s="categorias"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"></path><circle cx="7.5" cy="8" r="1.3"></circle></svg><span>Categorías</span></button>
-  <button data-s="notas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg><span>Notas</span></button>
-  <button data-s="estadisticas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"></path><path d="M7 16v-5M12 16V6M17 16v-8"></path></svg><span>Estadísticas</span></button>
+  <button data-s="biblioteca" class="activo"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12c6-3 12-3 18 1 6-4 12-4 18-1v24c-6-3-12-3-18 1-6-4-12-4-18-1z"></path><path d="M24 13v24"></path><path d="M10 18c3-1 7-1 10 1M28 19c3-2 7-2 10-1"></path></svg><span>Estantería</span></button>
+  <button data-s="leidos"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 41h38"></path><rect x="8" y="12" width="7" height="29" rx="1"></rect><rect x="16" y="8" width="8" height="33" rx="1"></rect><path d="M26 41l5-27 7 1.4-5 27"></path></svg><span>Leídos</span></button>
+  <button data-s="categorias"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="10" width="36" height="30" rx="2"></rect><path d="M6 25h36"></path><rect x="17" y="14" width="14" height="6" rx="1"></rect><rect x="17" y="29" width="14" height="6" rx="1"></rect></svg><span>Categorías</span></button>
+  <button data-s="notas"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 40c4-14 12-26 28-34-2 12-10 22-22 26"></path><path d="M20 30c4-6 9-11 15-16"></path><path d="M10 42l3-3"></path></svg><span>Notas</span></button>
+  <button data-s="estadisticas"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="26" r="15"></circle><circle cx="24" cy="26" r="9"></circle><path d="M24 7v4M24 41v4M9 26H5M43 26h-4M14 36l20-20"></path></svg><span>Estadísticas</span></button>
 </nav>
 
 <!-- Vista de una saga -->
@@ -572,6 +722,18 @@
     <button id="portadaSaga">Portada</button>
   </div>
   <div class="grilla" id="tomos"></div>
+</section>
+
+<!-- Categoría abierta (gabinete): el cajón visto desde arriba -->
+<section id="vistaCajon" class="oculto">
+  <div class="cabCajon">
+    <button id="salirCajon" aria-label="Volver a categorías">‹</button>
+    <div class="etiquetaCajon"><b id="nombreCajon"></b><span id="cuentaCajon"></span></div>
+    <button id="editarCajon" aria-label="Editar categoría">⋯</button>
+  </div>
+  <div class="chips" id="filtroCajon"></div>
+  <div class="cajonAbierto"><div class="fondoCajon"><div class="grilla" id="librosCajon"></div></div></div>
+  <button id="cerrarCajon" class="frenteCajon"><span class="perillaCajon" aria-hidden="true"></span><span>Cerrar el cajón</span></button>
 </section>
 
 <div id="barraSel" class="oculto"><span id="cuentaSel"></span><button id="agruparSel">Saga</button><button id="catSel">Categoría</button><button id="borrarSel" class="peligro">Borrar</button><button id="cancelarSel" aria-label="Terminar selección">✕</button></div>
@@ -1175,7 +1337,7 @@ function tarjetaSaga(it) {
 
 function abrirSaga(nombre) {
   sagaAbierta = nombre;
-  $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.remove('oculto');
+  $('biblioteca').classList.add('oculto'); $('vistaCajon').classList.add('oculto'); $('vistaSaga').classList.remove('oculto');
   pintarSaga(); window.scrollTo(0, 0);
 }
 function pintarSaga() {
@@ -1184,7 +1346,7 @@ function pintarSaga() {
   $('nombreSaga').textContent = tomos[0].saga;
   $('tomos').replaceChildren(...tomos.map(l => tarjetaLibro(l, true)));
 }
-function cerrarSaga() { sagaAbierta = null; $('vistaSaga').classList.add('oculto'); $('biblioteca').classList.remove('oculto'); pintar(); }
+function cerrarSaga() { sagaAbierta = null; $('vistaSaga').classList.add('oculto'); if (cajonAbierto != null) { $('vistaCajon').classList.remove('oculto'); pintarCajon(); } else $('biblioteca').classList.remove('oculto'); pintar(); }
 $('salirSaga').onclick = cerrarSaga;
 $('portadaSaga').onclick = () => fichaSaga(sagaAbierta);
 $('buscar').oninput = pintar;
@@ -1449,7 +1611,7 @@ function buscarPortada(textoInicial, alElegir) {
 /* ---------- Abrir y leer ---------- */
 async function abrirLibro(l, irA) {
   libroActual = l; ubicacionesListas = false;
-  $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.add('oculto');
+  $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.add('oculto'); $('vistaCajon').classList.add('oculto');
   $('lector').classList.remove('oculto'); $('lector').classList.add('inmersivo');
   $('capituloLibro').textContent = ''; $('infoCapitulo').textContent = ''; $('cabeInfo').textContent = ''; $('piePagina').textContent = ''; $('piePct').textContent = '';
   $('cargando').classList.remove('oculto');
@@ -1581,6 +1743,7 @@ function cerrarLibro() {
   cerrarPaneles();
   $('lector').classList.add('oculto');
   if (sagaAbierta) { $('vistaSaga').classList.remove('oculto'); pintarSaga(); }
+  else if (cajonAbierto != null) { $('vistaCajon').classList.remove('oculto'); pintarCajon(); }
   else $('biblioteca').classList.remove('oculto');
   pintar();
 }
@@ -2032,6 +2195,7 @@ const TITULOS = { biblioteca:'Mi estantería', leidos:'Leyendo y leídos', categ
 
 function irSeccion(s) {
   if (sagaAbierta) { sagaAbierta = null; $('vistaSaga').classList.add('oculto'); $('biblioteca').classList.remove('oculto'); }
+  if (cajonAbierto != null) { cajonAbierto = null; $('vistaCajon').classList.add('oculto'); $('biblioteca').classList.remove('oculto'); }
   seccion = s;
   Object.entries(SECCIONES).forEach(([k, id]) => $(id).classList.toggle('oculto', k !== s));
   const enNav = s === 'vocabulario' ? 'notas' : s;   // notas y vocabulario comparten pestaña
@@ -2054,6 +2218,7 @@ function pintar() {
   else pintarVocabulario();
   pintarResumen();
   if (sagaAbierta) pintarSaga();
+  if (cajonAbierto != null && !$('vistaCajon').classList.contains('oculto')) pintarCajon();
 }
 
 /* Leyendo y leídos: lo que lees ahora y una repisa con los lomos de lo que terminaste */
@@ -2110,6 +2275,8 @@ function tarjetasDe(lista) { return armarItems(lista).map(it => it.saga ? tarjet
 /* Categorías */
 function pintarCategorias() {
   document.querySelectorAll('#modoCat button').forEach(b => b.classList.toggle('activo', b.dataset.m === modoCat));
+  $('secCategorias').classList.toggle('conCajones', esGabinete() && modoCat !== 'tropes');
+  $('chipsCat').classList.toggle('mueble', esGabinete() && modoCat !== 'tropes');
   if (modoCat === 'tropes') { pintarTropes(); return; }
   const todos = [...libros.values()];
   const cuenta = c => todos.filter(l => l.colecciones.includes(c)).length;
@@ -2117,25 +2284,28 @@ function pintarCategorias() {
   if (!catActiva || (catActiva !== '__sin' && !colecciones.includes(catActiva))) catActiva = colecciones[0] || '__sin';
   const ops = [...colecciones.map(c => [c, c + ' · ' + cuenta(c)]), ['__sin', 'Sin categoría · ' + sinCat]];
   const elegir = v => () => { catActiva = v; guardarLocal('catActiva', v); pintar(); };
-  $('chipsCat').classList.toggle('galeria', esGabinete());
+  $('chipsCat').classList.remove('galeria');
+  $('chipsCat').classList.toggle('mueble', esGabinete());
   if (esGabinete()) {
-    // galería de cuadros: cada categoría es un marco con su dibujo
-    const MARCOS = ['marco-ovalo', 'marco-arco', 'marco-rect'];
-    const dibujo = nombre => {
-      const n = nombre.toLowerCase();
-      if (/fantas|magia|hada|drag/.test(n)) return 'luna';
-      if (/roman|amor/.test(n)) return 'rosa';
-      if (/miste|thrill|polic|crimen|suspen/.test(n)) return 'llave';
-      if (/clás|clas/.test(n)) return 'pluma';
-      if (/terror|gót|got|horror|miedo/.test(n)) return 'fantasma';
-      return ['luna', 'rosa', 'llave', 'pluma', 'fantasma', 'flor', 'hoja'][hashTexto(n) % 7];
+    // mueble de botica: cada categoría es un cajón con su etiqueta de bronce y las portadas asomando
+    const q = $('buscar').value.trim().toLowerCase();
+    const delCajon = c => todos.filter(l => c === '__sin' ? !l.colecciones.length : l.colecciones.includes(c));
+    const cajon = (c, nombre) => {
+      const ls = delCajon(c), n = ls.length;
+      const tapas = ls.filter(l => portadaDe(l)).sort((a, b) => (b.ultimoLeido || 0) - (a.ultimoLeido || 0)).slice(0, 3);
+      return el('button', { class:'cajon', 'aria-label':nombre + ', ' + n + (n === 1 ? ' libro' : ' libros'), onclick:() => abrirCajon(c) },
+        el('span', { class:'asoman', 'aria-hidden':'true' }, ...tapas.map(l => el('img', { src:portadaDe(l), alt:'', loading:'lazy' }))),
+        el('span', { class:'frente' },
+          el('span', { class:'etiqueta' }, el('span', { class:'nom', text:nombre }), el('span', { class:'num', text:n + (n === 1 ? ' libro' : ' libros') })),
+          el('span', { class:'perillaCajon', 'aria-hidden':'true' })));
     };
+    const visibles = colecciones.filter(c => !q || c.toLowerCase().includes(q) || delCajon(c).some(l => coincide(l, q)));
     $('chipsCat').replaceChildren(
-      ...colecciones.map((c, i) => el('button', { class:MARCOS[i % 3] + (catActiva === c ? ' activo' : ''), 'aria-pressed': catActiva === c ? 'true' : 'false', onclick:elegir(c) },
-        ilus(dibujo(c), '', 46, 40), el('span', { class:'nom', text:c }), el('span', { class:'num', text:cuenta(c) + (cuenta(c) === 1 ? ' libro' : ' libros') }))),
-      el('button', { class:MARCOS[colecciones.length % 3] + (catActiva === '__sin' ? ' activo' : ''), 'aria-pressed': catActiva === '__sin' ? 'true' : 'false', onclick:elegir('__sin') },
-        el('span', { class:'nom', text:'Sin categoría' }), el('span', { class:'num', text:sinCat + (sinCat === 1 ? ' libro' : ' libros') })),
-      el('button', { class:'nueva', onclick:nuevaCategoria }, el('span', { style:'font-size:28px;line-height:1', text:'+' }), el('span', { class:'nom', style:'font-style:italic', text:'Nueva categoría' })));
+      ...visibles.map(c => cajon(c, c)),
+      !q && sinCat ? cajon('__sin', 'Sin categoría') : null,
+      !q ? el('button', { class:'cajon nuevo', onclick:nuevaCategoria }, el('span', { class:'frente' }, el('span', { class:'etiqueta' }, el('span', { class:'nom', text:'+ Nueva' }), el('span', { class:'num', text:'categoría' })))) : null);
+    $('borrarVariasCat').classList.toggle('oculto', !colecciones.length);
+    return;
   } else $('chipsCat').replaceChildren(
     ...ops.map(([v, t]) => el('button', { class: catActiva === v ? 'activo' : '', text:t, onclick:elegir(v) })),
     el('button', { text:'+ Nueva', onclick:nuevaCategoria }));
@@ -2149,6 +2319,33 @@ function pintarCategorias() {
   else if (!vis.length) est.replaceChildren(el('p', { class:'vacio', text:'No hay libros aquí.' }));
   else est.replaceChildren(...conCuriosidades(tarjetasDe(vis)));
 }
+/* El cajón abierto: los libros de una categoría */
+let cajonAbierto = null, filtroCajon = 'todos';
+function abrirCajon(c) {
+  cajonAbierto = c; filtroCajon = 'todos'; catActiva = c; guardarLocal('catActiva', c);
+  $('biblioteca').classList.add('oculto'); $('vistaCajon').classList.remove('oculto');
+  pintarCajon(); window.scrollTo(0, 0);
+}
+function cerrarCajon() { cajonAbierto = null; $('vistaCajon').classList.add('oculto'); $('biblioteca').classList.remove('oculto'); pintar(); }
+function pintarCajon() {
+  const c = cajonAbierto; if (c == null) return;
+  const todos = [...libros.values()].filter(l => c === '__sin' ? !l.colecciones.length : l.colecciones.includes(c));
+  if (c !== '__sin' && !colecciones.includes(c)) { cerrarCajon(); return; }
+  $('nombreCajon').textContent = c === '__sin' ? 'Sin categoría' : c;
+  const leyendo = todos.filter(l => l.estado === 'leyendo').length;
+  $('cuentaCajon').textContent = todos.length + (todos.length === 1 ? ' libro' : ' libros') + (leyendo ? ' · ' + leyendo + ' leyendo' : '');
+  $('editarCajon').classList.toggle('oculto', c === '__sin');
+  const FILTROS = [['todos', 'Todos'], ['por leer', 'Por leer'], ['leyendo', 'Leyendo'], ['leido', 'Leídos'], ['sagas', 'Sagas']];
+  $('filtroCajon').replaceChildren(...FILTROS.filter(([v]) => v === 'todos' || (v === 'sagas' ? todos.some(l => l.saga) : todos.some(l => l.estado === v)))
+    .map(([v, t]) => el('button', { class: filtroCajon === v ? 'activo' : '', text:t, onclick:() => { filtroCajon = v; pintarCajon(); } })));
+  const vis = todos.filter(l => filtroCajon === 'todos' || (filtroCajon === 'sagas' ? !!l.saga : l.estado === filtroCajon));
+  $('librosCajon').className = 'grilla ' + (ajustes.vista || 'grande');
+  $('librosCajon').replaceChildren(...(vis.length ? tarjetasDe(vis) : [el('p', { class:'vacio', text:'Este cajón está vacío.' })]));
+}
+$('salirCajon').onclick = cerrarCajon;
+$('cerrarCajon').onclick = cerrarCajon;
+$('editarCajon').onclick = () => { catActiva = cajonAbierto; $('editarCat').onclick(); };
+
 function marcarColecciones() { guardarColecciones(); guardarLocal('tColecciones', Date.now()); programarSubida(); }
 function nuevaCategoria() {
   const n = (prompt('Nombre de la nueva categoría (por ejemplo: Fantasía, Romance, En inglés):') || '').trim();
@@ -2205,13 +2402,22 @@ function pintarNotas() {
     $('listaNotas').replaceChildren(el('p', { class:'vacio', text: todas.length ? 'Nada coincide con tu búsqueda.' : 'Cuando subrayes algo en un libro, aparecerá aquí.' }));
     return;
   }
+  const PAPEL = { amarillo:'#F3E3A6', verde:'#CFE3CF', azul:'#CFDDF2', rosa:'#F2C9D6' };
+  $('listaNotas').classList.toggle('corcho', esGabinete());
   $('listaNotas').replaceChildren(...vis.slice(0, 400).map(({ l, s }) => {
     const punto = el('span', { class:'punto' }); punto.style.background = COLORES_SUB[s.color] || COLORES_SUB.amarillo;
-    return el('div', { class:'itemMarca tarjetaNota', onclick:() => abrirLibro(l, s.cfi) },
+    const papel = el('div', { class:'itemMarca tarjetaNota', onclick:() => abrirLibro(l, s.cfi) });
+    if (esGabinete()) {
+      papel.style.setProperty('--papel', PAPEL[s.color] || PAPEL.amarillo);
+      papel.style.setProperty('--giro', ((hashTexto(s.id) % 50) / 10 - 2.5).toFixed(1) + 'deg');
+      papel.append(el('span', { class:'alfiler', 'aria-hidden':'true' }));
+    }
+    papel.append(
       el('div', { class:'cabItem' }, punto, el('span', { text: l.titulo + (s.pct != null ? ' · ' + s.pct + '%' : '') }),
         el('button', { class:'mini', text:'Imagen', 'aria-label':'Crear imagen de esta cita', onclick:e => { e.stopPropagation(); crearImagenCita(s.texto, l); } })),
       el('div', { class:'textoItem', text:s.texto }),
-      s.nota ? el('div', { class:'notaItem', text:s.nota }) : null);
+      s.nota ? el('div', { class:'notaItem', text:s.nota }) : '');
+    return papel;
   }));
 }
 
@@ -2235,10 +2441,11 @@ function pintarVocabulario() {
     $('listaVocab').replaceChildren(el('p', { class:'vacio', text: vocabulario.length ? 'Nada coincide.' : 'Cuando traduzcas una palabra en un libro, toca "Guardar palabra" y aparecerá aquí.' }));
     return;
   }
+  $('listaVocab').classList.toggle('fichero', esGabinete());
   $('listaVocab').replaceChildren(...vis.map((v, i) => el('div', { class:'itemMarca tarjetaNota palabraVocab' },
-    esGabinete() ? ilus(i % 2 ? 'flor' : 'hoja', 'hojita') : null,
     el('div', { style:'flex:1;min-width:0' },
-      el('div', {}, el('b', { text:v.palabra }), el('span', { style:'color:var(--suave)', text:'  →  ' }), el('span', { text:v.traduccion })),
+      el('div', { class:'lineaFicha' }, el('b', { text:v.palabra }), el('span', { class:'flechaVocab', text:'  →  ' }), el('span', { class:'tradVocab', text:v.traduccion }),
+        el('span', { class:'nivelVocab', title:'Cuánto la sabes', text:'●'.repeat(v.nivel || 0) + '○'.repeat(5 - (v.nivel || 0)) })),
       el('div', { class:'cabItem', style:'margin-top:4px' }, el('span', { text:(IDIOMAS[v.de] || v.de) + ' → ' + (IDIOMAS[v.a] || v.a) + (v.libro ? ' · ' + v.libro : '') }))),
     el('button', { class:'mini', 'aria-label':'Quitar ' + v.palabra, text:'✕', onclick:() => { vocabulario = vocabulario.filter(x => x.id !== v.id); guardarVocabulario(); pintar(); } }))));
 }
@@ -2937,6 +3144,42 @@ function pintarEstadisticas() {
   if (ritmo.s > 600) notas.push('En este aparato lees unas ' + Math.round(caracteresPorSegundo() * 60 / 6) + ' palabras por minuto.');
   if (sinFecha) notas.push(sinFecha + (sinFecha === 1 ? ' libro leído no tiene' : ' libros leídos no tienen') + ' fecha de término, así que no cuentan en ningún año. Puedes ponérsela en su ficha (⋯).');
   notas.push('El tiempo de lectura se cuenta desde que llegó esta versión de la app.');
+  if (esGabinete()) {
+    // cuaderno de laboratorio: pergamino con renglones, el frasco de la meta y la repisa de los meses
+    const textoMeta = (tarjetaMeta.querySelector('.notaEstad') || {}).textContent || '';
+    const espacios = Math.min(60, Math.max(meta || 0, n, 12));
+    const altoLomo = Math.max(2, Math.floor((128 - espacios * 2) / espacios));
+    const frasco = el('div', { class:'frasco', role:'img', 'aria-label':n + (meta ? ' de ' + meta : '') + ' libros' },
+      el('span', { class:'tapaFrasco' }), el('span', { class:'cuelloFrasco' }),
+      el('span', { class:'vidrio' }, ...leidos.slice(0, espacios).map((l, i) => {
+        const b = el('i'); b.style.height = altoLomo + 'px'; b.style.background = LOMOS[hashTexto(l.saga ? claveSaga(l.saga) : l.titulo) % LOMOS.length][0]; b.style.marginInline = (i % 3) + 'px';
+        return b;
+      })));
+    const fila = (etq, val) => el('div', { class:'filaCuad' }, el('span', { text:etq }), el('span', { class:'puntos' }), el('b', { text:val }));
+    const cuaderno = el('div', { class:'cuaderno' },
+      el('div', { class:'cabCuaderno' }, el('span', { class:'titCuad', text:'Registro de lecturas' }), el('span', { class:'anioCuad', text:String(A) })),
+      el('div', { class:'metaCuad' }, frasco,
+        el('div', { style:'flex:1;min-width:0' },
+          el('div', { class:'etqCuad', text:'Meta del año' }),
+          el('div', { class:'cifraCuad' }, String(n), el('i', { text: meta ? ' de ' + meta : (n === 1 ? ' libro' : ' libros') })),
+          el('p', { class:'tintaCuad', text:textoMeta }),
+          el('button', { class:'mini', text: meta ? 'Cambiar meta' : 'Ponerme una meta', onclick:cambiarMeta }))),
+      el('div', {}, el('div', { class:'etqCuad', text:'Libros por mes' }), columnas(porMes, v => String(v))),
+      seg ? el('div', {}, el('div', { class:'etqCuad', text:'Horas por mes' }), columnas(horasMes, v => v >= 10 ? String(Math.round(v)) : v.toFixed(1).replace('.0', ''))) : null,
+      el('div', { class:'filasCuad' },
+        fila('Horas leyendo y escuchando', seg ? duracion(seg) : '—'),
+        fila('Días con lectura', String(diasConLectura)),
+        esteAnio ? null : fila('Libros por mes', n ? String(Math.round(n / 12 * 10) / 10) : '0'),
+        fila('Calificación promedio', promedio ? '★ ' + promedio.toFixed(1).replace('.', ',') : '—'),
+        fila('Sagas terminadas', String(sagasTerminadas.size)),
+        fila('Sin terminar', String(abandonados))),
+      cats.length ? el('div', {}, el('div', { class:'etqCuad', text:'Lo que más leíste' }), ranking(cats)) : null,
+      autores.length ? el('div', {}, el('div', { class:'etqCuad', text:'Autores que repetiste' }), ranking(autores)) : null,
+      esteAnio && racha ? el('span', { class:'sello', text:'racha · ' + racha + (racha === 1 ? ' día' : ' días') }) : null,
+      el('div', {}, el('div', { class:'etqCuad', text:'Terminados en ' + A }), bloqueLibros.lastChild));
+    $('cajaEstad').replaceChildren(cuaderno, ...notas.map(t => el('p', { class:'notaEstad', text:t })));
+    return;
+  }
   $('cajaEstad').replaceChildren(tarjetaMeta, cuadros, graficoLibros, graficoHoras, bloqueCats, bloqueAut, bloqueLibros,
     ...notas.map(t => el('p', { class:'notaEstad', text:t })));
 }
@@ -2994,16 +3237,28 @@ function abrirRepaso() {
       el('button', { text:'No la sabía', onclick:() => calificar(0) }),
       el('button', { text:'Más o menos', onclick:() => calificar(1) }),
       el('button', { class:'principal', text:'La sabía', onclick:() => calificar(2) }));
-    const ver = el('button', { class:'principal', text:'Ver traducción', onclick:() => { respuesta.classList.remove('oculto'); botonesResp.classList.remove('oculto'); ver.classList.add('oculto'); } });
+    // la carta: al frente la palabra, al reverso la traducción; se da vuelta al tocarla
+    const carta = el('div', { class:'carta' });
+    const voltear = () => { carta.classList.add('vuelta'); botonesResp.classList.remove('oculto'); ver.classList.add('oculto'); pista.classList.add('oculto'); };
+    const ver = el('button', { class:'principal', text:'Ver traducción', onclick:voltear });
+    const pista = el('p', { class:'pistaCarta', text:'Toca la carta para darla vuelta' });
+    const escuchar = el('button', { class:'mini escucharRep', 'aria-label':'Escuchar ' + v.palabra, onclick:e => { e.stopPropagation(); pronunciar(v.palabra, v.de); } });
+    escuchar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>';
+    escuchar.append(' Escuchar');
+    carta.append(el('div', { class:'interiorCarta' },
+      el('div', { class:'caraCarta frente' },
+        esGabinete() ? ilus('luna', 'lunaCarta', 54, 46) : null,
+        el('div', { class:'idiomaCarta', text:(IDIOMAS[v.de] || v.de) }),
+        el('div', { class:'palabraRep', text:v.palabra }), escuchar,
+        v.libro ? el('div', { class:'libroCarta', text:'de «' + v.libro + '»' }) : el('span')),
+      el('div', { class:'caraCarta reverso' },
+        el('div', { class:'idiomaCarta', text:(IDIOMAS[v.a] || v.a) }),
+        el('div', { class:'tradRep', text:v.traduccion }),
+        el('div', { class:'libroCarta', text:v.palabra }))));
+    carta.onclick = voltear;
     caja.replaceChildren(
       el('div', { class:'avanceRep', text:(hechas + 1) + ' de ' + (hechas + cola.length) }),
-      el('div', { class:'tarjetaRepaso' },
-        el('div', { class:'notaEstad', text:(IDIOMAS[v.de] || v.de) }),
-        el('div', { class:'palabraRep', text:v.palabra }),
-        el('button', { class:'mini', text:'🔊 Escuchar', onclick:() => pronunciar(v.palabra, v.de) }),
-        v.libro ? el('div', { class:'notaEstad', style:'margin-top:8px', text:'De «' + v.libro + '»' }) : null,
-        respuesta),
-      ver, botonesResp);
+      carta, pista, ver, botonesResp);
   };
   abrirHoja('Repasar vocabulario', caja);
   mostrar();
@@ -3696,6 +3951,7 @@ function pausaSeguimiento() { manualHasta = Date.now() + 20000; }
 /* --- Temporizador para dormir --- */
 function ponerTemporizador(min) {
   clearTimeout(temporizador); temporizador = null; finDeCapitulo = false;
+  if (au) au.minTemp = min || 0;
   if (min === 'cap') finDeCapitulo = true;
   else if (min) { au.hasta = Date.now() + min * 60000; temporizador = setTimeout(() => { reproductor.pause(); temporizador = null; pintarPanelAudio(); }, min * 60000); }
   if (au && (!min || min === 'cap')) au.hasta = null;
@@ -3906,6 +4162,7 @@ async function pintarPanelAudio() {
   const lista = el('div', { class:'listaCapsAudio' }, ...au.caps.map((cap, i) => el('button', { class: i === au.cap ? 'activo' : '', onclick:() => irACapitulo(i, true, seguirAudio) },
     el('span', { text:cap.titulo }), el('span', { class:'dur', text: cap.fin ? reloj(cap.fin - cap.inicio) : '' }))));
   $('cuerpoAudio').replaceChildren(
+    ...(esGabinete() ? radioAntigua(c, barra, restaTemp) : [
     el('div', { class:'capAudio', text:c ? c.titulo : '' }),
     barra, el('div', { class:'tiempoAudio' }, el('span', { id:'audTiempoPanel' })),
     el('div', { class:'controlesAudio' },
@@ -3916,7 +4173,7 @@ async function pintarPanelAudio() {
       el('button', { 'aria-label':'Capítulo siguiente', text:'⏭', onclick:() => irACapitulo(Math.min(au.caps.length - 1, au.cap + 1), !reproductor.paused, seguirAudio) })),
     el('p', { class:'notaEstad', id:'estadoAudio' }),
     el('div', { class:'campo' }, el('label', { text:'Velocidad' }), vel),
-    el('div', { class:'campo' }, el('label', { text:'Apagar automáticamente' }), temp, restaTemp),
+    el('div', { class:'campo' }, el('label', { text:'Apagar automáticamente' }), temp, restaTemp)]),
     el('label', { class:'check' }, seguir, 'El texto sigue al audio'),
     el('div', { class:'campo' }, el('label', { text:'Cómo lo sigue' }),
       chips([['capitulo', 'Normal (por capítulo)'], ['aprox', 'Aproximado (pasa las páginas)']], modoAudio, v => {
@@ -3958,6 +4215,56 @@ async function diagnosticoAudio(caja) {
     poner('Formato: ' + (nombres[codec] || codec) + (prueba ? ' · este navegador ' + (reproductor.canPlayType(prueba) ? 'lo reproduce' : 'NO lo reproduce') : '') + (i < 0 ? ' (datos al final del archivo)' : ''));
   } catch (e) { poner('Formato: no se pudo leer (' + e.message + ')'); }
 }
+/* En el gabinete, el reproductor es una radio antigua: dial de capítulos, perillas de velocidad y temporizador */
+function radioAntigua(c, barra, restaTemp) {
+  const VELS = [0.8, 1, 1.1, 1.2, 1.3, 1.5, 1.75, 2];
+  const TEMPS = [[0, 'Apagado'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hora'], ['cap', 'Fin cap.']];
+  const perilla = (titulo, valor, i, total, alTocar, etiqueta) => {
+    const b = el('button', { class:'perilla', 'aria-label':etiqueta, onclick:alTocar }, el('span', { class:'valorPerilla', text:valor }), el('span', { class:'aguja', 'aria-hidden':'true' }));
+    b.style.setProperty('--ang', (total > 1 ? -120 + 240 * i / (total - 1) : 0) + 'deg');
+    return el('div', { class:'grupoPerilla' }, b, el('span', { class:'nomPerilla', text:titulo }));
+  };
+  const iv = Math.max(0, VELS.indexOf(velAudio));
+  const tActual = finDeCapitulo ? 'cap' : temporizador ? (au.minTemp || 0) : 0;
+  const it = Math.max(0, TEMPS.findIndex(t => t[0] === tActual));
+  // dial: los capítulos cercanos, como estaciones; la aguja muestra cuánto va del capítulo
+  const desde = Math.max(0, Math.min(au.cap - 2, au.caps.length - 6)), hasta = Math.min(au.caps.length, desde + 6);
+  const enDial = []; for (let i = desde; i < hasta; i++) enDial.push(i);
+  const fin = c && (c.fin || reproductor.duration), avance = c && fin ? Math.max(0, Math.min(1, (reproductor.currentTime - c.inicio) / (fin - c.inicio))) : 0;
+  const aguja = el('span', { class:'agujaDial', id:'agujaDial', 'aria-hidden':'true' });
+  aguja.style.left = ((enDial.indexOf(au.cap) + avance) / enDial.length * 100) + '%';
+  const dial = el('div', { class:'dial' },
+    el('div', { class:'numsDial' }, ...enDial.map(i => el('button', { class: i === au.cap ? 'activo' : '', 'aria-label':'Ir a ' + au.caps[i].titulo, text:String(i + 1), onclick:() => irACapitulo(i, !reproductor.paused, seguirAudio) }))),
+    el('div', { class:'rayasDial', 'aria-hidden':'true' }), aguja,
+    el('div', { class:'nomDial', text:'capítulos' }));
+  barra.classList.add('barraRadio');
+  return [el('div', { class:'radio' },
+    el('div', { class:'parlante', 'aria-hidden':'true' }),
+    el('div', { class:'capRadio', text:c ? c.titulo : '' }),
+    el('div', { class:'tiempoAudio' }, el('span', { id:'audTiempoPanel' })),
+    dial, barra,
+    el('div', { class:'controlesAudio' },
+      el('button', { 'aria-label':'Capítulo anterior', text:'⏮', onclick:() => irACapitulo(Math.max(0, au.cap - 1), !reproductor.paused, seguirAudio) }),
+      el('button', { class:'redondo', 'aria-label':'Retroceder 30 segundos', text:'↺30', onclick:() => saltar(-30) }),
+      el('button', { class:'grande', 'aria-label': reproductor.paused ? 'Reproducir' : 'Pausar', text: reproductor.paused ? '▶' : '❚❚', onclick:alternarAudio }),
+      el('button', { class:'redondo', 'aria-label':'Adelantar 30 segundos', text:'30↻', onclick:() => saltar(30) }),
+      el('button', { 'aria-label':'Capítulo siguiente', text:'⏭', onclick:() => irACapitulo(Math.min(au.caps.length - 1, au.cap + 1), !reproductor.paused, seguirAudio) })),
+    el('div', { class:'perillas' },
+      perilla('Velocidad', String(velAudio).replace('.', ',') + '×', iv, VELS.length, () => {
+        velAudio = VELS[(iv + 1) % VELS.length]; guardarLocal('velAudio', velAudio); reproductor.playbackRate = velAudio; pintarPanelAudio();
+      }, 'Velocidad ' + velAudio + ', toca para cambiar'),
+      el('div', { class:'grupoPerilla centro' }, el('span', { class:'tintaRadio', text: seguirAudio ? 'El texto sigue' : 'El texto no sigue' }), el('span', { class:'nomPerilla', text: seguirAudio ? (modoAudio === 'aprox' ? 'aproximado' : 'por capítulo') : '' })),
+      perilla('Dormir', TEMPS[it][1], it, TEMPS.length, () => ponerTemporizador(TEMPS[(it + 1) % TEMPS.length][0]), 'Apagar: ' + TEMPS[it][1] + ', toca para cambiar')),
+    restaTemp), el('p', { class:'notaEstad', id:'estadoAudio' })];
+}
+// la aguja del dial avanza mientras suena
+reproductor.addEventListener('timeupdate', () => {
+  const a = $('agujaDial'); if (!a || !au) return;
+  const c = au.caps[au.cap], fin = c && (c.fin || reproductor.duration); if (!c || !fin) return;
+  const botones = [...document.querySelectorAll('.numsDial button')], k = botones.findIndex(b => b.classList.contains('activo'));
+  if (k < 0) return;
+  a.style.left = ((k + Math.max(0, Math.min(1, (reproductor.currentTime - c.inicio) / (fin - c.inicio)))) / botones.length * 100) + '%';
+});
 function cerrarPanelAudio() { $('panelAudio').classList.add('oculto'); }
 reproductor.addEventListener('timeupdate', () => { const t = $('audTiempoPanel'); if (t) t.textContent = $('audTiempo').textContent; });
 
@@ -4339,7 +4646,7 @@ function capasAbiertas() {
     + (visible('indice') ? 1 : 0) + (visible('ajustes') ? 1 : 0) + (visible('panelAudio') ? 1 : 0)
     + (visible('lector') ? 1 : 0)
     + (seleccionando ? 1 : 0)
-    + (visible('vistaSaga') ? 1 : 0)
+    + (visible('vistaSaga') ? 1 : 0) + (cajonAbierto != null ? 1 : 0)
     + (seccion !== 'biblioteca' ? 1 : 0);
 }
 function cerrarCapaSuperior() {
@@ -4351,6 +4658,7 @@ function cerrarCapaSuperior() {
   if (visible('lector')) { cerrarLibro(); return; }
   if (seleccionando) { modoSeleccion(false); return; }
   if (visible('vistaSaga')) { cerrarSaga(); return; }
+  if (cajonAbierto != null) { cerrarCajon(); return; }
   if (seccion !== 'biblioteca') { irSeccion('biblioteca'); return; }
 }
 function ajustarHistoria() {
