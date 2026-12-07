@@ -1,6 +1,6 @@
 // Guarda la app para que abra rápido y se pueda instalar.
 // Siempre intenta traer la versión nueva; si no hay internet, usa la guardada.
-const CACHE = 'lector-v3';
+const CACHE = 'lector-v4';
 const PROPIOS = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png'];
 const LIBRERIAS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
