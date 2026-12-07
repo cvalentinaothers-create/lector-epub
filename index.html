@@ -227,13 +227,15 @@
   #barraInf .filaInfo { display:flex; justify-content:space-between; font-size:12px; color:var(--suave); gap:10px; }
   #barraInf .filaInfo span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #barraInf #porcentaje { min-width:0; }
-  #barraInf .filaTemas { display:flex; align-items:center; justify-content:center; gap:14px; }
+  #barraInf .filaTemas { display:flex; align-items:center; justify-content:center; gap:clamp(6px, 2.2vw, 14px); }
+  #barraInf #botonNoche { width:36px; height:36px; border-radius:50%; padding:0; background:transparent; border:1px solid var(--borde); display:flex; align-items:center; justify-content:center; color:inherit; }
+  #barraInf #botonNoche[aria-pressed=true] { background:#2E2530; border-color:var(--acento); color:#EADFCF; }
   #barraInf .etq { font-size:12px; color:var(--suave); }
   #barraInf .separa { width:1px; height:24px; background:var(--borde); }
   #barraInf .muestraTema { width:32px; height:32px; border-radius:50%; padding:0; border:2px solid var(--borde); }
   #barraInf .muestraTema.activo { border-color:var(--acento); box-shadow:0 0 0 2px var(--fondo) inset; }
   #barraInf .botonLetra { width:40px; height:40px; border-radius:50%; padding:0; background:transparent; border:1px solid var(--borde); font-family:Lora, Georgia, serif; }
-  #barraInf .filaAcciones { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  #barraInf .filaAcciones { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
   #barraInf .filaAcciones button { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; padding:6px 0; }
   #cargando { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--suave); z-index:4; background:var(--fondo); }
 
@@ -365,6 +367,22 @@
   html[data-color=gabinete] #barraInf .filaInfo, html[data-color=gabinete] #barraInf .etq, html[data-color=gabinete] #capituloLibro { color:#C59BB9; }
   html[data-color=gabinete] #barraInf .botonLetra { border-color:#6E3B5C; }
   html[data-color=gabinete] #barraInf .muestraTema.activo { border-color:var(--acento); }
+  html[data-color=gabinete] #barraInf #botonNoche { border-color:#6E3B5C; }
+  /* Fondo e-ink: el lector entero se ve como una pantalla de tinta electrónica, en grises */
+  #lector[data-tema=eink] .barra { background:#F2F1EC !important; color:#1C1C1A !important; border-color:#1C1C1A !important; }
+  #lector[data-tema=eink] #barraInf .filaAcciones svg, #lector[data-tema=eink] #barraSup svg { color:#1C1C1A !important; }
+  #lector[data-tema=eink] #barraInf .filaInfo, #lector[data-tema=eink] #barraInf .etq, #lector[data-tema=eink] #capituloLibro { color:#55554F !important; }
+  #lector[data-tema=eink] #barraInf .botonLetra, #lector[data-tema=eink] #barraInf #botonNoche, #lector[data-tema=eink] #barraInf .muestraTema { border-color:#1C1C1A !important; color:#1C1C1A; }
+  #lector[data-tema=eink] #barraInf .muestraTema.activo { border-width:3px; border-style:double; }
+  #lector[data-tema=eink] #tituloLibro { font-family:Literata, Georgia, serif; }
+  #lector[data-tema=eink] #progreso { accent-color:#1C1C1A; }
+  #lector[data-tema=eink] #porcentaje { color:#1C1C1A !important; }
+  #lector[data-tema=eink] #pieInfo, #lector[data-tema=eink] #cabeInfo { font-family:'Nunito Sans', sans-serif; font-style:normal; color:#55554F; }
+  /* Modo noche: oscuro y tenue, para leer sin encandilarse */
+  #lector[data-tema=noche] .barra { background:#18141A !important; color:#B8A99A !important; border-color:#2E2530 !important; }
+  #lector[data-tema=noche] #barraInf .filaAcciones svg, #lector[data-tema=noche] #barraSup svg { color:#8E8078 !important; }
+  #lector[data-tema=noche] #barraInf .filaInfo, #lector[data-tema=noche] #barraInf .etq, #lector[data-tema=noche] #capituloLibro { color:#8E8078 !important; }
+  #lector[data-tema=noche] #progreso { accent-color:#6E5F66; }
   html[data-color=gabinete] #progreso { accent-color:var(--acento); }
   html[data-color=gabinete] #barraSeleccion { background:#EADFCF; color:#2B2130; border:1px solid #C2A66B; box-shadow:0 10px 28px rgba(0,0,0,.4); }
   html[data-color=gabinete] #barraSeleccion .trad { color:#6E3B5C; }
@@ -581,6 +599,7 @@
   .finRepaso { font-family:'Cormorant Garamond', Georgia, serif; font-size:24px; text-align:center; margin:14px 0 4px; }
   .adornoRepaso { display:flex; justify-content:center; }
   /* cita como imagen */
+  .eligeCita { display:block; width:100%; text-align:left; background:transparent; border:0; border-bottom:1px solid var(--borde); border-radius:0; color:inherit; font:inherit; padding:12px 0; }
   .vistaCita { display:block; max-width:100%; max-height:46vh; width:auto; height:auto; margin:0 auto 12px; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.25); }
   .areaCita { width:100%; font:inherit; padding:10px; border-radius:10px; border:1px solid var(--borde); background:var(--fondo); color:var(--texto); resize:vertical; }
   /* audiolibro */
@@ -596,6 +615,8 @@
   #lector:not(.inmersivo) #pildoraAudio { display:none; }
   #avisoAudio { position:absolute; left:50%; transform:translateX(-50%); bottom:120px; z-index:12; width:min(92vw, 420px); display:flex; gap:8px; align-items:center; background:var(--panel); border:1px solid var(--borde); border-radius:14px; padding:8px 8px 8px 14px; box-shadow:0 6px 20px rgba(0,0,0,.2); font-size:14px; }
   #avisoAudio span { flex:1; }
+  #avisoLector { position:absolute; left:50%; top:64px; transform:translateX(-50%); z-index:12; width:max-content; max-width:88vw; padding:8px 14px; border-radius:99px; background:var(--panel); border:1px solid var(--borde); color:var(--texto); font-size:13px; text-align:center; pointer-events:none; }
+  #lector[data-tema=noche] #avisoLector { background:#1E1A20; border-color:#2E2530; color:#B8A99A; }
   #avisoAudio button { padding:6px 10px; }
   #panelAudio { max-height:85%; }
   .capAudio { font-family:'Cormorant Garamond', Georgia, serif; font-size:22px; font-weight:600; text-align:center; margin-bottom:6px; }
@@ -785,10 +806,12 @@
     <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="Avance en el libro">
     <div class="filaInfo" id="filaRestante"><span id="restanteCap"></span><span id="restanteLibro"></span></div>
     <div class="filaTemas">
-      <span class="etq">Tema</span>
-      <button class="muestraTema" data-tema="oscuro" aria-label="Tema ciruela"></button>
-      <button class="muestraTema" data-tema="claro" aria-label="Tema pergamino"></button>
-      <button class="muestraTema" data-tema="sepia" aria-label="Tema sepia"></button>
+      <span class="etq">Fondo</span>
+      <button class="muestraTema" data-tema="ciruela" aria-label="Fondo ciruela"></button>
+      <button class="muestraTema" data-tema="pergamino" aria-label="Fondo pergamino"></button>
+      <button class="muestraTema" data-tema="sepia" aria-label="Fondo sepia"></button>
+      <button class="muestraTema" data-tema="eink" aria-label="Fondo e-ink"></button>
+      <button id="botonNoche" aria-label="Modo noche" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5 A8 8 0 1 1 9.5 4 A6.5 6.5 0 0 0 20 14.5Z"></path></svg></button>
       <span class="separa"></span>
       <button class="botonLetra" id="letraMenos" aria-label="Letra más pequeña" style="font-size:14px">A</button>
       <button class="botonLetra" id="letraMas" aria-label="Letra más grande" style="font-size:20px">A</button>
@@ -798,11 +821,13 @@
       <button id="abrirSubrayados"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 L8 19 L19 8 L16 5 L5 16Z M14 7 L17 10"></path></svg><span>Subrayados</span></button>
       <button id="abrirBuscar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M16 16 L20 20"></path></svg><span>Buscar</span></button>
       <button id="abrirAjustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 L8 6 L13 19 M5 14 H11 M15 19 V12 M15 14.5 Q15 12 18 12 Q21 12 21 14.5 V19 M21 16.5 Q21 15.5 18 15.5 Q15 15.5 15 17.3 Q15 19 17.5 19 Q21 19 21 16.5"></path></svg><span>Letra</span></button>
+      <button id="abrirCompartir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15 V3 M7.5 7.5 L12 3 L16.5 7.5 M5 11 V19 A2 2 0 0 0 7 21 H17 A2 2 0 0 0 19 19 V11"></path></svg><span>Compartir</span></button>
     </div>
   </div>
 
   <button id="pildoraAudio" class="oculto" aria-label="Reproducir audiolibro">▶</button>
   <div id="avisoAudio" class="oculto" role="status"></div>
+  <div id="avisoLector" class="oculto" role="status"></div>
   <button id="finCapitulo" class="oculto">Capítulo siguiente ›</button>
   <div id="capaSeleccion" class="oculto"><div id="marcasSel"></div></div>
   <div id="tirIni" class="tirador oculto" aria-hidden="true"></div>
@@ -820,9 +845,9 @@
 
   <div id="ajustes" class="panel oculto">
     <h2>Lectura <button data-cerrar>✕</button></h2>
-    <div class="fila"><label>Tema</label>
+    <div class="fila"><label>Fondo de este libro</label>
       <div class="opciones" id="opTema">
-        <button data-v="auto">Automático</button><button data-v="claro">Claro</button><button data-v="sepia">Sepia</button><button data-v="oscuro">Oscuro</button>
+        <button data-v="ciruela">Ciruela</button><button data-v="pergamino">Pergamino</button><button data-v="sepia">Sepia</button><button data-v="eink">E-ink</button><button data-v="noche">Modo noche</button>
       </div></div>
     <div class="fila"><label>Tipo de letra</label>
       <div class="opciones" id="opLetra">
@@ -1659,6 +1684,7 @@ function buscarPortada(textoInicial, alElegir) {
 /* ---------- Abrir y leer ---------- */
 async function abrirLibro(l, irA) {
   libroActual = l; ubicacionesListas = false;
+  aplicarAjustes();   // cada libro trae su propio fondo
   $('biblioteca').classList.add('oculto'); $('vistaSaga').classList.add('oculto'); $('vistaCajon').classList.add('oculto');
   $('lector').classList.remove('oculto'); $('lector').classList.add('inmersivo');
   $('capituloLibro').textContent = ''; $('infoCapitulo').textContent = ''; $('cabeInfo').textContent = ''; $('piePagina').textContent = ''; $('piePct').textContent = '';
@@ -1834,7 +1860,13 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 function pintarSubrayado(s) {
   try { rendition.annotations.remove(s.cfi, 'highlight'); } catch {}
   rendition.annotations.add('highlight', s.cfi, { id:s.id }, () => editarSubrayado(s.id), 'sub-' + s.id,
-    { fill:COLORES_SUB[s.color] || COLORES_SUB.amarillo, 'fill-opacity': temaActual() === 'oscuro' ? '0.3' : '0.38', 'mix-blend-mode': temaActual() === 'oscuro' ? 'normal' : 'multiply' });
+    estiloSubrayado(s));
+}
+/* En e-ink los subrayados se ven grises, como en un lector de tinta; de noche, más tenues */
+function estiloSubrayado(s) {
+  const t = temaLibro(), oscuro = t === 'ciruela' || t === 'noche';
+  const fill = t === 'eink' ? '#9A988F' : (COLORES_SUB[s.color] || COLORES_SUB.amarillo);
+  return { fill, 'fill-opacity': t === 'noche' ? '0.2' : oscuro ? '0.3' : '0.38', 'mix-blend-mode': oscuro ? 'normal' : 'multiply' };
 }
 function pintarTodasLasMarcas() {
   (libroActual.subrayados || []).forEach(pintarSubrayado);
@@ -2568,7 +2600,7 @@ function abrirApariencia() {
           mini.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
           return el('button', { class:'opcionVista' + (ajustes.vista === v ? ' activo' : ''), 'aria-pressed': ajustes.vista === v ? 'true' : 'false', onclick:() => guardar('vista', v) }, mini, el('span', { text:t }));
         }))),
-      el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El modo claro u oscuro también cambia el color de la página de lectura; el sepia se elige dentro del lector, en Aa.' }));
+      el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El modo claro u oscuro es para la app; el fondo de cada libro (ciruela, pergamino, sepia o e-ink) y el modo noche se eligen dentro del lector.' }));
   };
   pintarTodo();
   abrirHoja('Apariencia', caja);
@@ -3329,7 +3361,8 @@ const FONDOS_CITA = {
 };
 const FORMATOS_CITA = { post:[1080, 1350, 'Post'], historia:[1080, 1920, 'Historia'], cuadrado:[1080, 1080, 'Cuadrado'] };
 const ADORNOS_CITA = [['vela', 'Vela'], ['cuervo', 'Cuervo'], ['craneo-vela', 'Cráneo'], ['frasco-polilla', 'Polilla'], ['helecho', 'Helecho'], ['lamina-mariposa', 'Mariposa'], ['gato', 'Gato'], ['', 'Ninguno']];
-let opcionesCita = Object.assign({ fondo:'ciruela', formato:'post', adorno:'vela', portada:true }, leerLocal('opcionesCita') || {});
+let opcionesCita = Object.assign({ estilo:'gabinete', fondo:'ciruela', formato:'post', adorno:'vela', portada:true }, leerLocal('opcionesCita') || {});
+const ESTILOS_CITA = [['gabinete', 'Gabinete'], ['eink', 'Página e-ink']];
 
 const cargarImagen = (src, cors) => new Promise(res => {
   const i = new Image(); if (cors) i.crossOrigin = 'anonymous';
@@ -3360,6 +3393,7 @@ function estrellita(c, x, y, r, color) {
   c.quadraticCurveTo(x - r * 0.15, y + r * 0.15, x - r, y); c.quadraticCurveTo(x - r * 0.15, y - r * 0.15, x, y - r); c.fill();
 }
 async function dibujarCita(cv, d) {
+  if (d.estilo === 'eink') return dibujarCitaEink(cv, d);
   const [W, H] = FORMATOS_CITA[d.formato]; cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), P = FONDOS_CITA[d.fondo];
   await Promise.all(['italic 500 60px "Cormorant Garamond"', '600 40px "Cormorant Garamond"', 'italic 600 40px "Cormorant Garamond"'].map(f => document.fonts.load(f))).catch(() => {});
@@ -3426,12 +3460,15 @@ async function dibujarCita(cv, d) {
   c.fillStyle = P.texto;
   lineas.forEach((ln, i) => c.fillText(ln, W / 2, y0 + i * interl));
 }
-function crearImagenCita(texto, l) {
+function crearImagenCita(texto, l, estilo) {
   if (!texto) return;
-  const d = Object.assign({}, opcionesCita, { texto, titulo:l ? l.titulo : '', autor:l ? l.autor : '', src:l ? portadaDe(l) : null });
+  const d = Object.assign({}, opcionesCita, { texto, titulo:l ? l.titulo : '', autor:l ? l.autor : '', src:l ? portadaDe(l) : null, pct:l && l.pct != null ? l.pct : null });
+  if (estilo) d.estilo = estilo;
   const cv = el('canvas', { class:'vistaCita', role:'img', 'aria-label':'Vista previa de la imagen' });
   let pend = null;
-  const redibujar = () => { clearTimeout(pend); pend = setTimeout(() => dibujarCita(cv, d), 60); guardarLocal('opcionesCita', { fondo:d.fondo, formato:d.formato, adorno:d.adorno, portada:d.portada }); };
+  const soloGabinete = [];
+  const verCampos = () => soloGabinete.forEach(x => x.classList.toggle('oculto', d.estilo === 'eink'));
+  const redibujar = () => { verCampos(); clearTimeout(pend); pend = setTimeout(() => dibujarCita(cv, d), 60); guardarLocal('opcionesCita', { estilo:d.estilo, fondo:d.fondo, formato:d.formato, adorno:d.adorno, portada:d.portada }); };
   const grupo = (campo, opciones) => {
     const caja = el('div', { class:'opciones' });
     const pintarG = () => caja.replaceChildren(...opciones.map(([v, t]) => el('button', { class: d[campo] === v ? 'activo' : '', text:t, onclick:() => { d[campo] = v; pintarG(); redibujar(); } })));
@@ -3443,12 +3480,16 @@ function crearImagenCita(texto, l) {
   conPortada.onchange = () => { d.portada = conPortada.checked; redibujar(); };
   const aviso = el('p', { class:'notaEstad' });
   const archivo = () => new Promise(res => cv.toBlob(b => res(b && new File([b], 'cita-' + (d.titulo || 'libro').replace(/[^\w]+/g, '-').toLowerCase() + '.png', { type:'image/png' })), 'image/png'));
-  abrirHoja('Imagen para compartir',
-    cv,
-    el('div', { class:'campo' }, el('label', { text:'Formato' }), grupo('formato', Object.entries(FORMATOS_CITA).map(([k, v]) => [k, v[2]]))),
+  soloGabinete.push(
     el('div', { class:'campo' }, el('label', { text:'Fondo' }), grupo('fondo', Object.entries(FONDOS_CITA).map(([k, v]) => [k, v.nombre]))),
     el('div', { class:'campo' }, el('label', { text:'Adorno' }), grupo('adorno', ADORNOS_CITA)),
-    el('label', { class:'check' }, conPortada, 'Mostrar la portada'),
+    el('label', { class:'check' }, conPortada, 'Mostrar la portada'));
+  verCampos();
+  abrirHoja('Imagen para compartir',
+    cv,
+    el('div', { class:'campo' }, el('label', { text:'Estilo' }), grupo('estilo', ESTILOS_CITA)),
+    el('div', { class:'campo' }, el('label', { text:'Formato' }), grupo('formato', Object.entries(FORMATOS_CITA).map(([k, v]) => [k, v[2]]))),
+    ...soloGabinete,
     el('div', { class:'campo' }, el('label', { text:'Texto (puedes acortarlo)' }), area),
     aviso,
     el('div', { class:'acciones' },
@@ -3463,6 +3504,355 @@ function crearImagenCita(texto, l) {
       } })));
   dibujarCita(cv, d);
 }
+
+/* ====================================================================
+   Estilo e-ink para compartir: cita, página, subrayados y "leyendo ahora".
+   Imágenes que parecen la pantalla de un lector de tinta electrónica, sin marca.
+   ==================================================================== */
+const EINK = { papel:'#F2F1EC', calido:'#EEE7D9', tinta:'#1C1C1A', gris:'#55554F', linea:'#C9C8C1', marca:'#CFCEC6', marcaCalida:'#DCD2BE', autor:'#3A3A36' };
+const SERIF_EINK = '"LiterataEink", Georgia, serif', SANS_EINK = '"Nunito Sans", system-ui, sans-serif';
+let letraEinkLista = null;
+/* Literata se carga con nombre propio, para no chocar con la versión recortada que usan los botones de letra */
+function cargarLetraEink() {
+  if (!letraEinkLista) letraEinkLista = (async () => {
+    try {
+      const css = await (await fetch('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap')).text();
+      const caras = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map(m => m[1]);
+      await Promise.all(caras.map(c => {
+        const url = /url\(([^)]+)\)/.exec(c); if (!url) return null;
+        const estilo = /font-style:\s*(\w+)/.exec(c), peso = /font-weight:\s*([\d ]+)/.exec(c), rango = /unicode-range:\s*([^;]+)/.exec(c);
+        const desc = { style:estilo ? estilo[1] : 'normal', weight:peso ? peso[1].trim() : '400' };
+        if (rango) desc.unicodeRange = rango[1].trim();
+        const f = new FontFace('LiterataEink', 'url(' + url[1] + ')', desc);
+        document.fonts.add(f); return f.load().catch(() => null);
+      }));
+    } catch {}
+    await Promise.all(['400 20px "Nunito Sans"', '600 20px "Nunito Sans"'].map(f => document.fonts.load(f))).catch(() => {});
+  })();
+  return letraEinkLista;
+}
+function recortar(c, texto, ancho) {
+  texto = texto || '';
+  if (c.measureText(texto).width <= ancho) return texto;
+  while (texto.length > 1 && c.measureText(texto + '…').width > ancho) texto = texto.slice(0, -1);
+  return texto.trimEnd() + '…';
+}
+/* Reparte un texto en líneas. marcas: rangos [ini, fin) de caracteres que van subrayados */
+function maquetar(c, texto, ancho, marcas) {
+  const lineas = [], sp = c.measureText(' ').width;
+  let pos = 0;
+  texto.split('\n').forEach(parrafo => {
+    const re = /\S+/g; let m, linea = [], w = 0, primera = true;
+    while ((m = re.exec(parrafo))) {
+      const p = { t:m[0], ini:pos + m.index, fin:pos + m.index + m[0].length };
+      p.w = c.measureText(p.t).width;
+      p.marca = (marcas || []).some(([a, b]) => p.ini < b && p.fin > a);
+      if (linea.length && w + sp + p.w > ancho) { lineas.push({ palabras:linea, w, ultima:false, nuevo:primera }); primera = false; linea = []; w = 0; }
+      w += (linea.length ? sp : 0) + p.w; linea.push(p);
+    }
+    if (linea.length) lineas.push({ palabras:linea, w, ultima:true, nuevo:primera });
+    pos += parrafo.length + 1;
+  });
+  return lineas;
+}
+const altoTexto = (lineas, interl) => lineas.reduce((h, ln, i) => h + interl + (ln.nuevo && i ? interl * 0.35 : 0), 0);
+/* Dibuja las líneas justificadas, con el subrayado gris detrás de las palabras marcadas */
+function pintarLineas(c, lineas, x, y, ancho, fs, interl, colorMarca, alinear) {
+  const centrar = alinear === 'centro', justificar = !alinear || alinear === 'justificar';
+  const sp = c.measureText(' ').width;
+  c.textAlign = 'left';
+  lineas.forEach((ln, i) => {
+    if (ln.nuevo && i) y += interl * 0.35;
+    const n = ln.palabras.length;
+    const hueco = justificar && !ln.ultima && n > 1 ? (ancho - ln.palabras.reduce((s, p) => s + p.w, 0)) / (n - 1) : sp;
+    let px = centrar ? x + (ancho - ln.w) / 2 : x;
+    const base = y + fs;
+    ln.palabras.forEach((p, k) => {
+      if (p.marca) {
+        const sigue = k < n - 1 && ln.palabras[k + 1].marca;
+        c.fillStyle = colorMarca; c.fillRect(px - 2, base - fs * 0.86, p.w + (sigue ? hueco : 0) + 4, fs * 1.16);
+      }
+      px += p.w + hueco;
+    });
+    px = centrar ? x + (ancho - ln.w) / 2 : x;
+    c.fillStyle = EINK.tinta;
+    ln.palabras.forEach(p => { c.fillText(p.t, px, base); px += p.w + hueco; });
+    y += interl;
+  });
+  return y;
+}
+/* Busca la letra más grande con la que el texto cabe; si ni así cabe, lo corta con "…" */
+function ajustarTexto(c, texto, ancho, alto, marcas, fsMax, fsMin, peso) {
+  let fs = fsMax, lineas, interl;
+  for (;;) {
+    c.font = (peso || '400') + ' ' + fs + 'px ' + SERIF_EINK; interl = fs * 1.6;
+    lineas = maquetar(c, texto, ancho, marcas);
+    if (altoTexto(lineas, interl) <= alto || fs <= fsMin) break;
+    fs -= 2;
+  }
+  let cortado = false;
+  while (lineas.length > 1 && altoTexto(lineas, interl) > alto) { lineas.pop(); cortado = true; }
+  if (cortado) {
+    const u = lineas[lineas.length - 1]; u.ultima = true;
+    const ult = u.palabras[u.palabras.length - 1]; ult.t += '…'; ult.w = c.measureText(ult.t).width;
+  }
+  return { lineas, fs, interl };
+}
+function barraProgreso(c, x, y, ancho, alto, pct) {
+  c.fillStyle = EINK.linea; c.fillRect(x, y, ancho, alto);
+  c.fillStyle = EINK.tinta; c.fillRect(x, y, ancho * Math.max(0, Math.min(100, pct || 0)) / 100, alto);
+}
+function lineaInfo(c, izq, der, x, y, ancho, tam) {
+  c.font = '400 ' + (tam || 26) + 'px ' + SANS_EINK; c.fillStyle = EINK.gris;
+  c.textAlign = 'right'; c.fillText(der || '', x + ancho, y);
+  const wDer = der ? c.measureText(der).width + 30 : 0;
+  c.textAlign = 'left'; c.fillText(recortar(c, izq, ancho - wDer), x, y);
+}
+
+/* Las tres pantallas verticales (1080 × 1920) */
+async function dibujarPantalla(cv, tipo, d, op) {
+  await cargarLetraEink();
+  const W = 1080, H = 1920; cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), marca = op.calido ? EINK.marcaCalida : EINK.marca;
+  c.fillStyle = op.calido ? EINK.calido : EINK.papel; c.fillRect(0, 0, W, H);
+  c.textBaseline = 'alphabetic';
+  const X = 110, A = W - 2 * X, arriba = 150, abajo = H - (op.zonaIG ? 300 : 150);
+  const pct = d.pct != null ? Math.round(d.pct) + ' %' : '';
+
+  if (tipo === 'pagina') {
+    c.font = '400 26px ' + SANS_EINK; c.fillStyle = EINK.gris; c.textAlign = 'center';
+    c.fillText(recortar(c, d.titulo, A), W / 2, arriba + 26);
+    barraProgreso(c, X, abajo - 54, A, 4, d.pct);
+    lineaInfo(c, d.capitulo, pct, X, abajo, A);
+    const yIni = arriba + 90, alto = abajo - 110 - yIni;
+    const texto = d.textoPagina || 'No se pudo leer el texto de esta página.';
+    const t = ajustarTexto(c, texto, A, alto, d.marcasPagina, 46, 30);
+    pintarLineas(c, t.lineas, X, yIni + (alto - altoTexto(t.lineas, t.interl)) / 2, A, t.fs, t.interl, marca);
+    return;
+  }
+
+  if (tipo === 'subrayados') {
+    c.textAlign = 'left'; c.fillStyle = EINK.tinta; c.font = '600 64px ' + SERIF_EINK;
+    c.fillText('Subrayados', X, arriba + 64);
+    c.font = '400 28px ' + SANS_EINK; c.fillStyle = EINK.gris;
+    c.fillText(recortar(c, [d.titulo, d.autor].filter(Boolean).join(' · '), A), X, arriba + 118);
+    c.fillStyle = EINK.tinta; c.fillRect(X, arriba + 150, A, 2);
+    const yIni = arriba + 210, alto = abajo - yIni;
+    const subs = (d.subs || []).slice(0, 4);
+    if (!subs.length) { c.font = 'italic 400 40px ' + SERIF_EINK; c.fillStyle = EINK.gris; c.fillText('Todavía no hay subrayados en este libro.', X, yIni + 40); return; }
+    const meta = s => [s.pct != null ? s.pct + ' %' : '', s.nota ? 'Nota: ' + s.nota : ''].filter(Boolean).join(' · ') || 'Subrayado';
+    // la letra baja hasta que caben todos; si no caben, cada cita se corta en menos líneas
+    let fs = 42, bloques;
+    const medir = (fsx, maxL) => {
+      c.font = '400 ' + fsx + 'px ' + SERIF_EINK;
+      return subs.map(s => {
+        let lin = maquetar(c, '«' + s.texto.trim().replace(/\s+/g, ' ') + '»', A, []);
+        if (lin.length > maxL) { lin = lin.slice(0, maxL); const u = lin[maxL - 1]; u.ultima = true; const p = u.palabras[u.palabras.length - 1]; p.t += '…'; p.w = c.measureText(p.t).width; }
+        return { s, lin, h:lin.length * fsx * 1.55 + 16 + 30 };
+      });
+    };
+    const total = bs => bs.reduce((h, b) => h + b.h, 0) + (bs.length - 1) * 96;
+    for (let maxL = 8; ; ) {
+      bloques = medir(fs, maxL);
+      if (total(bloques) <= alto) break;
+      if (fs > 32) fs -= 2; else if (maxL > 3) maxL--; else { while (bloques.length > 1 && total(bloques) > alto) bloques.pop(); break; }
+    }
+    let y = yIni;
+    bloques.forEach((b, i) => {
+      c.font = '400 ' + fs + 'px ' + SERIF_EINK;
+      y = pintarLineas(c, b.lin, X, y, A, fs, fs * 1.55, marca);
+      c.font = '400 26px ' + SANS_EINK; c.fillStyle = EINK.gris; c.textAlign = 'left';
+      c.fillText(recortar(c, meta(b.s), A), X, y + 16 + 22);
+      y += 16 + 30;
+      if (i < bloques.length - 1) { c.fillStyle = EINK.linea; c.fillRect(X, y + 47, A, 1); y += 96; }
+    });
+    return;
+  }
+
+  // Leyendo ahora
+  c.font = '600 28px ' + SANS_EINK; c.fillStyle = EINK.gris; c.textAlign = 'left'; c.letterSpacing = '4px';
+  c.fillText('LEYENDO AHORA', X, arriba + 28); c.letterSpacing = '0px';
+  c.fillStyle = EINK.tinta; c.fillRect(X, arriba + 54, A, 2);
+  // abajo: progreso
+  barraProgreso(c, X, abajo - 58, A, 8, d.pct);
+  lineaInfo(c, pct ? pct.replace(' %', ' % leído') : '', d.resta ? 'Quedan ' + duracion(d.resta.libro) : '', X, abajo, A, 28);
+  // título y autor
+  c.font = '600 60px ' + SERIF_EINK;
+  let tLineas = maquetar(c, d.titulo || '', A, []), tfs = 60;
+  while (tLineas.length > 2 && tfs > 40) { tfs -= 4; c.font = '600 ' + tfs + 'px ' + SERIF_EINK; tLineas = maquetar(c, d.titulo || '', A, []); }
+  tLineas = tLineas.slice(0, 2);
+  const altoTitulo = tLineas.length * tfs * 1.2 + (d.autor ? 58 : 0);
+  // portada en el espacio que queda
+  const yCab = arriba + 110, hueco = abajo - 130 - yCab;
+  const portada = d.src ? await cargarImagen(d.src, !/^data:/.test(d.src)) : null;
+  let pw = 560, ph = Math.min(840, hueco - altoTitulo - 70);
+  if (portada) { const r = portada.width / portada.height; pw = Math.min(560, ph * r); ph = pw / r; }
+  const bloque = ph + 70 + altoTitulo, y0 = yCab + Math.max(0, (hueco - bloque) / 2);
+  if (portada) {
+    c.save(); if (!op.color) c.filter = 'grayscale(1) contrast(1.05)';
+    c.drawImage(portada, W / 2 - pw / 2, y0, pw, ph); c.restore();
+    c.strokeStyle = EINK.tinta; c.lineWidth = 2; c.strokeRect(W / 2 - pw / 2, y0, pw, ph);
+  } else {
+    c.strokeStyle = EINK.gris; c.lineWidth = 3; c.setLineDash([14, 10]); c.strokeRect(W / 2 - pw / 2, y0, pw, ph); c.setLineDash([]);
+  }
+  let y = y0 + ph + 70;
+  c.fillStyle = EINK.tinta; c.font = '600 ' + tfs + 'px ' + SERIF_EINK; c.textAlign = 'center';
+  tLineas.forEach(ln => { y += tfs; c.fillText(ln.palabras.map(p => p.t).join(' '), W / 2, y); y += tfs * 0.2; });
+  if (d.autor) { c.font = 'italic 400 36px ' + SERIF_EINK; c.fillStyle = EINK.autor; c.fillText(recortar(c, d.autor, A), W / 2, y + 50); }
+}
+
+/* Cita en estilo e-ink: la frase subrayada sobre papel, con el libro arriba y el avance abajo */
+async function dibujarCitaEink(cv, d) {
+  await cargarLetraEink();
+  const [W, H] = FORMATOS_CITA[d.formato]; cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  c.fillStyle = EINK.papel; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
+  const X = 110, A = W - 2 * X, arriba = d.formato === 'historia' ? 150 : 90, abajo = H - (d.formato === 'historia' ? 300 : 90);
+  c.font = '400 26px ' + SANS_EINK; c.fillStyle = EINK.gris; c.textAlign = 'center';
+  c.fillText(recortar(c, d.titulo, A), W / 2, arriba + 26);
+  if (d.pct != null) barraProgreso(c, X, abajo - 54, A, 4, d.pct);
+  lineaInfo(c, d.autor, d.pct != null ? Math.round(d.pct) + ' %' : '', X, abajo, A);
+  const texto = d.texto.trim().replace(/\s+/g, ' ');
+  const yIni = arriba + 90, alto = abajo - 110 - yIni;
+  const t = ajustarTexto(c, texto, A, alto, [[0, texto.length]], 60, 32);
+  pintarLineas(c, t.lineas, X, yIni + (alto - altoTexto(t.lineas, t.interl)) / 2, A, t.fs, t.interl, EINK.marca, 'izq');
+}
+
+/* ---------- Texto de la página que estás viendo ---------- */
+function textoConParrafos(nodo) {
+  const BLOQUE = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|SECTION|ARTICLE|TR|DD|DT|FIGCAPTION|PRE)$/;
+  let out = '';
+  const recorrer = n => {
+    if (n.nodeType === 3) { out += n.nodeValue; return; }
+    if (n.nodeType !== 1 && n.nodeType !== 11) return;
+    const nombre = (n.nodeName || '').toUpperCase();
+    if (nombre === 'BR') { out += '\n'; return; }
+    if (nombre === 'SCRIPT' || nombre === 'STYLE') return;
+    const bloque = BLOQUE.test(nombre);
+    if (bloque) out += '\n';
+    n.childNodes.forEach(recorrer);
+    if (bloque) out += '\n';
+  };
+  recorrer(nodo);
+  return out.replace(/[ \t\r\f\v ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();
+}
+/* Dónde caen tus subrayados dentro del texto (también los que empiezan o terminan en otra página) */
+function marcasEn(texto, subs) {
+  const plano = texto.replace(/\n/g, ' '), marcas = [];
+  (subs || []).forEach(s => {
+    const t = (s.texto || '').trim().replace(/\s+/g, ' '); if (!t) return;
+    const i = plano.indexOf(t);
+    if (i >= 0) { marcas.push([i, i + t.length]); return; }
+    for (let k = Math.min(t.length, plano.length) - 1; k >= 20; k--) {
+      if (plano.endsWith(t.slice(0, k))) { marcas.push([plano.length - k, plano.length]); return; }
+      if (plano.startsWith(t.slice(-k))) { marcas.push([0, k]); return; }
+    }
+  });
+  return marcas;
+}
+function textoDePagina() {
+  try {
+    const loc = rendition.currentLocation();
+    const a = rendition.getRange(loc.start.cfi), b = rendition.getRange(loc.end.cfi);
+    const doc = a.startContainer.ownerDocument, r = doc.createRange();
+    r.setStart(a.startContainer, a.startOffset);
+    if (b && b.endContainer.ownerDocument === doc) r.setEnd(b.endContainer, b.endOffset); else r.setEndAfter(doc.body.lastChild);
+    const texto = textoConParrafos(r.cloneContents());
+    return { texto, marcas:marcasEn(texto, libroActual.subrayados) };
+  } catch (e) { return { texto:'', marcas:[] }; }
+}
+
+/* ---------- Entregar las imágenes: compartir directo o descargar ---------- */
+const nombreArchivo = (base, l) => base + '-' + ((l && l.titulo) || 'libro').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png';
+const archivoDe = (cv, nombre) => new Promise(res => cv.toBlob(b => res(b && new File([b], nombre, { type:'image/png' })), 'image/png'));
+async function entregarArchivos(archivos, compartir, aviso) {
+  archivos = archivos.filter(Boolean);
+  if (!archivos.length) { aviso.textContent = 'No se pudo crear la imagen.'; return; }
+  if (compartir && navigator.canShare && navigator.canShare({ files:archivos })) { try { await navigator.share({ files:archivos }); } catch {} return; }
+  if (compartir) aviso.textContent = 'Este navegador no permite compartir directo: se descargó para que la subas desde tu galería.';
+  archivos.forEach((f, i) => setTimeout(() => {
+    const a = el('a', { href:URL.createObjectURL(f), download:f.name }); document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }, i * 500));
+}
+
+/* ---------- Botón Compartir del lector ---------- */
+let opcionesPantalla = Object.assign({ tipo:'pagina', zonaIG:true, calido:false, color:false }, leerLocal('opcionesPantalla') || {});
+const TIPOS_PANTALLA = [['cita', 'Cita'], ['pagina', 'Página'], ['subrayados', 'Subrayados'], ['leyendo', 'Leyendo ahora']];
+function abrirCompartir() {
+  if (!libroActual) return;
+  cerrarPaneles();
+  const l = libroActual;
+  const loc = rendition && rendition.currentLocation();
+  let resta = null;
+  try { if (ubicacionesListas && loc && loc.start) resta = tiempoRestante(libro.locations.locationFromCfi(loc.start.cfi), loc.start.cfi); } catch {}
+  const pagina = textoDePagina();
+  const subs = [...(l.subrayados || [])].sort((a, b) => (b.t || 0) - (a.t || 0));
+  const elegidos = new Set(subs.slice(0, 3).map(s => s.id));
+  const datos = () => ({ titulo:l.titulo, autor:l.autor, src:portadaDe(l), pct:l.pct, resta, capitulo:loc && loc.start ? nombreCapitulo(loc.start.href) : '',
+    textoPagina:pagina.texto, marcasPagina:pagina.marcas, subs:subs.filter(s => elegidos.has(s.id)).sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0)) });
+  const caja = el('div');
+  const cv = el('canvas', { class:'vistaCita vistaPantalla', role:'img', 'aria-label':'Vista previa de la imagen' });
+  const aviso = el('p', { class:'notaEstad' });
+  let pend = null;
+  const redibujar = () => {
+    guardarLocal('opcionesPantalla', opcionesPantalla);
+    if (opcionesPantalla.tipo === 'cita') return;
+    clearTimeout(pend); pend = setTimeout(() => dibujarPantalla(cv, opcionesPantalla.tipo, datos(), opcionesPantalla), 60);
+  };
+  const check = (campo, texto) => {
+    const i = el('input', { type:'checkbox' }); i.checked = !!opcionesPantalla[campo];
+    i.onchange = () => { opcionesPantalla[campo] = i.checked; redibujar(); };
+    return el('label', { class:'check' }, i, texto);
+  };
+  const entregar = async (compartir) => {
+    aviso.textContent = '';
+    await entregarArchivos([await archivoDe(cv, nombreArchivo(opcionesPantalla.tipo, l))], compartir, aviso);
+  };
+  const lasTres = async (compartir) => {
+    aviso.textContent = 'Preparando las tres imágenes…';
+    const archivos = [];
+    for (const t of ['pagina', 'subrayados', 'leyendo']) {
+      const c2 = document.createElement('canvas');
+      await dibujarPantalla(c2, t, datos(), opcionesPantalla);
+      archivos.push(await archivoDe(c2, nombreArchivo(t, l)));
+    }
+    aviso.textContent = '';
+    await entregarArchivos(archivos, compartir, aviso);
+  };
+  const pintarCaja = () => {
+    const tipo = opcionesPantalla.tipo;
+    const grupo = el('div', { class:'opciones' }, ...TIPOS_PANTALLA.map(([v, t]) => el('button', { class:tipo === v ? 'activo' : '', 'aria-pressed':tipo === v ? 'true' : 'false', text:t,
+      onclick:() => { opcionesPantalla.tipo = v; pintarCaja(); redibujar(); } })));
+    const que = el('div', { class:'campo' }, el('label', { text:'Qué compartir' }), grupo);
+    if (tipo === 'cita') {
+      caja.replaceChildren(que, subs.length
+        ? el('div', { class:'campo' }, el('label', { text:'Elige el subrayado' }), ...subs.map(s => el('button', { class:'itemMarca eligeCita', onclick:() => { cerrarHoja(); crearImagenCita(s.texto, l, 'eink'); } },
+            el('div', { class:'textoItem', text:s.texto.length > 160 ? s.texto.slice(0, 160) + '…' : s.texto }))))
+        : el('p', { class:'vacio', text:'Todavía no tienes subrayados en este libro. Mantén el dedo sobre una palabra, arrastra y toca «Imagen».' }));
+      return;
+    }
+    let extra = null;
+    if (tipo === 'subrayados') extra = subs.length
+      ? el('div', { class:'campo' }, el('label', { text:'Subrayados (hasta 4)' }), ...subs.map(s => {
+          const i = el('input', { type:'checkbox' }); i.checked = elegidos.has(s.id);
+          i.onchange = () => { if (i.checked) { if (elegidos.size >= 4) { i.checked = false; aviso.textContent = 'Caben hasta 4 subrayados.'; return; } elegidos.add(s.id); } else elegidos.delete(s.id); aviso.textContent = ''; redibujar(); };
+          return el('label', { class:'check' }, i, s.texto.length > 90 ? s.texto.slice(0, 90) + '…' : s.texto);
+        }))
+      : el('p', { class:'notaEstad', text:'Este libro aún no tiene subrayados.' });
+    if (tipo === 'leyendo') extra = check('color', 'Portada en color');
+    caja.replaceChildren(...[que, cv,
+      check('zonaIG', 'Dejar libre la zona de los botones de Instagram'), check('calido', 'Papel cálido en vez de gris'), extra, aviso,
+      el('div', { class:'acciones' },
+        el('button', { text:'Descargar', onclick:() => entregar(false) }),
+        el('button', { text:'Las tres', 'aria-label':'Compartir las tres pantallas', onclick:() => lasTres(true) }),
+        el('button', { class:'principal', text:'Compartir', onclick:() => entregar(true) }))].filter(Boolean));
+  };
+  pintarCaja();
+  abrirHoja('Compartir', caja);
+  redibujar();
+}
+$('abrirCompartir').onclick = abrirCompartir;
 
 /* ====================================================================
    Sagas sugeridas para los libros nuevos (con los datos de Hardcover)
@@ -4464,19 +4854,19 @@ $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remo
 $('abrirSubrayados').onclick = () => { cerrarPaneles(); verPestanaPanel('Subrayados'); $('indice').classList.remove('oculto'); };
 $('abrirBuscar').onclick = abrirBusquedaLibro;
 /* Temas y tamaño de letra desde el menú de abajo */
-document.querySelectorAll('.muestraTema').forEach(b => b.onclick = () => { ajustes.tema = b.dataset.tema; ajustes.modo = 'manual'; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
+document.querySelectorAll('.muestraTema').forEach(b => b.onclick = () => elegirTemaLectura(b.dataset.tema));
+$('botonNoche').onclick = () => alternarNoche();
 const cambiarLetra = d => { ajustes.tam = Math.max(60, Math.min(300, ajustes.tam + d)); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('letraMenos').onclick = () => cambiarLetra(-10);
 $('letraMas').onclick = () => cambiarLetra(10);
 function pintarMuestrasTema() {
-  const colores = { oscuro: esGabinete() ? COLORES.ciruela : COLORES.oscuro, claro: esGabinete() ? COLORES.pergamino : COLORES.claro, sepia: COLORES.sepia };
-  const activo = temaActual();
+  const activo = temaDelLibro();
   document.querySelectorAll('.muestraTema').forEach(b => {
-    b.style.background = colores[b.dataset.tema].bg; b.classList.toggle('activo', b.dataset.tema === activo);
-    b.setAttribute('aria-pressed', b.dataset.tema === activo ? 'true' : 'false');
+    b.style.background = COLORES[b.dataset.tema].bg;
+    const es = !modoNoche && b.dataset.tema === activo;
+    b.classList.toggle('activo', es); b.setAttribute('aria-pressed', es ? 'true' : 'false');
   });
-  const nombres = esGabinete() ? { oscuro:'ciruela', claro:'pergamino', sepia:'sepia' } : { oscuro:'oscuro', claro:'claro', sepia:'sepia' };
-  document.querySelectorAll('.muestraTema').forEach(b => b.setAttribute('aria-label', 'Tema ' + nombres[b.dataset.tema]));
+  $('botonNoche').setAttribute('aria-pressed', modoNoche ? 'true' : 'false');
 }
 
 /* Buscar dentro del libro abierto */
@@ -4515,7 +4905,39 @@ document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPanele
 
 /* ---------- Ajustes de lectura ---------- */
 const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636', titulo:'#8a5a2b' }, oscuro:{ bg:'#121212', fg:'#ddd' },
-  ciruela:{ bg:'#241A28', fg:'#EADFCF', titulo:'#C2A66B' }, pergamino:{ bg:'#EADFCF', fg:'#2B2130', titulo:'#6E3B5C' } };
+  ciruela:{ bg:'#241A28', fg:'#EADFCF', titulo:'#C2A66B' }, pergamino:{ bg:'#EADFCF', fg:'#2B2130', titulo:'#6E3B5C' },
+  eink:{ bg:'#F2F1EC', fg:'#1C1C1A', titulo:'#1C1C1A', sobrio:true }, noche:{ bg:'#121014', fg:'#B8A99A', titulo:'#8E8078', sobrio:true } };
+/* ---------- Fondo de lectura ----------
+   La app tiene su propio modo oscuro o claro (Apariencia). Dentro del lector, cada libro guarda su fondo
+   (ajustes.temasLibro, se sincroniza con la tablet). Los libros sin fondo propio usan el último que elegiste.
+   El modo noche es aparte y solo de este aparato: pone todos los libros oscuros sin borrar el fondo de cada uno. */
+const TEMAS_LECTURA = { ciruela:'Ciruela', pergamino:'Pergamino', sepia:'Sepia', eink:'E-ink' };
+let modoNoche = !!leerLocal('noche');
+function temaDelLibro() {
+  const propio = libroActual && (ajustes.temasLibro || {})[libroActual.id];
+  if (TEMAS_LECTURA[propio]) return propio;
+  if (TEMAS_LECTURA[ajustes.lectura]) return ajustes.lectura;
+  return modoBiblioteca() === 'oscuro' ? 'ciruela' : 'pergamino';
+}
+const temaLibro = () => modoNoche ? 'noche' : temaDelLibro();
+function elegirTemaLectura(t) {
+  if (t === 'noche') { alternarNoche(true); return; }
+  if (!TEMAS_LECTURA[t]) return;
+  if (modoNoche) { modoNoche = false; guardarLocal('noche', false); }
+  if (libroActual) ajustes.temasLibro = Object.assign({}, ajustes.temasLibro, { [libroActual.id]:t });
+  ajustes.lectura = t; ajustes.t = Date.now();
+  aplicarAjustes(); programarSubida();
+}
+function alternarNoche(forzar) {
+  modoNoche = forzar != null ? !!forzar : !modoNoche; guardarLocal('noche', modoNoche);
+  aplicarAjustes();
+  avisoBreve(modoNoche ? 'Modo noche · el fondo de cada libro vuelve al apagarlo' : 'Modo noche apagado');
+}
+function avisoBreve(texto) {
+  const a = $('avisoLector');
+  a.textContent = texto; a.classList.remove('oculto');
+  clearTimeout(avisoBreve.t); avisoBreve.t = setTimeout(() => a.classList.add('oculto'), 2600);
+}
 /* Letras para leer: [nombre, valor CSS, familia de Google Fonts (null si ya viene en el teléfono)] */
 const ITAL = ':ital,wght@0,400;0,700;1,400';
 const FUENTES = [
@@ -4556,20 +4978,14 @@ function fuentesLector() {
     return b;
   }));
 })();
-/* En el gabinete, "oscuro" es ciruela y "claro" es pergamino */
-function coloresLectura() {
-  const t = temaActual();
-  if (esGabinete() && t === 'oscuro') return COLORES.ciruela;
-  if (esGabinete() && t === 'claro') return COLORES.pergamino;
-  return COLORES[t];
-}
+function coloresLectura() { return COLORES[temaLibro()] || COLORES.ciruela; }
 const TAM_BASE_PX = 21;
 function cssLectura() {
   const c = coloresLectura();
   const px = (TAM_BASE_PX * ajustes.tam / 100).toFixed(1);
   const letra = ajustes.letra === 'original' ? '' :
     `body, body *:not(svg):not(math) { font-family: ${ajustes.letra} !important; }`;
-  const adornos = !esGabinete() ? '' : `
+  const adornos = !esGabinete() || c.sobrio ? '' : `
     html body h1, html body h2, html body h3 { font-family: 'Cormorant Garamond', Georgia, serif !important; font-weight: 600 !important;
       color: ${c.titulo || c.fg} !important; text-align: center !important; letter-spacing: .02em; }
     html body h1::after, html body h2::after { content: '❦'; display: block; font-size: .6em; margin-top: .35em; color: ${c.titulo || c.fg}; }
@@ -4610,7 +5026,9 @@ function reacomodar() {
     if (!rendition || !rendition.manager) return;
     const loc = rendition.currentLocation();
     try { rendition.resize(); } catch (e) {}
-    if (loc && loc.start) rendition.display(loc.start.cfi);
+    const repintar = () => { try { if (libroActual) (libroActual.subrayados || []).forEach(pintarSubrayado); } catch {} };
+    // al cambiar letra o fondo el texto se mueve: los subrayados se vuelven a dibujar en su nuevo lugar
+    if (loc && loc.start) Promise.resolve(rendition.display(loc.start.cfi)).then(repintar, repintar); else repintar();
   }, 350);
 }
 /* Una o dos páginas. Se guarda solo en este dispositivo (en el PC puedes querer dos y en el celular una).
@@ -4637,19 +5055,20 @@ function aplicarMargenes() {
 }
 /* Modo oscuro: por defecto sigue al teléfono; si eliges un tema en Aa se respeta */
 const oscuroDelSistema = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+/* Modo de la app (oscuro o claro); el fondo de lectura va aparte, en temaLibro() */
 function temaActual() {
-  if (ajustes.modo !== 'manual') {
-    if (oscuroDelSistema && oscuroDelSistema.matches) return 'oscuro';
-    return ajustes.tema === 'oscuro' ? 'claro' : ajustes.tema;
-  }
-  return ajustes.tema;
+  if (ajustes.modo !== 'manual') return oscuroDelSistema && oscuroDelSistema.matches ? 'oscuro' : 'claro';
+  return ajustes.tema === 'oscuro' ? 'oscuro' : 'claro';
 }
 if (oscuroDelSistema) oscuroDelSistema.addEventListener('change', () => { aplicarAjustes(); });
 
 function aplicarAjustes() {
+  // antes el sepia era un modo de toda la app; ahora es un fondo de lectura
+  if (ajustes.tema === 'sepia') { ajustes.tema = 'claro'; if (!ajustes.lectura) ajustes.lectura = 'sepia'; }
   const tema = temaActual();
   document.body.classList.toggle('oscuro', tema === 'oscuro');
-  document.body.classList.toggle('sepia', tema === 'sepia');
+  document.body.classList.remove('sepia');
+  $('lector').dataset.tema = temaLibro();
   ajustes.color = 'gabinete';
   document.documentElement.dataset.color = 'gabinete';
   aplicarApariencia();
@@ -4659,8 +5078,6 @@ function aplicarAjustes() {
   $('lector').style.setProperty('--info', coloresLectura().titulo || coloresLectura().fg);
   document.documentElement.style.colorScheme = modoBiblioteca() === 'oscuro' ? 'dark' : 'light';
   pintarMuestrasTema();
-  const nombresTema = esGabinete() ? { claro:'Pergamino', oscuro:'Ciruela' } : { claro:'Claro', oscuro:'Oscuro' };
-  document.querySelectorAll('#opTema button').forEach(b => { if (nombresTema[b.dataset.v]) b.textContent = nombresTema[b.dataset.v]; });
   if (rendition && rendition.manager) { try { (libroActual.subrayados || []).forEach(pintarSubrayado); } catch {} }
   aplicarMargenes();
   if (rendition && rendition.manager) {
@@ -4670,13 +5087,12 @@ function aplicarAjustes() {
   $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
   $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
   $('marg').value = ajustes.marg; $('vMarg').textContent = ajustes.marg + ' px';
-  marcarActivo('opTema', ajustes.modo === 'manual' ? ajustes.tema : 'auto'); marcarActivo('opLetra', ajustes.letra); marcarActivo('opPag', modoPaginas); marcarFlujo();
+  marcarActivo('opTema', temaLibro()); marcarActivo('opLetra', ajustes.letra); marcarActivo('opPag', modoPaginas); marcarFlujo();
   guardarLocal('ajustes', ajustes);
 }
 function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
 document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => {
-  if (b.dataset.v === 'auto') ajustes.modo = 'auto'; else { ajustes.tema = b.dataset.v; ajustes.modo = 'manual'; }
-  ajustes.t = Date.now(); aplicarAjustes(); programarSubida();
+  if (b.dataset.v === 'noche') alternarNoche(); else elegirTemaLectura(b.dataset.v);
 });
 document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
 $('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
