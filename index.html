@@ -2194,6 +2194,22 @@ async function traducirTexto(texto, de, a) {
   if (!principal || /MYMEMORY WARNING|QUERY LENGTH/i.test(principal)) throw new Error(principal || 'sin respuesta');
   return { principal, otras };
 }
+/* Textos largos (una cita, un subrayado): se traducen por frases, porque el servicio acepta ~480 letras por vez */
+const cacheTraducciones = new Map();
+async function traducirLargo(texto, de, a) {
+  const clave = de + '|' + a + '|' + texto;
+  if (cacheTraducciones.has(clave)) return cacheTraducciones.get(clave);
+  const frases = texto.match(/[^.!?…]+[.!?…»”"']*\s*/g) || [texto], trozos = [];
+  let t = '';
+  frases.forEach(f => { if (t && (t + f).length > 450) { trozos.push(t); t = ''; } t += f; });
+  if (t) trozos.push(t);
+  const partes = [];
+  for (const tr of trozos) partes.push((await traducirTexto(tr.trim(), de, a)).principal);
+  const res = partes.join(' ').replace(/\s+/g, ' ').trim();
+  cacheTraducciones.set(clave, res); return res;
+}
+/* Las citas se traducen al español; si el libro ya está en español, al inglés */
+function idiomasCita() { const de = IDIOMAS[idiomaLibro] ? idiomaLibro : 'en'; return { de, a:de === 'es' ? 'en' : 'es' }; }
 async function definiciones(palabra, idioma) {
   try {
     const d = await (await fetch('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(palabra.toLowerCase()))).json();
@@ -3509,7 +3525,27 @@ function crearImagenCita(texto, l, estilo) {
     pintarG(); return caja;
   };
   const area = el('textarea', { rows:'3', class:'areaCita', 'aria-label':'Texto de la cita' }); area.value = texto;
-  area.oninput = () => { d.texto = area.value; redibujar(); };
+  // idioma: la cita original o traducida (posteas en español aunque leas en inglés)
+  const { de, a } = idiomasCita();
+  let original = texto, idioma = 'original';
+  const avisoTrad = el('p', { class:'notaEstad' });
+  const grupoIdioma = el('div', { class:'opciones' });
+  const pintarIdioma = () => grupoIdioma.replaceChildren(...[['original', 'Original (' + IDIOMAS[de].toLowerCase() + ')'], ['traducida', IDIOMAS[a]]]
+    .map(([v, t]) => el('button', { class:idioma === v ? 'activo' : '', 'aria-pressed':idioma === v ? 'true' : 'false', text:t, onclick:() => cambiarIdioma(v) })));
+  const cambiarIdioma = async (v) => {
+    if (v === idioma) return;
+    idioma = v; pintarIdioma(); guardarLocal('idiomaCita', v);
+    if (v === 'original') { area.value = original; d.texto = original; avisoTrad.textContent = ''; redibujar(); return; }
+    avisoTrad.textContent = 'Traduciendo…';
+    try {
+      const t = await traducirLargo(original, de, a);
+      if (idioma !== 'traducida') return;
+      area.value = t; d.texto = t; redibujar();
+      avisoTrad.textContent = 'Traducción automática: revísala y corrígela en el texto de abajo si hace falta.';
+    } catch { idioma = 'original'; pintarIdioma(); avisoTrad.textContent = 'No se pudo traducir ahora. Revisa la conexión e inténtalo de nuevo.'; }
+  };
+  pintarIdioma();
+  area.oninput = () => { d.texto = area.value; if (idioma === 'original') original = area.value; redibujar(); };
   const conPortada = el('input', { type:'checkbox' }); conPortada.checked = d.portada;
   conPortada.onchange = () => { d.portada = conPortada.checked; redibujar(); };
   const aviso = el('p', { class:'notaEstad' });
@@ -3522,6 +3558,7 @@ function crearImagenCita(texto, l, estilo) {
   abrirHoja('Imagen para compartir',
     cv,
     el('div', { class:'campo' }, el('label', { text:'Estilo' }), grupo('estilo', ESTILOS_CITA)),
+    el('div', { class:'campo' }, el('label', { text:'Idioma' }), grupoIdioma, avisoTrad),
     el('div', { class:'campo' }, el('label', { text:'Formato' }), grupo('formato', Object.entries(FORMATOS_CITA).map(([k, v]) => [k, v[2]]))),
     ...soloGabinete,
     el('div', { class:'campo' }, el('label', { text:'Texto (puedes acortarlo)' }), area),
@@ -3537,6 +3574,7 @@ function crearImagenCita(texto, l, estilo) {
         else aviso.textContent = 'Este navegador no permite compartir directo: usa Descargar y súbela desde tu galería.';
       } })));
   dibujarCita(cv, d);
+  if (leerLocal('idiomaCita') === 'traducida') cambiarIdioma('traducida');   // recuerda si la última vez la tradujiste
 }
 
 /* ====================================================================
@@ -3828,11 +3866,25 @@ function abrirCompartir() {
   const caja = el('div');
   const cv = el('canvas', { class:'vistaCita vistaPantalla', role:'img', 'aria-label':'Vista previa de la imagen' });
   const aviso = el('p', { class:'notaEstad' });
-  let pend = null;
+  const { de, a } = idiomasCita();
+  // los subrayados se pueden mostrar traducidos
+  const datosListos = async (tipo) => {
+    const d = datos();
+    if (tipo === 'subrayados' && opcionesPantalla.traducir && d.subs.length) {
+      aviso.textContent = 'Traduciendo…';
+      try {
+        d.subs = await Promise.all(d.subs.map(async s => Object.assign({}, s, { texto:await traducirLargo(s.texto.trim().replace(/\s+/g, ' '), de, a) })));
+        aviso.textContent = 'Traducción automática. Si una frase quedó rara, compártela como Cita: ahí la puedes corregir.';
+      } catch { aviso.textContent = 'No se pudo traducir ahora: se muestran en el idioma original.'; }
+    }
+    return d;
+  };
+  let pend = null, turno = 0;
   const redibujar = () => {
     guardarLocal('opcionesPantalla', opcionesPantalla);
     if (opcionesPantalla.tipo === 'cita') return;
-    clearTimeout(pend); pend = setTimeout(() => dibujarPantalla(cv, opcionesPantalla.tipo, datos(), opcionesPantalla), 60);
+    clearTimeout(pend); const mio = ++turno;
+    pend = setTimeout(async () => { const d = await datosListos(opcionesPantalla.tipo); if (mio === turno) dibujarPantalla(cv, opcionesPantalla.tipo, d, opcionesPantalla); }, 60);
   };
   const check = (campo, texto) => {
     const i = el('input', { type:'checkbox' }); i.checked = !!opcionesPantalla[campo];
@@ -3848,7 +3900,7 @@ function abrirCompartir() {
     const archivos = [];
     for (const t of ['pagina', 'subrayados', 'leyendo']) {
       const c2 = document.createElement('canvas');
-      await dibujarPantalla(c2, t, datos(), opcionesPantalla);
+      await dibujarPantalla(c2, t, await datosListos(t), opcionesPantalla);
       archivos.push(await archivoDe(c2, nombreArchivo(t, l)));
     }
     aviso.textContent = '';
@@ -3868,7 +3920,7 @@ function abrirCompartir() {
     }
     let extra = null;
     if (tipo === 'subrayados') extra = subs.length
-      ? el('div', { class:'campo' }, el('label', { text:'Subrayados (hasta 4)' }), ...subs.map(s => {
+      ? el('div', { class:'campo' }, check('traducir', 'Traducir al ' + IDIOMAS[a].toLowerCase()), el('label', { text:'Subrayados (hasta 4)' }), ...subs.map(s => {
           const i = el('input', { type:'checkbox' }); i.checked = elegidos.has(s.id);
           i.onchange = () => { if (i.checked) { if (elegidos.size >= 4) { i.checked = false; aviso.textContent = 'Caben hasta 4 subrayados.'; return; } elegidos.add(s.id); } else elegidos.delete(s.id); aviso.textContent = ''; redibujar(); };
           return el('label', { class:'check' }, i, s.texto.length > 90 ? s.texto.slice(0, 90) + '…' : s.texto);
