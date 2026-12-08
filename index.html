@@ -69,6 +69,8 @@
   #actualizar { width:100%; border:none; background:var(--panel); color:var(--suave); font-size:14px; }
   .grilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:14px; }
   .tarjeta { position:relative; cursor:pointer; min-width:0; background:var(--panel); border-radius:20px; padding:12px; }
+  .tarjeta .enEquipo { position:absolute; top:18px; left:18px; z-index:30; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(20,14,24,.72); color:#EADFCF; }
+  #avisoConexion { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:60; width:max-content; max-width:92vw; padding:8px 14px; border-radius:99px; background:#2B2130; border:1px solid #6E3B5C; color:#EADFCF; font-size:13px; text-align:center; pointer-events:none; }
   .tapa { position:relative; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:#8a8278; display:flex; align-items:flex-end; }
   .tapa img { width:100%; height:100%; object-fit:cover; display:block; }
   .tapa .sinTapa { padding:6px; color:#fff; font-size:11px; line-height:1.2; font-weight:700; word-break:break-word; }
@@ -879,6 +881,7 @@
   </div>
 </section>
 
+<div id="avisoConexion" class="oculto" role="status">Sin conexión · lees lo guardado en el aparato y tus cambios se suben al volver</div>
 <script>
 const CLIENT_ID = '398448852310-1854s5s2fae8g7cej5dklcrldkuho77r.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/drive';
@@ -1393,6 +1396,7 @@ function tarjetaLibro(l, enSaga) {
     el('div', { class:'nombre', text:l.titulo }),
     el('div', { class:'detalle', text:detalle || ' ' }),
     el('button', { class:'mas', 'aria-label':'Detalles de ' + l.titulo, text:'⋯', onclick:e => { e.stopPropagation(); fichaLibro(l); } }));
+  if (librosEnEquipo.has(l.id)) t.append(iconoEnEquipo());
   if (l.estado === 'leyendo' && l.pct != null) {
     const b = el('div', { class:'barrita' }, el('div')); b.firstChild.style.width = Math.round(l.pct) + '%'; t.insertBefore(b, t.lastChild);
   }
@@ -1529,6 +1533,20 @@ function fichaLibro(l) {
     iNuevaCol.value = ''; pintarCol();
   };
 
+  const cbOffline = el('input', { type:'checkbox' }); cbOffline.checked = marcadosOffline.has(l.id) || librosEnEquipo.has(l.id);
+  const estadoOffline = el('p', { class:'notaEstad', text:librosEnEquipo.has(l.id) ? 'Guardado en este aparato: lo puedes leer sin internet.' : '' });
+  cbOffline.onchange = async () => {
+    if (cbOffline.checked) {
+      marcadosOffline.add(l.id); guardarMarcados();
+      if (librosEnEquipo.has(l.id)) { estadoOffline.textContent = 'Guardado en este aparato: lo puedes leer sin internet.'; return; }
+      estadoOffline.textContent = 'Descargando…';
+      try { await bajarParaOffline(l); estadoOffline.textContent = 'Listo: ya lo puedes leer sin internet.'; pintar(); }
+      catch (e) { cbOffline.checked = false; marcadosOffline.delete(l.id); guardarMarcados(); estadoOffline.textContent = 'No se pudo descargar: ' + e.message; }
+    } else {
+      marcadosOffline.delete(l.id); guardarMarcados(); await quitarDelEquipo(l.id); pintar();
+      estadoOffline.textContent = 'Quitado de este aparato. Si lo vuelves a abrir con internet, se guarda de nuevo.';
+    }
+  };
   abrirHoja('Detalles del libro',
     el('div', { class:'portadaFicha' }, cajaTapa, el('div', { class:'botonesCol' },
       el('button', { text:'Buscar portada en internet', onclick:() => buscarPortada([iTitulo.value, iAutor.value].join(' '), src => { datos.portadaPersonal = src; pintarTapa(); }) }),
@@ -1540,6 +1558,7 @@ function fichaLibro(l) {
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
     el('div', { class:'campo' }, el('label', { text:'Terminado el (para tus estadísticas)' }), iFin),
     bloqueHardcover(l),
+    el('div', { class:'campo' }, el('label', { class:'check' }, cbOffline, 'Disponible sin conexión en este aparato'), estadoOffline),
     el('div', { class:'campo' }, el('label', { text:'Tu calificación' }), estrellas),
     el('div', { class:'campo' }, el('label', { text:'Categorías' }), cajaCol,
       el('div', { style:'display:flex;gap:8px;margin-top:6px' }, iNuevaCol, el('button', { text:'Agregar', onclick:agregarCol }))),
@@ -1689,6 +1708,58 @@ function buscarPortada(textoInicial, alElegir) {
   buscar();
 }
 
+/* ---------- Libros sin conexión ----------
+   Cada libro que abres queda guardado en este aparato, así se puede leer sin internet.
+   Se mantienen los que estás leyendo, los abiertos en el último mes y los que marques en Detalles.
+   El avance, los subrayados y las notas se guardan aquí y se suben a Drive cuando vuelve la conexión. */
+const CACHE_LIBROS = 'libros-offline';
+const claveLibro = id => new URL('libro-offline/' + encodeURIComponent(id), location.href).href;
+let librosEnEquipo = new Set();
+let marcadosOffline = new Set(leerLocal('marcadosOffline') || []);
+const guardarMarcados = () => guardarLocal('marcadosOffline', [...marcadosOffline]);
+async function cargarLibrosEnEquipo() {
+  try { librosEnEquipo = new Set((await (await caches.open(CACHE_LIBROS)).keys()).map(r => decodeURIComponent(r.url.split('/libro-offline/')[1] || ''))); } catch {}
+}
+async function libroDelEquipo(l) {
+  try {
+    const r = await (await caches.open(CACHE_LIBROS)).match(claveLibro(l.id)); if (!r) return null;
+    // si en Drive hay una versión más nueva del archivo y hay internet, se baja de nuevo
+    if (r.headers.get('X-Modificado') !== String(l.modificado || '') && navigator.onLine) return null;
+    return await r.arrayBuffer();
+  } catch { return null; }
+}
+async function guardarEnEquipo(l, datos) {
+  try {
+    await (await caches.open(CACHE_LIBROS)).put(claveLibro(l.id), new Response(datos, { headers:{ 'Content-Type':'application/epub+zip', 'X-Modificado':String(l.modificado || '') } }));
+    librosEnEquipo.add(l.id);
+  } catch {}
+}
+async function quitarDelEquipo(id) { try { await (await caches.open(CACHE_LIBROS)).delete(claveLibro(id)); } catch {} librosEnEquipo.delete(id); }
+const debeQuedarse = l => marcadosOffline.has(l.id) || l.estado === 'leyendo' || Date.now() - (l.ultimoLeido || 0) < 30 * 864e5;
+async function limpiarEquipo() { for (const id of [...librosEnEquipo]) { const l = libros.get(id); if (!l || !debeQuedarse(l)) await quitarDelEquipo(id); } }
+async function bajarParaOffline(l) {
+  if (!navigator.onLine) throw new Error('No hay conexión');
+  if (!token) await pedirToken();
+  await guardarEnEquipo(l, await descargar(l.id));
+}
+function iconoEnEquipo() {
+  const s = el('span', { class:'enEquipo', title:'Disponible sin conexión', 'aria-label':'Disponible sin conexión', role:'img' });
+  s.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 V15 M7 10.5 L12 15.5 L17 10.5 M5 20 H19"></path></svg>';
+  return s;
+}
+/* Aviso cuando no hay internet; al volver, se sincroniza solo */
+function pintarConexion() {   // el aviso se ve unos segundos y se va, para no tapar la lectura
+  const a = $('avisoConexion'); a.classList.toggle('oculto', navigator.onLine);
+  clearTimeout(pintarConexion.t); if (!navigator.onLine) pintarConexion.t = setTimeout(() => a.classList.add('oculto'), 6000);
+}
+window.addEventListener('offline', pintarConexion);
+window.addEventListener('online', () => {
+  pintarConexion();
+  const sesion = leerLocal('sesion');
+  if (!token && sesion && sesion.vence > Date.now()) token = sesion.token;
+  if (token) sincronizarListaDrive().then(() => sincronizar()).catch(() => {});
+});
+
 /* ---------- Abrir y leer ---------- */
 async function abrirLibro(l, irA) {
   libroActual = l; ubicacionesListas = false;
@@ -1701,8 +1772,13 @@ async function abrirLibro(l, irA) {
   $('tituloLibro').textContent = l.titulo;
   $('progreso').disabled = true; $('porcentaje').textContent = '–';
   try {
-    if (!token) { $('cargando').textContent = 'Conectando con Drive…'; await pedirToken(); sincronizarListaDrive().catch(() => {}); }
-    const datos = await descargar(l.id);
+    if (!token && navigator.onLine) { $('cargando').textContent = 'Conectando con Drive…'; await pedirToken(); sincronizarListaDrive().catch(() => {}); }
+    let datos = await libroDelEquipo(l);
+    if (!datos) {
+      if (!navigator.onLine) throw new Error('este libro todavía no está guardado en el aparato. Ábrelo una vez con internet y después lo podrás leer sin conexión.');
+      datos = await descargar(l.id);
+      guardarEnEquipo(l, datos.slice(0));
+    }
     if (l.escaneado !== l.modificado) zipLocal(datos.slice(0)).then(z => escanear(l, z)).then(pintarPronto).catch(() => {});
     libro = ePub(datos);
     aplicarMargenes();
@@ -4823,9 +4899,12 @@ async function revisarAudioDisponible(l) {
     vocabulario = (await DB.leer('vocabulario')) || [];
     tiempos = unirTiempos((await DB.leer('tiempos')) || {}, {});
   } catch (e) { estado('No se pudo abrir el almacenamiento del dispositivo: ' + e.message, true); }
-  pintar();
+  await cargarLibrosEnEquipo();
+  pintar(); pintarConexion();
+  limpiarEquipo().then(pintar).catch(() => {});
   const sesion = leerLocal('sesion');
-  if (sesion && sesion.vence > Date.now()) {
+  if (!navigator.onLine) { if (sesion) token = sesion.token; }   // sin internet: se lee lo guardado y se sincroniza al volver
+  else if (sesion && sesion.vence > Date.now()) {
     token = sesion.token;            // sesión todavía vigente: entra sin preguntar
     sincronizarListaDrive().catch(() => { token = null; mostrarAccesoDrive(); });
   } else mostrarAccesoDrive();
