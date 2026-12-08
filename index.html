@@ -192,6 +192,14 @@
   .fila label { display:block; font-size:13px; color:var(--suave); margin-bottom:6px; }
   .opciones { display:flex; gap:8px; flex-wrap:wrap; }
   .opciones button.activo { border:2px solid var(--texto); }
+  .selectorLetra { width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid var(--borde); background:transparent; color:inherit; font-size:18px; text-align:left; }
+  .selectorLetra .flechaLetra { font-size:22px; opacity:.7; transition:transform .2s; }
+  .selectorLetra[aria-expanded=true] .flechaLetra { transform:rotate(90deg); }
+  .listaLetras { display:flex; flex-direction:column; margin-top:8px; border:1px solid var(--borde); border-radius:12px; max-height:52vh; overflow:auto; }
+  .listaLetras .grupoLetra { font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.7; padding:12px 16px 4px; }
+  .listaLetras button { display:flex; justify-content:space-between; align-items:baseline; gap:12px; width:100%; text-align:left; background:transparent; border:0; border-radius:0; padding:10px 16px; min-height:46px; color:inherit; font-size:19px; }
+  .listaLetras button small { font-family:'Nunito Sans', sans-serif; font-size:12px; opacity:.8; text-align:right; }
+  .listaLetras button.activo { background:rgba(232,155,176,.16); box-shadow:inset 3px 0 0 var(--acento); }
   input[type=range] { width:100%; }
   #indice ul { list-style:none; padding-left:0; margin:0; }
   #indice ul ul { padding-left:16px; }
@@ -850,8 +858,8 @@
         <button data-v="ciruela">Ciruela</button><button data-v="pergamino">Pergamino</button><button data-v="sepia">Sepia</button><button data-v="eink">E-ink</button><button data-v="noche">Modo noche</button>
       </div></div>
     <div class="fila"><label>Tipo de letra</label>
-      <div class="opciones" id="opLetra">
-      </div></div>
+      <button id="botonElegirLetra" class="selectorLetra" aria-expanded="false" aria-controls="opLetra"><span id="nombreLetra"></span><span aria-hidden="true" class="flechaLetra">›</span></button>
+      <div class="listaLetras oculto" id="opLetra" role="group" aria-label="Tipos de letra"></div></div>
     <div class="fila"><label>Tamaño: <span id="vTam"></span></label><input id="tam" type="range" min="60" max="300" step="5"></div>
     <div class="fila"><label>Interlineado: <span id="vInter"></span></label><input id="inter" type="range" min="1.2" max="2.2" step="0.1"></div>
     <div class="fila"><label>Márgenes: <span id="vMarg"></span></label><input id="marg" type="range" min="0" max="60" step="4"></div>
@@ -1911,6 +1919,23 @@ function palabraBajo(doc, x, y) {
   // el punto tiene que caer de verdad sobre la palabra (no en un margen o entre párrafos)
   return [...r.getClientRects()].some(c => x >= c.left - 8 && x <= c.right + 8 && y >= c.top - 6 && y <= c.bottom + 6) ? w : null;
 }
+/* Si el dedo queda en el espacio vacío de una línea corta (el final de un párrafo, un diálogo breve),
+   se toma la palabra más cercana de esa misma línea en vez de no hacer nada */
+function sobreLaLinea(doc, w, y) {
+  const r = doc.createRange(); r.setStart(w.n, w.a); r.setEnd(w.n, w.b);
+  return [...r.getClientRects()].some(c => y >= c.top - 6 && y <= c.bottom + 6);
+}
+function palabraCerca(doc, x, y, preferirIzq) {
+  const w = palabraEn(puntoEn(doc, x, y));
+  if (w && sobreLaLinea(doc, w, y)) return w;
+  for (let d = 12; d <= 420; d += 12) {
+    for (const dx of preferirIzq ? [-d, d] : [d, -d]) {
+      const w2 = palabraEn(puntoEn(doc, x + dx, y));
+      if (w2 && sobreLaLinea(doc, w2, y)) return w2;
+    }
+  }
+  return w;
+}
 function mismoOAntes(doc, p, q) {   // ¿p está antes que q (o en el mismo lugar)?
   try { const r = doc.createRange(); r.setStart(p.n, p.o); r.collapse(true); return r.comparePoint(q.n, q.o) >= 0; } catch { return true; }
 }
@@ -1960,7 +1985,9 @@ function empezarSeleccion(contents, x, y) {
 /* Arrastrar el dedo después de mantenerlo: la selección crece desde la primera palabra hasta donde está el dedo */
 function extenderHasta(x, y) {
   if (!selPropia) return;
-  const w = palabraEn(puntoEn(selPropia.doc, x, y)); if (!w) return;
+  const q = puntoEn(selPropia.doc, x, y);
+  const avanza = !q || mismoOAntes(selPropia.doc, selPropia.ancla, q);   // hacia adelante: buscar a la izquierda del dedo
+  const w = palabraCerca(selPropia.doc, x, y, avanza); if (!w) return;
   const p = { n:w.n, o:w.a };
   if (mismoOAntes(selPropia.doc, p, selPropia.ancla) && !(p.n === selPropia.ancla.n && p.o === selPropia.ancla.o)) { selPropia.ini = p; selPropia.fin = selPropia.anclaFin; }
   else { selPropia.ini = selPropia.ancla; selPropia.fin = { n:w.n, o:w.b }; }
@@ -1970,7 +1997,7 @@ function extenderHasta(x, y) {
 function moverExtremo(cual, x, y) {
   if (!selPropia) return;
   const f = selPropia.contents.window.frameElement.getBoundingClientRect();
-  const w = palabraEn(puntoEn(selPropia.doc, x - f.left, y - f.top)); if (!w) return;
+  const w = palabraCerca(selPropia.doc, x - f.left, y - f.top, cual === 'fin'); if (!w) return;
   if (cual === 'ini') {
     const p = { n:w.n, o:w.a };
     if (mismoOAntes(selPropia.doc, selPropia.fin, p)) return;   // no puede pasar al final
@@ -1982,8 +2009,15 @@ function moverExtremo(cual, x, y) {
   }
   dibujarSeleccion();
 }
+/* Una frase subrayada incluye su puntuación: el punto final, las comillas o el signo de pregunta */
+function sumarPuntuacion() {
+  const { ini, fin } = selPropia;
+  if (fin.n.nodeType === 3) { let o = fin.o; while (o < fin.n.data.length && /[.,;:!?…»”"’')\]]/.test(fin.n.data[o])) o++; selPropia.fin = { n:fin.n, o }; }
+  if (ini.n.nodeType === 3) { let o = ini.o; while (o > 0 && /[«“"‘'¿¡(\[—–-]/.test(ini.n.data[o - 1])) o--; selPropia.ini = { n:ini.n, o }; }
+}
 function terminarSeleccion() {
   if (!selPropia) return;
+  if (/\s/.test(rangoSel().toString().trim())) { sumarPuntuacion(); dibujarSeleccion(); }
   const r = rangoSel();
   const texto = r.toString().replace(/\s+/g, ' ').trim();
   let cfi = null; try { cfi = selPropia.contents.cfiFromRange(r); } catch {}
@@ -4940,23 +4974,24 @@ function avisoBreve(texto) {
 }
 /* Letras para leer: [nombre, valor CSS, familia de Google Fonts (null si ya viene en el teléfono)] */
 const ITAL = ':ital,wght@0,400;0,700;1,400';
+/* [nombre, valor CSS, familia en Google Fonts, grupo, descripción] */
 const FUENTES = [
-  ['Lora', 'Lora, Georgia, serif', 'Lora' + ITAL],
-  ['Literata', 'Literata, Georgia, serif', 'Literata' + ITAL],
-  ['EB Garamond', "'EB Garamond', Georgia, serif", 'EB+Garamond' + ITAL],
-  ['Crimson Pro', "'Crimson Pro', Georgia, serif", 'Crimson+Pro' + ITAL],
-  ['Libre Baskerville', "'Libre Baskerville', Georgia, serif", 'Libre+Baskerville' + ITAL],
-  ['Merriweather', 'Merriweather, Georgia, serif', 'Merriweather' + ITAL],
-  ['Alegreya', 'Alegreya, Georgia, serif', 'Alegreya' + ITAL],
-  ['Source Serif', "'Source Serif 4', Georgia, serif", 'Source+Serif+4' + ITAL],
-  ['Cormorant', "'Cormorant Garamond', Georgia, serif", 'Cormorant+Garamond' + ITAL],
-  ['IM Fell', "'IM Fell English', Georgia, serif", 'IM+Fell+English:ital@0;1'],
-  ['Atkinson', "'Atkinson Hyperlegible', sans-serif", 'Atkinson+Hyperlegible' + ITAL],
-  ['Nunito Sans', "'Nunito Sans', sans-serif", 'Nunito+Sans' + ITAL],
-  ['Georgia', 'Georgia, serif', null],
-  ['Palatino', "'Palatino Linotype', Palatino, serif", null],
-  ['Sans', 'system-ui, sans-serif', null],
-  ['Del libro', 'original', null]
+  ['Literata', 'Literata, Georgia, serif', 'Literata' + ITAL, 'Para leer', 'La más parecida a Kindle'],
+  ['Lora', 'Lora, Georgia, serif', 'Lora' + ITAL, 'Para leer', 'Cálida y redondeada'],
+  ['Source Serif', "'Source Serif 4', Georgia, serif", 'Source+Serif+4' + ITAL, 'Para leer', 'Sobria, de pantalla'],
+  ['Merriweather', 'Merriweather, Georgia, serif', 'Merriweather' + ITAL, 'Para leer', 'Firme, buena en letra chica'],
+  ['Crimson Pro', "'Crimson Pro', Georgia, serif", 'Crimson+Pro' + ITAL, 'Para leer', 'De libro impreso'],
+  ['EB Garamond', "'EB Garamond', Georgia, serif", 'EB+Garamond' + ITAL, 'Para leer', 'Clásica antigua'],
+  ['Libre Baskerville', "'Libre Baskerville', Georgia, serif", 'Libre+Baskerville' + ITAL, 'Para leer', 'Elegante y amplia'],
+  ['Alegreya', 'Alegreya, Georgia, serif', 'Alegreya' + ITAL, 'Para leer', 'Con aire caligráfico'],
+  ['Georgia', 'Georgia, serif', null, 'Para leer', 'Del sistema'],
+  ['Palatino', "'Palatino Linotype', Palatino, serif", null, 'Para leer', 'Del sistema'],
+  ['Cormorant', "'Cormorant Garamond', Georgia, serif", 'Cormorant+Garamond' + ITAL, 'Con carácter', 'La de los títulos del gabinete'],
+  ['IM Fell', "'IM Fell English', Georgia, serif", 'IM+Fell+English:ital@0;1', 'Con carácter', 'De imprenta antigua'],
+  ['Atkinson', "'Atkinson Hyperlegible', sans-serif", 'Atkinson+Hyperlegible' + ITAL, 'Sin serifa', 'Muy legible'],
+  ['Nunito Sans', "'Nunito Sans', sans-serif", 'Nunito+Sans' + ITAL, 'Sin serifa', 'Redonda y suave'],
+  ['Sans', 'system-ui, sans-serif', null, 'Sin serifa', 'Del sistema'],
+  ['Del libro', 'original', null, 'Original', 'La que trae el EPUB']
 ];
 /* El libro solo descarga la letra elegida, más Cormorant para los títulos del gabinete */
 function fuentesLector() {
@@ -4972,12 +5007,25 @@ function fuentesLector() {
   const vista = document.createElement('link'); vista.rel = 'stylesheet';
   vista.href = 'https://fonts.googleapis.com/css2?' + conGoogle.map(f => 'family=' + f[2].split(':')[0]).join('&') + '&text=' + encodeURIComponent(letras);
   document.head.appendChild(vista);
-  $('opLetra').replaceChildren(...FUENTES.map(([nombre, valor]) => {
-    const b = el('button', { text:nombre }); b.dataset.v = valor;
-    if (valor !== 'original') b.style.fontFamily = valor;
-    return b;
-  }));
+  const items = [];
+  FUENTES.forEach(([nombre, valor, , grupo, desc], i) => {
+    if (!i || FUENTES[i - 1][3] !== grupo) items.push(el('div', { class:'grupoLetra', text:grupo }));
+    const nom = el('span', { text:nombre }); if (valor !== 'original') nom.style.fontFamily = valor;
+    const b = el('button', {}, nom, el('small', { text:desc })); b.dataset.v = valor;
+    items.push(b);
+  });
+  $('opLetra').replaceChildren(...items);
 })();
+/* Un solo botón con la letra elegida; al tocarlo se abre la lista */
+function pintarBotonLetra() {
+  const f = FUENTES.find(x => x[1] === ajustes.letra) || FUENTES[0];
+  const n = $('nombreLetra'); n.textContent = f[0]; n.style.fontFamily = f[1] === 'original' ? '' : f[1];
+}
+function abrirListaLetras(abrir) {
+  $('opLetra').classList.toggle('oculto', !abrir); $('botonElegirLetra').setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  if (abrir) { const a = $('opLetra').querySelector('button.activo'); if (a) a.scrollIntoView({ block:'nearest' }); }
+}
+$('botonElegirLetra').onclick = () => abrirListaLetras($('opLetra').classList.contains('oculto'));
 function coloresLectura() { return COLORES[temaLibro()] || COLORES.ciruela; }
 const TAM_BASE_PX = 21;
 function cssLectura() {
@@ -5087,14 +5135,14 @@ function aplicarAjustes() {
   $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
   $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
   $('marg').value = ajustes.marg; $('vMarg').textContent = ajustes.marg + ' px';
-  marcarActivo('opTema', temaLibro()); marcarActivo('opLetra', ajustes.letra); marcarActivo('opPag', modoPaginas); marcarFlujo();
+  marcarActivo('opTema', temaLibro()); marcarActivo('opLetra', ajustes.letra); pintarBotonLetra(); marcarActivo('opPag', modoPaginas); marcarFlujo();
   guardarLocal('ajustes', ajustes);
 }
 function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
 document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => {
   if (b.dataset.v === 'noche') alternarNoche(); else elegirTemaLectura(b.dataset.v);
 });
-document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); });
+document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; ajustes.t = Date.now(); abrirListaLetras(false); aplicarAjustes(); programarSubida(); });
 $('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
