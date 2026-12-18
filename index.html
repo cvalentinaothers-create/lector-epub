@@ -400,7 +400,9 @@
   #lector[data-tema=noche] #barraInf .filaAcciones svg, #lector[data-tema=noche] #barraSup svg { color:#8E8078 !important; }
   #lector[data-tema=noche] #barraInf .filaInfo, #lector[data-tema=noche] #barraInf .etq, #lector[data-tema=noche] #capituloLibro { color:#8E8078 !important; }
   #lector[data-tema=noche] #botonFondo { border-color:#2E2530; }
-  #lector[data-tema=noche] #progreso { accent-color:#6E5F66; }
+  #lector[data-tema=noche] #progreso { -webkit-appearance:none; appearance:none; height:20px; background:linear-gradient(#3A3038, #3A3038) center / 100% 5px no-repeat; }
+  #lector[data-tema=noche] #progreso::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:#8E8078; }
+  #lector[data-tema=noche] #progreso::-moz-range-thumb { width:16px; height:16px; border:none; border-radius:50%; background:#8E8078; }
   html[data-color=gabinete] #progreso { accent-color:var(--acento); }
   html[data-color=gabinete] #barraSeleccion { background:#EADFCF; color:#2B2130; border:1px solid #C2A66B; box-shadow:0 10px 28px rgba(0,0,0,.4); }
   html[data-color=gabinete] #barraSeleccion .trad { color:#6E3B5C; }
