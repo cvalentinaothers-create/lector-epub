@@ -242,8 +242,16 @@
   #barraInf #botonNoche[aria-pressed=true] { background:#2E2530; border-color:var(--acento); color:#EADFCF; }
   #barraInf .etq { font-size:12px; color:var(--suave); }
   #barraInf .separa { width:1px; height:24px; background:var(--borde); }
-  #barraInf .muestraTema { width:32px; height:32px; border-radius:50%; padding:0; border:2px solid var(--borde); }
-  #barraInf .muestraTema.activo { border-color:var(--acento); box-shadow:0 0 0 2px var(--fondo) inset; }
+  #barraInf .muestraFondo { width:26px; height:26px; border-radius:50%; border:1px solid currentColor; flex:none; box-sizing:border-box; }
+  #botonFondo { display:flex; align-items:center; gap:8px; height:40px; padding:0 12px 0 7px; border-radius:20px; background:transparent; border:1px solid #6E3B5C; color:inherit; font-size:14px; }
+  #botonFondo .flechaFondo { transition:transform .15s; }
+  #botonFondo[aria-expanded=true] .flechaFondo { transform:rotate(180deg); }
+  #menuFondos { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; max-width:420px; width:100%; margin:0 auto; }
+  #menuFondos.oculto { display:none; }
+  #menuFondos .opcionFondo { display:flex; flex-direction:column; align-items:center; gap:5px; padding:6px 0; background:transparent; border:none; color:inherit; font-size:12px; }
+  #menuFondos .opcionFondo .muestraFondo { width:34px; height:34px; }
+  #menuFondos .opcionFondo.activo .muestraFondo { box-shadow:0 0 0 2px var(--barra), 0 0 0 4px #C2A66B; }
+  #menuFondos .opcionFondo.activo { font-weight:700; }
   #barraInf .botonLetra { width:40px; height:40px; border-radius:50%; padding:0; background:transparent; border:1px solid var(--borde); font-family:Lora, Georgia, serif; }
   #barraInf .filaAcciones { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
   #barraInf .filaAcciones button { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; padding:6px 0; }
@@ -376,14 +384,13 @@
   html[data-color=gabinete] #barraInf .filaAcciones svg { color:#C2A66B; }
   html[data-color=gabinete] #barraInf .filaInfo, html[data-color=gabinete] #barraInf .etq, html[data-color=gabinete] #capituloLibro { color:#C59BB9; }
   html[data-color=gabinete] #barraInf .botonLetra { border-color:#6E3B5C; }
-  html[data-color=gabinete] #barraInf .muestraTema.activo { border-color:var(--acento); }
   html[data-color=gabinete] #barraInf #botonNoche { border-color:#6E3B5C; }
   /* Fondo e-ink: el lector entero se ve como una pantalla de tinta electrónica, en grises */
   #lector[data-tema=eink] .barra { background:#F2F1EC !important; color:#1C1C1A !important; border-color:#1C1C1A !important; }
   #lector[data-tema=eink] #barraInf .filaAcciones svg, #lector[data-tema=eink] #barraSup svg { color:#1C1C1A !important; }
   #lector[data-tema=eink] #barraInf .filaInfo, #lector[data-tema=eink] #barraInf .etq, #lector[data-tema=eink] #capituloLibro { color:#55554F !important; }
-  #lector[data-tema=eink] #barraInf .botonLetra, #lector[data-tema=eink] #barraInf #botonNoche, #lector[data-tema=eink] #barraInf .muestraTema { border-color:#1C1C1A !important; color:#1C1C1A; }
-  #lector[data-tema=eink] #barraInf .muestraTema.activo { border-width:3px; border-style:double; }
+  #lector[data-tema=eink] #barraInf .botonLetra, #lector[data-tema=eink] #barraInf #botonNoche, #lector[data-tema=eink] #botonFondo { border-color:#1C1C1A !important; color:#1C1C1A; }
+  #lector[data-tema=eink] #menuFondos .activo .muestraFondo { box-shadow:0 0 0 2px #F2F1EC, 0 0 0 4px #1C1C1A; }
   #lector[data-tema=eink] #tituloLibro { font-family:Literata, Georgia, serif; }
   #lector[data-tema=eink] #progreso { accent-color:#1C1C1A; }
   #lector[data-tema=eink] #porcentaje { color:#1C1C1A !important; }
@@ -392,7 +399,10 @@
   #lector[data-tema=noche] .barra { background:#18141A !important; color:#B8A99A !important; border-color:#2E2530 !important; }
   #lector[data-tema=noche] #barraInf .filaAcciones svg, #lector[data-tema=noche] #barraSup svg { color:#8E8078 !important; }
   #lector[data-tema=noche] #barraInf .filaInfo, #lector[data-tema=noche] #barraInf .etq, #lector[data-tema=noche] #capituloLibro { color:#8E8078 !important; }
-  #lector[data-tema=noche] #progreso { accent-color:#6E5F66; }
+  #lector[data-tema=noche] #botonFondo { border-color:#2E2530; }
+  #lector[data-tema=noche] #progreso { -webkit-appearance:none; appearance:none; height:20px; background:linear-gradient(#3A3038, #3A3038) center / 100% 5px no-repeat; }
+  #lector[data-tema=noche] #progreso::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:#8E8078; }
+  #lector[data-tema=noche] #progreso::-moz-range-thumb { width:16px; height:16px; border:none; border-radius:50%; background:#8E8078; }
   html[data-color=gabinete] #progreso { accent-color:var(--acento); }
   html[data-color=gabinete] #barraSeleccion { background:#EADFCF; color:#2B2130; border:1px solid #C2A66B; box-shadow:0 10px 28px rgba(0,0,0,.4); }
   html[data-color=gabinete] #barraSeleccion .trad { color:#6E3B5C; }
@@ -815,12 +825,9 @@
     <div class="filaInfo"><span id="infoCapitulo"></span><span id="porcentaje">–</span></div>
     <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="Avance en el libro">
     <div class="filaInfo" id="filaRestante"><span id="restanteCap"></span><span id="restanteLibro"></span></div>
+    <div id="menuFondos" class="oculto" role="group" aria-label="Fondo de este libro"></div>
     <div class="filaTemas">
-      <span class="etq">Fondo</span>
-      <button class="muestraTema" data-tema="ciruela" aria-label="Fondo ciruela"></button>
-      <button class="muestraTema" data-tema="pergamino" aria-label="Fondo pergamino"></button>
-      <button class="muestraTema" data-tema="sepia" aria-label="Fondo sepia"></button>
-      <button class="muestraTema" data-tema="eink" aria-label="Fondo e-ink"></button>
+      <button id="botonFondo" aria-expanded="false" aria-controls="menuFondos"><span class="muestraFondo" aria-hidden="true"></span><span id="nombreFondo"></span><svg class="flechaFondo" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 L12 8 L19 15"></path></svg></button>
       <button id="botonNoche" aria-label="Modo noche" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5 A8 8 0 1 1 9.5 4 A6.5 6.5 0 0 0 20 14.5Z"></path></svg></button>
       <span class="separa"></span>
       <button class="botonLetra" id="letraMenos" aria-label="Letra más pequeña" style="font-size:14px">A</button>
@@ -855,10 +862,6 @@
 
   <div id="ajustes" class="panel oculto">
     <h2>Lectura <button data-cerrar>✕</button></h2>
-    <div class="fila"><label>Fondo de este libro</label>
-      <div class="opciones" id="opTema">
-        <button data-v="ciruela">Ciruela</button><button data-v="pergamino">Pergamino</button><button data-v="sepia">Sepia</button><button data-v="eink">E-ink</button><button data-v="noche">Modo noche</button>
-      </div></div>
     <div class="fila"><label>Tipo de letra</label>
       <button id="botonElegirLetra" class="selectorLetra" aria-expanded="false" aria-controls="opLetra"><span id="nombreLetra"></span><span aria-hidden="true" class="flechaLetra">›</span></button>
       <div class="listaLetras oculto" id="opLetra" role="group" aria-label="Tipos de letra"></div></div>
@@ -1948,7 +1951,7 @@ function pintarSubrayado(s) {
 }
 /* En e-ink los subrayados se ven grises, como en un lector de tinta; de noche, más tenues */
 function estiloSubrayado(s) {
-  const t = temaLibro(), oscuro = t === 'ciruela' || t === 'noche';
+  const t = temaLibro(), oscuro = !!coloresLectura().oscuro;
   const fill = t === 'eink' ? '#9A988F' : (COLORES_SUB[s.color] || COLORES_SUB.amarillo);
   return { fill, 'fill-opacity': t === 'noche' ? '0.2' : oscuro ? '0.3' : '0.38', 'mix-blend-mode': oscuro ? 'normal' : 'multiply' };
 }
@@ -2726,7 +2729,7 @@ function abrirApariencia() {
           mini.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
           return el('button', { class:'opcionVista' + (ajustes.vista === v ? ' activo' : ''), 'aria-pressed': ajustes.vista === v ? 'true' : 'false', onclick:() => guardar('vista', v) }, mini, el('span', { text:t }));
         }))),
-      el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El modo claro u oscuro es para la app; el fondo de cada libro (ciruela, pergamino, sepia o e-ink) y el modo noche se eligen dentro del lector.' }));
+      el('p', { style:'font-size:13px;color:var(--suave)', text:'Los cambios se ven al instante y se guardan también en la tablet. El modo claro u oscuro es para la app; el fondo de cada libro y el modo noche se eligen dentro del lector.' }));
   };
   pintarTodo();
   abrirHoja('Apariencia', caja);
@@ -5019,18 +5022,28 @@ $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remo
 $('abrirSubrayados').onclick = () => { cerrarPaneles(); verPestanaPanel('Subrayados'); $('indice').classList.remove('oculto'); };
 $('abrirBuscar').onclick = abrirBusquedaLibro;
 /* Temas y tamaño de letra desde el menú de abajo */
-document.querySelectorAll('.muestraTema').forEach(b => b.onclick = () => elegirTemaLectura(b.dataset.tema));
+function abrirFondos(abrir) { $('menuFondos').classList.toggle('oculto', !abrir); $('botonFondo').setAttribute('aria-expanded', abrir ? 'true' : 'false'); }
+$('botonFondo').onclick = () => abrirFondos($('menuFondos').classList.contains('oculto'));
+// al esconderse el menú de lectura, los fondos quedan cerrados para la próxima vez
+new MutationObserver(() => { if ($('lector').classList.contains('inmersivo')) abrirFondos(false); }).observe($('lector'), { attributes:true, attributeFilter:['class'] });
 $('botonNoche').onclick = () => alternarNoche();
 const cambiarLetra = d => { ajustes.tam = Math.max(60, Math.min(300, ajustes.tam + d)); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('letraMenos').onclick = () => cambiarLetra(-10);
 $('letraMas').onclick = () => cambiarLetra(10);
 function pintarMuestrasTema() {
-  const activo = temaDelLibro();
-  document.querySelectorAll('.muestraTema').forEach(b => {
-    b.style.background = COLORES[b.dataset.tema].bg;
+  const activo = temaDelLibro(), menu = $('menuFondos');
+  if (!menu.children.length) Object.entries(TEMAS_LECTURA).forEach(([tema, nombre]) => {
+    const m = el('span', { class:'muestraFondo', 'aria-hidden':'true' }); m.style.background = COLORES[tema].bg;
+    const b = el('button', { class:'opcionFondo', onclick:() => elegirTemaLectura(tema) }, m, el('span', { text:nombre }));
+    b.dataset.tema = tema; menu.appendChild(b);
+  });
+  menu.querySelectorAll('.opcionFondo').forEach(b => {
     const es = !modoNoche && b.dataset.tema === activo;
     b.classList.toggle('activo', es); b.setAttribute('aria-pressed', es ? 'true' : 'false');
   });
+  const nombre = modoNoche ? 'Noche' : TEMAS_LECTURA[activo];
+  $('botonFondo').querySelector('.muestraFondo').style.background = coloresLectura().bg;
+  $('nombreFondo').textContent = nombre; $('botonFondo').setAttribute('aria-label', 'Fondo del libro: ' + nombre);
   $('botonNoche').setAttribute('aria-pressed', modoNoche ? 'true' : 'false');
 }
 
@@ -5069,19 +5082,30 @@ function abrirBusquedaLibro() {
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
 /* ---------- Ajustes de lectura ---------- */
-const COLORES = { claro:{ bg:'#fbfaff', fg:'#24213a' }, sepia:{ bg:'#f4ecd8', fg:'#5b4636', titulo:'#8a5a2b' }, oscuro:{ bg:'#121212', fg:'#ddd' },
-  ciruela:{ bg:'#241A28', fg:'#EADFCF', titulo:'#C2A66B' }, pergamino:{ bg:'#EADFCF', fg:'#2B2130', titulo:'#6E3B5C' },
-  eink:{ bg:'#F2F1EC', fg:'#1C1C1A', titulo:'#1C1C1A', sobrio:true }, noche:{ bg:'#121014', fg:'#B8A99A', titulo:'#8E8078', sobrio:true } };
+/* bg: fondo de la página · fg: letra · titulo: títulos, ❦ y letra capital · oscuro: fondo oscuro · sobrio: sin adornos */
+const COLORES = {
+  pergamino:{ bg:'#EADFCF', fg:'#2B2130', titulo:'#6E3B5C' },
+  salvia:{ bg:'#DDE5D8', fg:'#26302A', titulo:'#47624F' },
+  rosa:{ bg:'#F3E1E1', fg:'#3A2430', titulo:'#8A3F5C' },
+  eink:{ bg:'#F2F1EC', fg:'#1C1C1A', titulo:'#1C1C1A' },
+  ciruela:{ bg:'#241A28', fg:'#EADFCF', titulo:'#C2A66B', oscuro:true },
+  bosque:{ bg:'#18231D', fg:'#DCE3D3', titulo:'#A9BF8F', oscuro:true },
+  tinta:{ bg:'#171E2B', fg:'#D9DEE8', titulo:'#D3A96A', oscuro:true },
+  cacao:{ bg:'#251B16', fg:'#E8D9C5', titulo:'#D08F6A', oscuro:true },
+  noche:{ bg:'#121014', fg:'#B8A99A', titulo:'#8E8078', oscuro:true, sobrio:true }
+};
 /* ---------- Fondo de lectura ----------
    La app tiene su propio modo oscuro o claro (Apariencia). Dentro del lector, cada libro guarda su fondo
    (ajustes.temasLibro, se sincroniza con la tablet). Los libros sin fondo propio usan el último que elegiste.
    El modo noche es aparte y solo de este aparato: pone todos los libros oscuros sin borrar el fondo de cada uno. */
-const TEMAS_LECTURA = { ciruela:'Ciruela', pergamino:'Pergamino', sepia:'Sepia', eink:'E-ink' };
+/* Fondos que se pueden elegir, en el orden del menú (4 claros arriba, 4 oscuros abajo) */
+const TEMAS_LECTURA = { pergamino:'Pergamino', salvia:'Salvia', rosa:'Rosa', eink:'E-ink', ciruela:'Ciruela', bosque:'Bosque', tinta:'Tinta', cacao:'Cacao' };
+const temaVigente = t => t === 'sepia' ? 'pergamino' : t;   // el sepia ya no existe: esos libros pasan a pergamino
 let modoNoche = !!leerLocal('noche');
 function temaDelLibro() {
-  const propio = libroActual && (ajustes.temasLibro || {})[libroActual.id];
+  const propio = temaVigente(libroActual && (ajustes.temasLibro || {})[libroActual.id]), ultimo = temaVigente(ajustes.lectura);
   if (TEMAS_LECTURA[propio]) return propio;
-  if (TEMAS_LECTURA[ajustes.lectura]) return ajustes.lectura;
+  if (TEMAS_LECTURA[ultimo]) return ultimo;
   return modoBiblioteca() === 'oscuro' ? 'ciruela' : 'pergamino';
 }
 const temaLibro = () => modoNoche ? 'noche' : temaDelLibro();
@@ -5243,7 +5267,7 @@ if (oscuroDelSistema) oscuroDelSistema.addEventListener('change', () => { aplica
 
 function aplicarAjustes() {
   // antes el sepia era un modo de toda la app; ahora es un fondo de lectura
-  if (ajustes.tema === 'sepia') { ajustes.tema = 'claro'; if (!ajustes.lectura) ajustes.lectura = 'sepia'; }
+  if (ajustes.tema === 'sepia') { ajustes.tema = 'claro'; if (!ajustes.lectura) ajustes.lectura = 'pergamino'; }
   const tema = temaActual();
   document.body.classList.toggle('oscuro', tema === 'oscuro');
   document.body.classList.remove('sepia');
@@ -5266,13 +5290,10 @@ function aplicarAjustes() {
   $('tam').value = ajustes.tam; $('vTam').textContent = ajustes.tam + '%';
   $('inter').value = ajustes.inter; $('vInter').textContent = ajustes.inter.toFixed(1);
   $('marg').value = ajustes.marg; $('vMarg').textContent = ajustes.marg + ' px';
-  marcarActivo('opTema', temaLibro()); marcarActivo('opLetra', ajustes.letra); pintarBotonLetra(); marcarActivo('opPag', modoPaginas); marcarFlujo();
+  marcarActivo('opLetra', ajustes.letra); pintarBotonLetra(); marcarActivo('opPag', modoPaginas); marcarFlujo();
   guardarLocal('ajustes', ajustes);
 }
 function marcarActivo(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activo', b.dataset.v === v)); }
-document.querySelectorAll('#opTema button').forEach(b => b.onclick = () => {
-  if (b.dataset.v === 'noche') alternarNoche(); else elegirTemaLectura(b.dataset.v);
-});
 document.querySelectorAll('#opLetra button').forEach(b => b.onclick = () => { ajustes.letra = b.dataset.v; ajustes.t = Date.now(); abrirListaLetras(false); aplicarAjustes(); programarSubida(); });
 $('tam').oninput = e => { ajustes.tam = parseInt(e.target.value, 10); ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
 $('inter').oninput = e => { ajustes.inter = Math.round(parseFloat(e.target.value) * 10) / 10; ajustes.t = Date.now(); aplicarAjustes(); programarSubida(); };
