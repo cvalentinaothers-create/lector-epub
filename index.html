@@ -895,6 +895,8 @@ let libro = null, rendition = null, libroActual = null, ubicacionesListas = fals
 
 /* ---------- Ajustes (se guardan en el dispositivo; la sincronización llega después) ---------- */
 const AJUSTES_BASE = { tema:'claro', modo:'auto', letra:'Georgia, serif', tam:100, inter:1.5, marg:20, vista:'grande', color:'lila' };
+// un aparato recién instalado (o con los datos borrados) toma los ajustes de Drive en su primera sincronización
+if (!leerLocal('ajustes') && !leerLocal('idDatos')) guardarLocal('aparatoNuevo', true);
 let ajustes = Object.assign({}, AJUSTES_BASE, leerLocal('ajustes') || {});
 function leerLocal(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
 function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -1786,12 +1788,17 @@ async function abrirLibro(l, irA) {
     libro = ePub(datos);
     aplicarMargenes();
     tocActual = -1; pasoPrevio = null; capituloDeUbicacion = null; tocPlano = [];
+    if (token && navigator.onLine) {   // trae la posición del otro aparato antes de mostrar la página (espera máximo 4 s)
+      $('cargando').textContent = 'Buscando dónde quedaste…';
+      await Promise.race([sincronizar(), new Promise(ok => setTimeout(ok, 4000))]);
+      if (libroActual !== l) return;
+    }
+    cfiVisto = null; abiertoDesde = Infinity;
     await montarVisor(irA || l.cfi || undefined);
     $('cargando').classList.add('oculto');
+    abiertoDesde = Date.now();
     hayActividad();
     revisarAudioDisponible(l);
-    if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
-    l.ultimoLeido = Date.now(); guardarLibro(l);
     libro.loaded.navigation.then(n => pintarIndice(n.toc));
     libro.loaded.metadata.then(m => { idiomaLibro = ((m && m.language) || 'en').slice(0, 2).toLowerCase(); }).catch(() => {});
     libro.locations.generate(CARACTERES_UBICACION).then(() => {
@@ -1830,6 +1837,17 @@ async function montarVisor(irA) {
 }
 
 let guardadoPendiente = null;
+let cfiVisto = null, abiertoDesde = 0;   // abrir un libro no cuenta como avanzar: solo cambiar de lugar
+let posicionDescartada = 0;
+function ofrecerPosicion(l, r) {
+  if (r.ul === posicionDescartada) return;
+  document.querySelectorAll('.avisoPosicion').forEach(x => x.remove());
+  const caja = el('div', { class:'avisoSiguiente avisoPosicion' },
+    el('div', { style:'flex:1;min-width:0;font-weight:700', text:'En el otro aparato vas' + (r.pct != null ? ' en ' + Math.round(r.pct) + '%' : ' en otra página') }),
+    el('button', { class:'principal', style:'width:auto', text:'Ir ahí', onclick:() => { caja.remove(); if (libroActual !== l) return; l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = r.ul; rendition.display(r.cfi); } }),
+    el('button', { text:'✕', 'aria-label':'Quedarme aquí', style:'border:none;background:none', onclick:() => { posicionDescartada = r.ul; caja.remove(); } }));
+  $('lector').append(caja);
+}
 function alMoverse(loc) {
   if (!loc || !loc.start || !libroActual) return;
   if (selPropia && !arrastrandoTirador) limpiarSeleccion();   // al cambiar de página la selección queda atrás
@@ -1855,11 +1873,15 @@ function alMoverse(loc) {
   $('piePct').textContent = pct != null ? Math.round(pct) + '%' : '';
   $('capituloLibro').textContent = cap; $('infoCapitulo').textContent = cap;
   const l = libroActual;
+  const avanzo = cfiVisto !== null && loc.start.cfi !== cfiVisto && Date.now() - abiertoDesde > 1200;
+  cfiVisto = loc.start.cfi;
+  actualizarBotonMarcador();
+  if (!avanzo) return;
   l.cfi = loc.start.cfi; if (pct != null) l.pct = pct; l.ultimoLeido = Date.now();
+  if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
   if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); l.terminado = Date.now(); ofrecerSiguiente(l); }
   clearTimeout(guardadoPendiente);
   guardadoPendiente = setTimeout(() => { guardarLibro(l); programarSubida(); }, 800);
-  actualizarBotonMarcador();
 }
 
 let tocPlano = [];
@@ -2993,10 +3015,10 @@ function mezclar(remoto) {
       Object.entries(r.ed || {}).forEach(([k, v]) => { l[k] = v; if (!l.editados.includes(k)) l.editados.push(k); });
       l.portadaPersonal = r.pp || null; l.calificacion = r.cal || null; if (r.fin) l.terminado = r.fin; l.tDatos = r.td; cambiosAqui = true;
     }
-    const abierto = libroActual && libroActual.id === id;
+    const abierto = libroActual && libroActual.id === id && !!rendition;   // mientras se está abriendo, todavía acepta lo remoto
     if ((r.ul || 0) > (l.ultimoLeido || 0) && !abierto) {
       l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = r.ul; cambiosAqui = true;
-    }
+    } else if (abierto && (r.ul || 0) > (l.ultimoLeido || 0) && r.cfi && r.cfi !== l.cfi) ofrecerPosicion(l, r);
     if ((r.hb || 0) > (l.hcBuscado || 0)) { l.hc = r.hc || null; l.hcBuscado = r.hb; cambiosAqui = true; }
     if ((r.at || 0) > (l.audioT || 0) && !(au && au.libroId === id)) { l.audioPos = r.ap; l.audioT = r.at; cambiosAqui = true; }
     if (r.m) {
@@ -3028,7 +3050,7 @@ function mezclar(remoto) {
   if (remoto.vocabulario && (remoto.vocabulario.t || 0) > (leerLocal('tVocab') || 0)) {
     vocabulario = remoto.vocabulario.lista || []; guardarLocal('tVocab', remoto.vocabulario.t); DB.escribir('vocabulario', vocabulario); cambiosAqui = true;
   }
-  if (remoto.ajustes && (remoto.ajustes.t || 0) > (ajustes.t || 0)) { ajustes = Object.assign({}, AJUSTES_BASE, remoto.ajustes); aplicarAjustes(); }
+  if (remoto.ajustes && (leerLocal('aparatoNuevo') || (remoto.ajustes.t || 0) > (ajustes.t || 0))) { ajustes = Object.assign({}, AJUSTES_BASE, remoto.ajustes); aplicarAjustes(); }
   if (remoto.tiempos) { const antes = JSON.stringify(tiempos); tiempos = unirTiempos(tiempos, remoto.tiempos); if (JSON.stringify(tiempos) !== antes) DB.escribir('tiempos', tiempos); }
 
   // armar lo que se sube: lo de aquí + lo remoto de libros que este dispositivo aún no conoce
@@ -3067,8 +3089,13 @@ async function subirDatos(salida) {
   }
 }
 
-async function sincronizar() {
-  if (!token || subiendo) return;
+let sincroEnCurso = null;
+function sincronizar() {
+  if (!token) return Promise.resolve();
+  if (!subiendo) sincroEnCurso = hacerSincronizacion();
+  return sincroEnCurso;
+}
+async function hacerSincronizacion() {
   subiendo = true;
   try {
     const { cambiosAqui, salida } = mezclar(await leerDatosRemotos());
@@ -3078,6 +3105,7 @@ async function sincronizar() {
       if ($('lector').classList.contains('oculto')) pintar();
     }
     await subirDatos(salida);
+    guardarLocal('aparatoNuevo', false);
     ultimaSync = Date.now();
   } catch (e) { console.warn('No se pudo sincronizar', e); }
   subiendo = false;
@@ -5325,7 +5353,6 @@ $('marg').oninput = e => { ajustes.marg = parseInt(e.target.value, 10); ajustes.
 if (!ajustes.gabinete) {
   ajustes.gabinete = 1; ajustes.color = 'gabinete'; ajustes.modo = 'manual'; ajustes.tema = 'oscuro';
   if (!ajustes.letra || ajustes.letra === 'Georgia, serif') ajustes.letra = 'Lora, Georgia, serif';
-  ajustes.t = Date.now();
 }
 aplicarAjustes();
 
