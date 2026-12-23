@@ -5209,7 +5209,8 @@ function cssLectura() {
     body img, body svg:not([width="0"]):not([height="0"]) {
       max-width: 100% !important; max-height: ${altoImg}px !important; width: auto !important; height: auto !important;
       object-fit: contain; display: block !important; float: none !important;
-      margin-left: auto !important; margin-right: auto !important; break-inside: avoid; }
+      margin-left: auto !important; margin-right: auto !important; break-inside: avoid;
+      ${c.oscuro ? 'filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen;' : 'mix-blend-mode: multiply;'} }
     body figure, body p:has(> img:only-child), body div:has(> img:only-child),
     body p:has(> svg:only-child), body div:has(> svg:only-child) {
       text-align: center !important; text-indent: 0 !important; width: auto !important; max-width: 100% !important;
