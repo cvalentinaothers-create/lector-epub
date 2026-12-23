@@ -4933,10 +4933,18 @@ function faltaUltimaPagina() {
   const doc = v.contents.document, c = m.container;
   const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT); let ult = null, n;
   while ((n = w.nextNode())) if (n.textContent.trim()) ult = n;
-  if (!ult) return false;
-  const r = doc.createRange(); r.selectNodeContents(ult);
-  const cajas = r.getClientRects(); if (!cajas.length) return false;
-  const fin = cajas[cajas.length - 1];
+  // lo último del capítulo puede ser una imagen (sin texto después): también cuenta
+  const imgs = doc.querySelectorAll('img, svg'); const ultImg = imgs.length ? imgs[imgs.length - 1] : null;
+  let fin = null;
+  if (ult) {
+    const r = doc.createRange(); r.selectNodeContents(ult);
+    const cajas = r.getClientRects(); if (cajas.length) fin = cajas[cajas.length - 1];
+  }
+  if (ultImg) {
+    const b = ultImg.getBoundingClientRect();
+    if (b.width && b.height && (!fin || b.right > fin.right)) fin = b;
+  }
+  if (!fin) return false;
   const vistaHasta = c.scrollLeft - v.element.offsetLeft + c.offsetWidth;   // hasta dónde se ve, medido dentro del capítulo
   if (fin.left < vistaHasta - 2) return false;   // la última línea ya está a la vista (o atrás)
   const paso = m.layout.delta, necesario = Math.ceil((fin.right + 1) / paso) * paso;
@@ -5195,9 +5203,22 @@ function cssLectura() {
     body h1 + p::first-letter, body h2 + p::first-letter, body h3 + p::first-letter {
       float: left; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 3.3em; line-height: .8;
       padding: .1em .1em 0 0; color: ${c.titulo || c.fg}; }`;
+  // imágenes: nunca más anchas ni más altas que la página, centradas y sin partirse entre dos páginas
+  const altoImg = Math.round((window.innerHeight || 800) * 0.8);
+  const imagenes = `
+    body img, body svg:not([width="0"]):not([height="0"]) {
+      max-width: 100% !important; max-height: ${altoImg}px !important; width: auto !important; height: auto !important;
+      object-fit: contain; display: block !important; float: none !important;
+      margin-left: auto !important; margin-right: auto !important; break-inside: avoid; }
+    body figure, body p:has(> img:only-child), body div:has(> img:only-child),
+    body p:has(> svg:only-child), body div:has(> svg:only-child) {
+      text-align: center !important; text-indent: 0 !important; width: auto !important; max-width: 100% !important;
+      margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important;
+      break-inside: avoid; }`;
   return `
     html, body { background: ${c.bg} !important; color: ${c.fg} !important; }
     html { font-size: ${px}px !important; -webkit-text-size-adjust: 100% !important; }
+    ${imagenes}
     body { font-size: ${px}px !important; line-height: ${ajustes.inter} !important; }
     body p, body div, body span, body li, body blockquote, body a, body em, body i, body b,
     body strong, body small, body td, body th, body dd, body dt, body section, body article {
