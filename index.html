@@ -2365,12 +2365,12 @@ function abrirTraduccion() {
     try {
       const [t, defs] = await Promise.all([esPalabra ? traducirTexto(texto, de, a) : traducirLargo(texto, de, a).then(p => ({ principal:p, otras:[] })), esPalabra ? definiciones(texto, de) : Promise.resolve([])]);
       ultima = t.principal;
-      res.replaceChildren(
+      res.replaceChildren(...[
         el('div', { class:'traduccion', text:t.principal }),
         t.otras.length ? el('div', { style:'font-size:13px;color:var(--suave);margin-top:6px', text:'También: ' + t.otras.join(' · ') }) : null,
         ...defs.map(d => el('div', { style:'margin-top:12px' },
           el('div', { style:'font-size:12px;color:var(--suave);text-transform:lowercase', text:d.tipo + ' (definición en inglés)' }),
-          ...d.defs.map(x => el('div', { style:'font-size:14px;margin-top:3px', text:'• ' + x })))));
+          ...d.defs.map(x => el('div', { style:'font-size:14px;margin-top:3px', text:'• ' + x }))))].filter(Boolean));
     } catch (e) {
       res.replaceChildren(el('p', { class:'error', text:'No se pudo traducir. Revisa tu conexión a internet.' }));
     }
