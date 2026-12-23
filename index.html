@@ -1802,7 +1802,7 @@ async function abrirLibro(l, irA) {
     $('botonRecap').classList.toggle('oculto', !l.saga);
     ofrecerRecap(l);
     libro.loaded.navigation.then(n => pintarIndice(n.toc));
-    libro.loaded.metadata.then(m => { idiomaLibro = ((m && m.language) || 'en').slice(0, 2).toLowerCase(); }).catch(() => {});
+    libro.loaded.metadata.then(m => { idiomaLibro = ((m && m.language) || 'en').slice(0, 2).toLowerCase(); if (l.idioma !== idiomaLibro) { l.idioma = idiomaLibro; guardarLibro(l); } }).catch(() => {});
     libro.locations.generate(CARACTERES_UBICACION).then(() => {
       ubicacionesListas = true; $('progreso').disabled = false; prepararTiempoRestante();
       const loc = rendition && rendition.currentLocation(); if (loc && loc.start) alMoverse(loc);
@@ -2290,6 +2290,10 @@ let idiomaLibro = 'en';
 function limpiarHtml(h) { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); }
 
 async function traducirTexto(texto, de, a) {
+  if (configHC().url) try {
+    const d = await llamarPuente({ accion:'traducir', texto:texto.slice(0, 1500), de, a });
+    if (d.traduccion) return { principal:d.traduccion, otras:[] };
+  } catch {}   // puente antiguo o sin conexión: se usa el otro servicio
   const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(texto.slice(0, 480)) + '&langpair=' + de + '|' + a;
   const d = await (await fetch(url)).json();
   const principal = d.responseData && d.responseData.translatedText;
@@ -2312,7 +2316,7 @@ async function traducirLargo(texto, de, a) {
   cacheTraducciones.set(clave, res); return res;
 }
 /* Las citas se traducen al español; si el libro ya está en español, al inglés */
-function idiomasCita() { const de = IDIOMAS[idiomaLibro] ? idiomaLibro : 'en'; return { de, a:de === 'es' ? 'en' : 'es' }; }
+function idiomasCita(l) { const id = l ? (l.idioma || (l === libroActual ? idiomaLibro : 'en')) : idiomaLibro; const de = IDIOMAS[id] ? id : 'en'; return { de, a:de === 'es' ? 'en' : 'es' }; }
 async function definiciones(palabra, idioma) {
   try {
     const d = await (await fetch('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(palabra.toLowerCase()))).json();
@@ -2320,6 +2324,19 @@ async function definiciones(palabra, idioma) {
   } catch { return []; }
 }
 
+/* La oración que rodea a la palabra seleccionada */
+function fraseDe(sel, palabra) {
+  try {
+    const rango = sel.contents.range(sel.cfi);
+    let n = rango.startContainer; if (n.nodeType === 3) n = n.parentNode;
+    const bloque = n.closest('p,li,blockquote,div,body') || n;
+    const antes = rango.cloneRange(); antes.selectNodeContents(bloque); antes.setEnd(rango.startContainer, rango.startOffset);
+    const t = bloque.textContent, pos = antes.toString().length;
+    const ini = Math.max(...['.', '!', '?', '…'].map(c => t.lastIndexOf(c, pos - 1))) + 1;
+    const fin = t.slice(pos + palabra.length).search(/[.!?…]/);
+    return t.slice(ini, fin < 0 ? t.length : pos + palabra.length + fin + 1).replace(/\s+/g, ' ').trim().slice(0, 500);
+  } catch { return ''; }
+}
 function abrirTraduccion() {
   if (!seleccionActual) return;
   const sel = seleccionActual;
@@ -2333,12 +2350,20 @@ function abrirTraduccion() {
     ...Object.entries(IDIOMAS).map(([k, n]) => el('option', { value:k, text:n })));
   deSel.value = de;
   let ultima = '';
+  const sentido = el('div', { style:'margin-top:12px;white-space:pre-wrap' });
+  const frase = esPalabra ? fraseDe(sel, texto) : '';
+  const verSentido = frase ? el('button', { class:'mini', style:'margin-top:10px', text:'✦ Qué significa en esta frase', onclick:async () => {
+    if (!claveIA()) { configurarIA(); return; }
+    sentido.textContent = 'Pensando…';
+    try { sentido.textContent = await pedirIA('Explica en español, en texto plano y máximo 60 palabras, qué significa la palabra dentro de la frase dada y da su mejor traducción ahí.', 'Idioma: ' + IDIOMAS[de] + '\nPalabra: ' + texto + '\nFrase: ' + frase); }
+    catch (e) { sentido.textContent = 'No se pudo: ' + e.message; }
+  } }) : null;
   const traducir = async () => {
     selector.replaceChildren(...Object.entries(IDIOMAS).filter(([k]) => k !== de).map(([k, n]) =>
       el('button', { class: k === a ? 'activo' : '', text:'→ ' + n, onclick:() => { a = k; guardarLocal('idiomaDestino', a); traducir(); } })));
     res.replaceChildren(el('p', { style:'color:var(--suave)', text:'Traduciendo…' }));
     try {
-      const [t, defs] = await Promise.all([traducirTexto(texto, de, a), esPalabra ? definiciones(texto, de) : Promise.resolve([])]);
+      const [t, defs] = await Promise.all([esPalabra ? traducirTexto(texto, de, a) : traducirLargo(texto, de, a).then(p => ({ principal:p, otras:[] })), esPalabra ? definiciones(texto, de) : Promise.resolve([])]);
       ultima = t.principal;
       res.replaceChildren(
         el('div', { class:'traduccion', text:t.principal }),
@@ -2356,6 +2381,7 @@ function abrirTraduccion() {
     el('blockquote', { class:'cita', text:texto }),
     el('div', { style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px' }, deSel, selector),
     res,
+    verSentido, sentido,
     el('div', { class:'acciones' },
       esPalabra ? el('button', { text:'WordReference', onclick:() => window.open('https://www.wordreference.com/' + parWR[de][a] + '/' + encodeURIComponent(texto), '_blank') }) : null,
       el('button', { text:'Guardar palabra', onclick:e => {
@@ -3736,7 +3762,7 @@ function crearImagenCita(texto, l, estilo) {
   };
   const area = el('textarea', { rows:'3', class:'areaCita', 'aria-label':'Texto de la cita' }); area.value = texto;
   // idioma: la cita original o traducida (posteas en español aunque leas en inglés)
-  const { de, a } = idiomasCita();
+  const { de, a } = idiomasCita(l);
   let original = texto, idioma = 'original';
   const avisoTrad = el('p', { class:'notaEstad' });
   const grupoIdioma = el('div', { class:'opciones' });
@@ -4076,7 +4102,7 @@ function abrirCompartir() {
   const caja = el('div');
   const cv = el('canvas', { class:'vistaCita vistaPantalla', role:'img', 'aria-label':'Vista previa de la imagen' });
   const aviso = el('p', { class:'notaEstad' });
-  const { de, a } = idiomasCita();
+  const { de, a } = idiomasCita(l);
   // los subrayados se pueden mostrar traducidos
   const datosListos = async (tipo) => {
     const d = datos();

@@ -17,6 +17,9 @@ function doGet(e) {
     if (p.accion === 'probar') {
       return responder({ ok: true, resultado: buscar('The Name of the Wind', 'Patrick Rothfuss') });
     }
+    if (p.accion === 'traducir') {
+      return responder({ ok: true, traduccion: LanguageApp.translate(p.texto || '', p.de || '', p.a || 'es') });
+    }
     if (p.accion === 'lote') {
       const libros = JSON.parse(p.libros || '[]').slice(0, 20);
       const res = [];
