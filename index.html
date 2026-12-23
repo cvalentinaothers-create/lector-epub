@@ -855,7 +855,7 @@
     <h2><span class="pestanas">
       <button id="ppIndice" class="activo">Índice</button><button id="ppSubrayados">Subrayados</button><button id="ppMarcadores">Marcadores</button>
     </span><button data-cerrar aria-label="Cerrar">✕</button></h2>
-    <div id="cajaIndice"><div id="listaIndice"></div></div>
+    <div id="cajaIndice"><button id="botonRecap" class="oculto" style="width:100%;margin-bottom:10px">✦ ¿Qué pasó antes?</button><div id="listaIndice"></div></div>
     <div id="cajaSubrayados" class="oculto"><div id="listaSubrayados"></div></div>
     <div id="cajaMarcadores" class="oculto"><div id="listaMarcadores"></div></div>
   </div>
@@ -1799,6 +1799,8 @@ async function abrirLibro(l, irA) {
     abiertoDesde = Date.now();
     hayActividad();
     revisarAudioDisponible(l);
+    $('botonRecap').classList.toggle('oculto', !l.saga);
+    ofrecerRecap(l);
     libro.loaded.navigation.then(n => pintarIndice(n.toc));
     libro.loaded.metadata.then(m => { idiomaLibro = ((m && m.language) || 'en').slice(0, 2).toLowerCase(); }).catch(() => {});
     libro.locations.generate(CARACTERES_UBICACION).then(() => {
@@ -3123,6 +3125,107 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function cambioUsuario(l) { l.tDatos = Date.now(); programarSubida(); return guardarLibro(l); }
+
+/* ---------- Recap de sagas: resumen con IA (Gemini) hecho a partir de tus propios EPUB ---------- */
+const MODELOS_IA = ['gemini-3.8-flash', 'gemini-flash-latest'];
+const claveIA = () => (ajustes.ia || '').trim();
+async function pedirIA(instruccion, texto) {
+  let ultimo = 'sin respuesta';
+  for (const modelo of MODELOS_IA) {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {
+      method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key':claveIA() },
+      body:JSON.stringify({ systemInstruction:{ parts:[{ text:instruccion }] }, contents:[{ role:'user', parts:[{ text:texto }] }] }) });
+    if (res.status === 404) { ultimo = 'el modelo de IA ya no está disponible'; continue; }
+    if (res.status === 429) throw new Error('llegaste al límite gratuito de la IA. Espera un minuto (o hasta mañana) e inténtalo de nuevo.');
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error('la IA rechazó la solicitud (' + res.status + '). Revisa la clave.');
+    if (!res.ok) throw new Error('la IA respondió ' + res.status);
+    const d = await res.json();
+    const salida = (((d.candidates || [])[0] || {}).content || {}).parts;
+    const t = (salida || []).filter(x => !x.thought).map(x => x.text || '').join('').trim();
+    if (!t) throw new Error('la IA no devolvió texto');
+    return t;
+  }
+  throw new Error(ultimo);
+}
+/* Texto de un EPUB en orden de lectura; "hasta" deja fuera desde esa sección (para no adelantar nada) */
+async function textoDeEpub(datos, hasta) {
+  const zip = await JSZip.loadAsync(datos);
+  const xml = async ruta => new DOMParser().parseFromString(await zip.file(ruta).async('string'), 'application/xml');
+  const opfRuta = (await xml('META-INF/container.xml')).getElementsByTagName('rootfile')[0].getAttribute('full-path');
+  const opf = await xml(opfRuta), base = opfRuta.includes('/') ? opfRuta.slice(0, opfRuta.lastIndexOf('/') + 1) : '';
+  const items = {}; [...opf.getElementsByTagName('item')].forEach(i => { items[i.getAttribute('id')] = i.getAttribute('href'); });
+  let refs = [...opf.getElementsByTagName('itemref')];
+  if (hasta != null) refs = refs.slice(0, hasta);
+  const partes = [];
+  for (const ref of refs) {
+    const href = items[ref.getAttribute('idref')]; if (!href) continue;
+    const f = zip.file(decodeURIComponent(new URL(href, 'http://z/' + base).pathname.slice(1))); if (!f) continue;
+    const doc = new DOMParser().parseFromString(await f.async('string'), 'text/html');
+    if (doc.body) partes.push(doc.body.textContent.replace(/\s+/g, ' ').trim());
+  }
+  return partes.join('\n\n').slice(0, 1500000);
+}
+const tomosAnteriores = l => (l.saga && l.num != null) ? tomosDeSaga(l.saga).filter(t => t.num != null && t.num < l.num && t.id !== l.id) : [];
+const INSTRUCCION_RECAP = 'Eres una ayuda de memoria para quien lee una saga. Responde en español, en texto plano sin markdown. ' +
+  'Usa únicamente el texto entregado: no agregues nada que sepas por otras fuentes ni adelantes lo que pasa después. ' +
+  'Escribe: "Qué pasó" (lo esencial, en orden), "Personajes" (quién es cada uno) y "Cómo quedó todo" (asuntos abiertos al final del texto). Máximo 450 palabras.';
+async function resumirTomo(t, hasta, rehacer) {
+  const llave = 'resumen:' + t.id + (hasta != null ? ':' + hasta : '');
+  const guardado = !rehacer && await DB.leer(llave);
+  if (guardado) return guardado;
+  let datos = await libroDelEquipo(t);
+  if (!datos) {
+    if (!token) await pedirToken();
+    datos = await descargar(t.id);
+  }
+  const texto = await textoDeEpub(datos, hasta);
+  if (texto.length < 500) throw new Error('todavía no hay suficiente texto para resumir');
+  const res = await pedirIA(INSTRUCCION_RECAP, 'Libro: ' + t.titulo + '\n\n' + texto);
+  await DB.escribir(llave, res);
+  return res;
+}
+function configurarIA(despues) {
+  const campo = el('input', { type:'password', value:claveIA(), placeholder:'Pega aquí tu clave', autocomplete:'off' });
+  abrirHoja('Activar la IA',
+    el('p', { text:'Crea una clave gratuita en aistudio.google.com/apikey y pégala aquí. Se guarda con tus datos en tu Drive.' }),
+    el('p', { class:'notaEstad', text:'En el plan gratuito, Google puede usar lo que se envía (el texto del libro) para mejorar sus productos.' }),
+    el('div', { class:'campo' }, campo),
+    el('div', { class:'acciones' }, el('button', { class:'principal', text:'Guardar', onclick:() => {
+      ajustes.ia = campo.value.trim(); ajustes.t = Date.now(); guardarLocal('ajustes', ajustes); programarSubida();
+      cerrarHoja(); if (claveIA() && despues) despues();
+    } })));
+}
+function abrirRecap(l) {
+  cerrarPaneles();
+  if (!claveIA()) { configurarIA(() => abrirRecap(l)); return; }
+  const previos = tomosAnteriores(l);
+  const loc = libroActual === l && rendition && rendition.currentLocation();
+  const hasta = loc && loc.start ? loc.start.index : 0;
+  const res = el('div', { style:'white-space:pre-wrap;line-height:1.5;max-height:50vh;overflow:auto' });
+  let pedido = 0;
+  const mostrar = async (t, corte) => {
+    const n = ++pedido;
+    res.textContent = 'Leyendo y resumiendo… puede tardar un minuto.';
+    try { const texto = await resumirTomo(t, corte); if (n === pedido) res.textContent = texto; }
+    catch (e) { if (n === pedido) res.textContent = 'No se pudo: ' + e.message; }
+  };
+  abrirHoja('¿Qué pasó antes?',
+    el('div', { class:'opciones', style:'flex-wrap:wrap' },
+      ...previos.map(t => el('button', { text:'Tomo ' + t.num, onclick:() => mostrar(t) })),
+      hasta > 0 ? el('button', { text:'Lo que va de este', onclick:() => mostrar(l, hasta) }) : null),
+    res,
+    el('div', { class:'acciones' }, el('button', { text:'Cambiar clave', onclick:() => configurarIA(() => abrirRecap(l)) })));
+  if (previos.length) mostrar(previos[previos.length - 1]);
+  else res.textContent = hasta > 0 ? 'Elige qué quieres recordar.' : 'Todavía no hay nada anterior que resumir.';
+}
+function ofrecerRecap(l) {
+  if (!tomosAnteriores(l).length || (l.pct || 0) > 3) return;
+  const caja = el('div', { class:'avisoSiguiente avisoRecap' },
+    el('div', { style:'flex:1;min-width:0;font-weight:700', text:'¿Recordar qué pasó antes?' }),
+    el('button', { class:'principal', style:'width:auto', text:'Ver', onclick:() => { caja.remove(); abrirRecap(l); } }),
+    el('button', { text:'✕', 'aria-label':'Cerrar aviso', style:'border:none;background:none', onclick:() => caja.remove() }));
+  $('lector').append(caja);
+}
 
 /* ---------- Aviso del tomo siguiente ---------- */
 function tomoSiguiente(l) {
@@ -5053,6 +5156,7 @@ document.addEventListener('keydown', teclas);
 
 /* ---------- Paneles ---------- */
 function cerrarPaneles() { $('indice').classList.add('oculto'); $('ajustes').classList.add('oculto'); $('panelAudio').classList.add('oculto'); }
+$('botonRecap').onclick = () => { if (libroActual) abrirRecap(libroActual); };
 $('abrirIndice').onclick = () => { cerrarPaneles(); verPestanaPanel('Indice'); $('indice').classList.remove('oculto'); };
 $('abrirAjustes').onclick = () => { cerrarPaneles(); $('ajustes').classList.remove('oculto'); };
 $('abrirSubrayados').onclick = () => { cerrarPaneles(); verPestanaPanel('Subrayados'); $('indice').classList.remove('oculto'); };
