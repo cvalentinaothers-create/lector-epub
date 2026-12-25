@@ -1889,9 +1889,21 @@ function alMoverse(loc) {
 let tocPlano = [];
 function pintarIndice(toc) {
   tocPlano = [];
+  // muchos libros guardan el índice en una subcarpeta: sus enlaces se convierten a la ruta que usa el libro
+  const base = (libro.packaging && (libro.packaging.navPath || libro.packaging.ncxPath)) || '';
+  const corregir = href => {
+    const [ruta, ancla] = String(href || '').split('#'), cola = ancla ? '#' + ancla : '';
+    const desdeIndice = decodeURIComponent(new URL(ruta || base.split('/').pop(), 'http://z/' + base).pathname.slice(1));
+    const secciones = libro.spine.spineItems, archivo = desdeIndice.split('/').pop();
+    const s = secciones.find(x => decodeURIComponent(x.href) === desdeIndice)
+      || secciones.find(x => decodeURIComponent(x.href) === decodeURIComponent(ruta))
+      || secciones.find(x => decodeURIComponent(x.href).split('/').pop() === archivo);
+    return s ? s.href + cola : href;
+  };
   const armar = items => {
     const ul = document.createElement('ul');
     items.forEach(it => {
+      it.href = corregir(it.href);
       tocPlano.push(it);
       const li = document.createElement('li');
       const a = document.createElement('a'); a.href = '#'; a.textContent = it.label.trim();
