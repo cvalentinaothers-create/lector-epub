@@ -1793,6 +1793,7 @@ async function abrirLibro(l, irA) {
       await Promise.race([sincronizar(), new Promise(ok => setTimeout(ok, 4000))]);
       if (libroActual !== l) return;
     }
+    clearTimeout(trasCambioTamano); lugarAntes = null;
     cfiVisto = null; abiertoDesde = Infinity;
     await montarVisor(irA || l.cfi || undefined);
     $('cargando').classList.add('oculto');
@@ -1833,9 +1834,49 @@ async function montarVisor(irA) {
   rendition.on('selected', alSeleccionar);
   $('lector').classList.toggle('continuo', esContinuo());
   await rendition.display(irA);
+  if (irA) await volverAlAsentarse(irA);
+  if (!esContinuo()) rendition.on('resized', alCambiarTamano);
   pintarTodasLasMarcas();
   if (esContinuo() && rendition.manager && rendition.manager.container) rendition.manager.container.addEventListener('scroll', revisarFinCapitulo, { passive:true });
   revisarFinCapitulo();
+}
+
+/* La letra termina de cargar después de mostrar la página y el texto se corre:
+   cuando ya está todo en su sitio, se vuelve al lugar guardado. */
+let trasCambioTamano = null, lugarAntes = null;
+/* Si cambia el tamaño de la pantalla (girar, barra del navegador) no se guarda nada hasta volver al mismo lugar */
+function alCambiarTamano() {
+  if (!libroActual) return;
+  const loc = rendition.location;
+  if (!lugarAntes && loc && loc.start) {
+    const visto = { start:loc.start, end:loc.end };
+    lugarAntes = seVeElGuardado(visto, libroActual.cfi) ? libroActual.cfi : loc.start.cfi;
+  }
+  abiertoDesde = Infinity; cfiVisto = null;
+  const esta = rendition;
+  clearTimeout(trasCambioTamano);
+  trasCambioTamano = setTimeout(async () => {
+    try { if (rendition === esta && lugarAntes) await volverAlAsentarse(lugarAntes); } catch {}
+    lugarAntes = null; abiertoDesde = Date.now();
+  }, 500);
+}
+async function volverAlAsentarse(destino) {
+  const esta = rendition;
+  const espera = ms => new Promise(ok => setTimeout(ok, ms));
+  const listas = esta.getContents().map(async c => {
+    const doc = c.document, hoja = doc.getElementById('fuentes-lector');
+    if (hoja && !hoja.sheet) await new Promise(ok => { hoja.addEventListener('load', ok); hoja.addEventListener('error', ok); });
+    doc.body.getBoundingClientRect();   // obliga a acomodar el texto, así pide las letras que faltan
+    if (doc.fonts) await doc.fonts.ready;
+  });
+  await Promise.race([Promise.all(listas), espera(3000)]);
+  await espera(150);   // deja que se vuelva a medir el capítulo
+  if (rendition === esta) await esta.display(destino);
+}
+/* true si el lugar guardado está en la página que se ve (con páginas; al deslizar no aplica) */
+function seVeElGuardado(loc, cfi) {
+  if (esContinuo() || !cfi || !loc.end) return false;
+  try { const c = new ePub.CFI(); return c.compare(cfi, loc.start.cfi) >= 0 && c.compare(cfi, loc.end.cfi) < 0; } catch { return false; }
 }
 
 let guardadoPendiente = null;
@@ -1879,6 +1920,8 @@ function alMoverse(loc) {
   cfiVisto = loc.start.cfi;
   actualizarBotonMarcador();
   if (!avanzo) return;
+  // si la página solo se reacomodó, se conserva el punto exacto: así no se va corriendo hacia atrás
+  if (seVeElGuardado(loc, l.cfi) && !loc.atEnd) return;
   l.cfi = loc.start.cfi; if (pct != null) l.pct = pct; l.ultimoLeido = Date.now();
   if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
   if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); l.terminado = Date.now(); ofrecerSiguiente(l); }
@@ -3388,7 +3431,7 @@ $('finCapitulo').onclick = () => { $('finCapitulo').classList.add('oculto'); ren
 async function rearmarVisor() {
   if (!rendition || !libro) return;
   const loc = rendition.currentLocation();
-  const cfi = loc && loc.start ? loc.start.cfi : libroActual.cfi;
+  const cfi = loc && loc.start && !seVeElGuardado(loc, libroActual.cfi) ? loc.start.cfi : libroActual.cfi;
   limpiarSeleccion();
   try { rendition.destroy(); } catch {}
   $('visor').replaceChildren();
@@ -5420,10 +5463,11 @@ function reacomodar() {
   reacomodo = setTimeout(() => {
     if (!rendition || !rendition.manager) return;
     const loc = rendition.currentLocation();
+    const lugar = loc && loc.start && (libroActual && seVeElGuardado(loc, libroActual.cfi) ? libroActual.cfi : loc.start.cfi);
     try { rendition.resize(); } catch (e) {}
     const repintar = () => { try { if (libroActual) (libroActual.subrayados || []).forEach(pintarSubrayado); } catch {} };
     // al cambiar letra o fondo el texto se mueve: los subrayados se vuelven a dibujar en su nuevo lugar
-    if (loc && loc.start) Promise.resolve(rendition.display(loc.start.cfi)).then(repintar, repintar); else repintar();
+    if (lugar) Promise.resolve(rendition.display(lugar)).then(() => volverAlAsentarse(lugar)).then(repintar, repintar); else repintar();
   }, 350);
 }
 /* Una o dos páginas. Se guarda solo en este dispositivo (en el PC puedes querer dos y en el celular una).
