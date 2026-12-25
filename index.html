@@ -2791,6 +2791,7 @@ $('menuMas').onclick = () => abrirHoja('Más opciones',
   el('div', { class:'botonesCol' },
     el('button', { text:'Apariencia: portadas y colores', onclick:() => { cerrarHoja(); abrirApariencia(); } }),
     el('button', { text:'Hardcover: géneros y tropes', onclick:() => { cerrarHoja(); abrirHardcover(); } }),
+    el('button', { text:'Copias de seguridad', onclick:() => { cerrarHoja(); abrirRespaldos(); } }),
     el('button', { text:'Actualizar libros desde Drive', onclick:() => { cerrarHoja(); $('actualizar').onclick(); } }),
     el('button', { text:'Exportar mis lecturas (recomendador / Goodreads)', onclick:() => { exportarLecturas(); cerrarHoja(); } }),
     el('button', { text:'Exportar vocabulario (para Parla)', onclick:() => { exportarVocabulario(); cerrarHoja(); } })),
@@ -3197,9 +3198,91 @@ function avisarSesion() {
     el('button', { text:'✕', 'aria-label':'Cerrar aviso', style:'border:none;background:none', onclick:() => { avisoSesionCerrado = Date.now(); caja.remove(); } }));
   document.body.append(caja);
 }
+/* ---------- Copias de seguridad ----------
+   Antes de sobrescribir los datos en Drive se guarda una copia de lo que había (una por día, se conservan 10). */
+const NOMBRE_RESPALDO = 'Lector - respaldo ';
+const COPIAS_MAX = 10;
+const hoyLocal = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+async function listarRespaldos() {
+  const q = encodeURIComponent("name contains '" + NOMBRE_RESPALDO.trim() + "' and trashed=false");
+  const d = await (await drive('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=name%20desc&pageSize=100&fields=files(id,name)')).json();
+  return (d.files || []).filter(f => f.name.startsWith(NOMBRE_RESPALDO)).sort((a, b) => b.name.localeCompare(a.name));
+}
+async function respaldar(remoto) {
+  if (!remoto || !Object.keys(remoto.libros || {}).length || leerLocal('diaRespaldo') === hoyLocal()) return;
+  try {
+    const nombre = NOMBRE_RESPALDO + hoyLocal() + '.json';
+    let copias = await listarRespaldos();
+    if (!copias.some(f => f.name === nombre)) {
+      const limite = 'lector' + Date.now();
+      const meta = JSON.stringify({ name:nombre, mimeType:'application/json' });
+      const multi = `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(remoto)}\r\n--${limite}--`;
+      const nueva = await (await driveEnviar('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+        { method:'POST', headers:{ 'Content-Type':'multipart/related; boundary=' + limite }, body:multi })).json();
+      copias = [{ id:nueva.id, name:nombre }, ...copias];
+    }
+    guardarLocal('diaRespaldo', hoyLocal());
+    for (const vieja of copias.slice(COPIAS_MAX))   // van a la papelera de Drive
+      await driveEnviar('https://www.googleapis.com/drive/v3/files/' + vieja.id, { method:'PATCH', headers:{ 'Content-Type':'application/json' }, body:'{"trashed":true}' });
+  } catch (e) { console.warn('No se pudo hacer la copia de seguridad', e); }
+}
+/* Recuperar SUMA lo que falte; con conPagina además vuelve cada libro al lugar que tenía en la copia */
+async function recuperarCopia(copia, conPagina) {
+  let marcas = 0, palabras = 0, paginas = 0;
+  const clave = x => x.cfi + '|' + (x.texto || '');
+  for (const [id, r] of Object.entries(copia.libros || {})) {
+    const l = libros.get(id); if (!l) continue;
+    let cambio = false;
+    for (const [campo, origen] of [['subrayados', r.m && r.m.s], ['marcadores', r.m && r.m.b]]) {
+      const hay = new Set((l[campo] || []).map(clave));
+      // con identificador nuevo, para que el borrado anterior no vuelva a quitarlos
+      const faltan = (origen || []).filter(x => !hay.has(clave(x))).map(x => Object.assign({}, x, { id:nuevoId(), t:Date.now() }));
+      if (faltan.length) { l[campo] = [...(l[campo] || []), ...faltan]; l.tMarcas = Date.now(); marcas += faltan.length; cambio = true; }
+    }
+    if (!l.calificacion && r.cal) { l.calificacion = r.cal; l.tDatos = Date.now(); cambio = true; }
+    if (conPagina && r.cfi && r.cfi !== l.cfi) { l.cfi = r.cfi; l.pct = r.pct; l.ultimoLeido = Date.now(); paginas++; cambio = true; }
+    if (cambio) await guardarLibro(l);
+  }
+  const clavePalabra = v => (v.palabra || '') + '|' + (v.libroId || '');
+  const hay = new Set(vocabulario.map(clavePalabra));
+  const nuevas = ((copia.vocabulario && copia.vocabulario.lista) || []).filter(v => !hay.has(clavePalabra(v)));
+  if (nuevas.length) { vocabulario = [...vocabulario, ...nuevas]; palabras = nuevas.length; guardarVocabulario(); }
+  programarSubida(); pintar();
+  return { marcas, palabras, paginas };
+}
+async function abrirRespaldos() {
+  const caja = el('div', { class:'botonesCol' }, el('p', { text:'Buscando copias en Drive…' }));
+  abrirHoja('Copias de seguridad', caja);
+  const texto = t => el('p', { style:'font-size:13px;color:var(--suave)', text:t });
+  try {
+    const copias = await listarRespaldos();
+    const protegido = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    const pie = texto(protegido ? 'Los libros descargados están protegidos contra el borrado automático.' : 'Este aparato todavía puede borrar los libros descargados si le falta espacio.');
+    if (!copias.length) { caja.replaceChildren(texto('Todavía no hay copias. Se crea una sola, cada día que la app sincroniza.'), pie); return; }
+    const elegir = copia => {
+      const fecha = copia.name.slice(NOMBRE_RESPALDO.length).replace('.json', '');
+      const usar = conPagina => async () => {
+        caja.replaceChildren(texto('Recuperando…'));
+        try {
+          const datos = await (await drive('https://www.googleapis.com/drive/v3/files/' + copia.id + '?alt=media')).json();
+          const n = await recuperarCopia(datos, conPagina);
+          caja.replaceChildren(texto('Listo. Marcas recuperadas: ' + n.marcas + ' · palabras: ' + n.palabras + (conPagina ? ' · páginas cambiadas: ' + n.paginas : '')));
+        } catch (e) { caja.replaceChildren(texto('No se pudo recuperar: ' + e.message)); }
+      };
+      caja.replaceChildren(
+        texto('Copia del ' + fecha + '. Se agregan los subrayados, marcadores y palabras que falten, incluso los que borraste a propósito. No se borra nada.'),
+        el('button', { class:'principal', text:'Recuperar lo que falta', onclick:usar(false) }),
+        el('button', { text:'Recuperar y volver a las páginas de ese día', onclick:usar(true) }));
+    };
+    caja.replaceChildren(...copias.map(c => el('button', { text:c.name.slice(NOMBRE_RESPALDO.length).replace('.json', ''), onclick:() => elegir(c) })), pie);
+  } catch (e) { caja.replaceChildren(texto('No se pudieron leer las copias: ' + e.message)); }
+}
+
 async function hacerSincronizacion() {
   try {
-    const { cambiosAqui, salida } = mezclar(await leerDatosRemotos());
+    const remoto = await leerDatosRemotos();
+    await respaldar(remoto);
+    const { cambiosAqui, salida } = mezclar(remoto);
     if (cambiosAqui) {
       await Promise.all([...libros.values()].map(l => DB.poner(l)));
       await guardarSagas(); await guardarColecciones();
@@ -5142,6 +5225,8 @@ async function revisarAudioDisponible(l) {
     vocabulario = (await DB.leer('vocabulario')) || [];
     tiempos = unirTiempos((await DB.leer('tiempos')) || {}, {});
   } catch (e) { estado('No se pudo abrir el almacenamiento del dispositivo: ' + e.message, true); }
+  // pide que el sistema no borre lo descargado cuando falte espacio
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await cargarLibrosEnEquipo();
   pintar(); pintarConexion();
   limpiarEquipo().then(pintar).catch(() => {});
