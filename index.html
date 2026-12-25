@@ -1926,7 +1926,7 @@ function alMoverse(loc) {
   if (l.estado === 'por leer') { l.estado = 'leyendo'; l.tDatos = Date.now(); }
   if (loc.atEnd && l.estado !== 'leido') { l.estado = 'leido'; l.pct = 100; l.tDatos = Date.now(); l.terminado = Date.now(); ofrecerSiguiente(l); }
   clearTimeout(guardadoPendiente);
-  guardadoPendiente = setTimeout(() => { guardarLibro(l); programarSubida(); }, 800);
+  guardadoPendiente = setTimeout(() => { guardadoPendiente = null; guardarLibro(l); programarSubida(); }, 800);
 }
 
 let tocPlano = [];
@@ -1973,8 +1973,8 @@ $('progreso').onchange = e => {
 };
 
 function cerrarLibro() {
-  if (libroActual) { clearTimeout(guardadoPendiente); guardarLibro(libroActual); }
-  document.querySelectorAll('.avisoSiguiente').forEach(x => x.remove());
+  if (libroActual) { clearTimeout(guardadoPendiente); guardadoPendiente = null; guardarLibro(libroActual); }
+  document.querySelectorAll('.avisoSiguiente:not(#avisoSesion)').forEach(x => x.remove());
   limpiarSeleccion();
   detenerAudio(); cerrarPanelAudio(); $('avisoAudio').classList.add('oculto'); $('finCapitulo').classList.add('oculto');
   setTimeout(sincronizar, 0);
@@ -3172,14 +3172,32 @@ async function subirDatos(salida) {
   }
 }
 
-let sincroEnCurso = null;
+let sincroEnCurso = null, sincroOtraVez = false;
 function sincronizar() {
   if (!token) return Promise.resolve();
-  if (!subiendo) sincroEnCurso = hacerSincronizacion();
+  // si ya se está subiendo, lo nuevo no va en esa subida: se hace otra apenas termine
+  if (subiendo) { sincroOtraVez = true; return sincroEnCurso; }
+  // con el permiso vencido, Google solo deja renovarlo tocando algo
+  if (sesionVencida() && !(navigator.userActivation && navigator.userActivation.isActive)) { avisarSesion(); return Promise.resolve(); }
+  subiendo = true;
+  sincroEnCurso = (async () => {
+    try { do { sincroOtraVez = false; await hacerSincronizacion(); } while (sincroOtraVez); }
+    finally { subiendo = false; }
+  })();
   return sincroEnCurso;
 }
+function sesionVencida() { const s = leerLocal('sesion'); return !!s && s.vence <= Date.now(); }
+let avisoSesionCerrado = 0;
+function avisarSesion() {
+  if (!navigator.onLine || $('avisoSesion') || Date.now() - avisoSesionCerrado < 15 * 60000) return;
+  const caja = el('div', { id:'avisoSesion', class:'avisoSiguiente', style:'position:fixed;z-index:61' },
+    el('div', { style:'flex:1;min-width:0;font-weight:700', text:'Drive se desconectó: tu avance no se está subiendo' }),
+    el('button', { class:'principal', style:'width:auto', text:'Reconectar', onclick:async () => {
+      try { await pedirToken(); caja.remove(); await sincronizar(); } catch (e) { console.warn('No se pudo reconectar', e); } } }),
+    el('button', { text:'✕', 'aria-label':'Cerrar aviso', style:'border:none;background:none', onclick:() => { avisoSesionCerrado = Date.now(); caja.remove(); } }));
+  document.body.append(caja);
+}
 async function hacerSincronizacion() {
-  subiendo = true;
   try {
     const { cambiosAqui, salida } = mezclar(await leerDatosRemotos());
     if (cambiosAqui) {
@@ -3190,8 +3208,11 @@ async function hacerSincronizacion() {
     await subirDatos(salida);
     guardarLocal('aparatoNuevo', false);
     ultimaSync = Date.now();
-  } catch (e) { console.warn('No se pudo sincronizar', e); }
-  subiendo = false;
+    if ($('avisoSesion')) $('avisoSesion').remove();
+  } catch (e) {
+    console.warn('No se pudo sincronizar', e);
+    if (sesionVencida() || /401|popup/.test(e.message)) avisarSesion();
+  }
 }
 function programarSubida() {
   clearTimeout(subidaPendiente);
@@ -3200,7 +3221,14 @@ function programarSubida() {
 // con la app abierta, cada minuto trae lo que hayas hecho en el otro aparato
 setInterval(() => { if (document.visibilityState === 'visible' && token && Date.now() - ultimaSync > 55000) sincronizar(); }, 60000);
 // al volver a la app (por ejemplo, después de leer en la tablet) trae lo último
+function guardarYa() {
+  if (!guardadoPendiente || !libroActual) return false;
+  clearTimeout(guardadoPendiente); guardadoPendiente = null;
+  guardarLibro(libroActual); return true;
+}
+window.addEventListener('pagehide', guardarYa);
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && guardarYa()) { clearTimeout(subidaPendiente); sincronizar(); return; }
   if (document.visibilityState === 'visible' && token && Date.now() - ultimaSync > 15000) sincronizar();
   if (document.visibilityState === 'hidden' && subidaPendiente) { clearTimeout(subidaPendiente); sincronizar(); }
 });
