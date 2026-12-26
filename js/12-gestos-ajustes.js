@@ -297,7 +297,9 @@ function cssLectura() {
     html body h1::before, html body h2::before { content: '' !important; display: block !important; width: 120px; height: 30px;
       margin: 0 auto .3em !important; background: url("data:image/svg+xml,${constelacion}") center / contain no-repeat !important; }
     html body h1, html body h2 { text-align: center !important; }
-    html body h1 + h2::before { display: none !important; }`;
+    html body h1 + h2::before { display: none !important; }
+    html [data-constelacion]::before { content: '' !important; display: block !important; width: 120px; height: 30px;
+      margin: 0 auto .6em !important; background: url("data:image/svg+xml,${constelacion}") center / contain no-repeat !important; }`;
   // imágenes: nunca más anchas ni más altas que la página, centradas y sin partirse entre dos páginas
   const altoImg = Math.round((window.innerHeight || 800) * 0.8);
   const imagenes = `
@@ -328,8 +330,28 @@ function cssLectura() {
     ${estrellas}
   `;
 }
+/* Muchos libros no marcan el título del capítulo como h1 o h2: ahí se usa el índice del libro para saber dónde empieza cada uno.
+   Solo se agrega un atributo, así los subrayados y la página guardada no se mueven. */
+function marcarCapitulos(contents) {
+  const doc = contents.document, seccion = libro && libro.spine.get(contents.sectionIndex);
+  if (!seccion || !doc.body) return;
+  const archivo = h => decodeURIComponent((h || '').split('#')[0]).split('/').pop();
+  const recorrer = lista => (lista || []).flatMap(x => [x, ...recorrer(x.subitems)]);
+  for (const x of recorrer(libro.navigation && libro.navigation.toc)) {
+    if (archivo(x.href) !== archivo(seccion.href)) continue;
+    const ancla = (x.href.split('#')[1] || ''), el = ancla ? doc.getElementById(ancla) : doc.body;
+    if (!el) continue;
+    // si ahí ya hay un h1 o h2, las estrellas ya salen
+    if (el === doc.body ? el.querySelector('h1, h2')
+      : el.closest('h1, h2') || el.querySelector('h1, h2') || (el.nextElementSibling && el.nextElementSibling.matches('h1, h2'))) continue;
+    // portadas, dedicatorias y otras páginas casi vacías quedan sin adorno
+    if (el === doc.body && el.textContent.trim().length < 600) continue;
+    el.setAttribute('data-constelacion', '');
+  }
+}
 function ponerEstilo(contents) {
   const doc = contents.document;
+  try { marcarCapitulos(contents); } catch (e) { console.warn('No se pudieron marcar los capítulos', e); }
   let f = doc.getElementById('fuentes-lector');
   if (!f) { f = doc.createElement('link'); f.id = 'fuentes-lector'; f.rel = 'stylesheet'; (doc.head || doc.documentElement).appendChild(f); }
   const url = fuentesLector(); if (f.href !== url) f.href = url;
