@@ -339,8 +339,14 @@ function marcarCapitulos(contents) {
   const recorrer = lista => (lista || []).flatMap(x => [x, ...recorrer(x.subitems)]);
   for (const x of recorrer(libro.navigation && libro.navigation.toc)) {
     if (archivo(x.href) !== archivo(seccion.href)) continue;
-    const ancla = (x.href.split('#')[1] || ''), el = ancla ? doc.getElementById(ancla) : doc.body;
-    if (!el) continue;
+    const ancla = (x.href.split('#')[1] || '');
+    let el = ancla ? doc.getElementById(ancla) : doc.body;
+    // una marca al comienzo del archivo suele estar vacía o dentro de otra cosa: ahí las estrellas van arriba de todo
+    if (el && el !== doc.body) {
+      const antes = doc.createRange(); antes.setStart(doc.body, 0); antes.setEndBefore(el);
+      if (!antes.toString().trim()) el = doc.body;
+    }
+    if (!el) el = doc.body;
     // si ahí ya hay un h1 o h2, las estrellas ya salen
     if (el === doc.body ? el.querySelector('h1, h2')
       : el.closest('h1, h2') || el.querySelector('h1, h2') || (el.nextElementSibling && el.nextElementSibling.matches('h1, h2'))) continue;
