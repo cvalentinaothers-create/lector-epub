@@ -289,6 +289,15 @@ function cssLectura() {
     body h1 + p::first-letter, body h2 + p::first-letter, body h3 + p::first-letter {
       float: left; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 3.3em; line-height: .8;
       padding: .1em .1em 0 0; color: ${c.titulo || c.fg}; }`;
+  // constelación sobre el título de cada capítulo: va en todos los fondos, con el color de los títulos
+  const estrella = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`;
+  const constelacion = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30"><path fill="${c.titulo || c.fg}" d="${
+    [[20, 23, 3.5], [39, 16, 6], [60, 10, 9.5], [81, 17, 6], [100, 23, 3.5]].map(e => estrella(...e)).join('')}"/></svg>`);
+  const estrellas = `
+    html body h1::before, html body h2::before { content: '' !important; display: block !important; width: 120px; height: 30px;
+      margin: 0 auto .3em !important; background: url("data:image/svg+xml,${constelacion}") center / contain no-repeat !important; }
+    html body h1, html body h2 { text-align: center !important; }
+    html body h1 + h2::before { display: none !important; }`;
   // imágenes: nunca más anchas ni más altas que la página, centradas y sin partirse entre dos páginas
   const altoImg = Math.round((window.innerHeight || 800) * 0.8);
   const imagenes = `
@@ -316,6 +325,7 @@ function cssLectura() {
     body h1, body h2, body h3, body h4, body h5, body h6 { color: ${c.fg} !important; line-height: 1.3 !important; }
     ${letra}
     ${adornos}
+    ${estrellas}
   `;
 }
 function ponerEstilo(contents) {
