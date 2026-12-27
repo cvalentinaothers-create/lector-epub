@@ -271,6 +271,19 @@
   .lomo .tl { writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:calc(100% - 20px); }
   .lomo .sim { font-size:10px; line-height:1; }
   .repisa .adorno svg { display:block; }
+  .repisa.porFilas { display:block; padding-bottom:10px; }
+  .porFilas > *::after { display:none; }
+  .estante { display:flex; align-items:flex-end; gap:3px; margin-bottom:28px; border-bottom:10px solid var(--repisa); box-shadow:0 4px 0 var(--repisa-sombra), 0 11px 9px -2px rgba(0,0,0,.35); }
+  .estante > * { position:relative; flex-shrink:0; }
+  .lomo { border-radius:4px 4px 1px 1px; }
+  .lomo .brillo { position:absolute; inset:0; border-radius:inherit; pointer-events:none; box-shadow:inset 4px 0 3px -2px rgba(255,255,255,.3), inset -8px 0 7px -3px rgba(0,0,0,.5); }
+  .lomo.conPortada { background-size:auto 100% !important; background-position:center !important; color:#FFF8EC !important; }
+  .lomo.conPortada .tl, .lomo.conPortada .sim { text-shadow:0 1px 3px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.8); }
+  .lomo.real { padding:0; border-top:0; border-bottom:0; }
+  .lomo.real img { width:100%; height:100%; object-fit:cover; border-radius:inherit; display:block; }
+  .vistaLomo { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .vistaLomo img { height:90px; border-radius:3px; }
+  .lomo.inclinado { transform:rotate(-8deg); transform-origin:bottom left; }
   .lomo.dnf::before { content:''; position:absolute; top:-17px; left:50%; width:9px; height:20px; margin-left:-4px; background:#E89BB0; clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
   .lomo.dnf .sim { font-family:'Nunito Sans', sans-serif; font-size:9px; }
   #secLeidos .titDnf { margin-top:26px; }

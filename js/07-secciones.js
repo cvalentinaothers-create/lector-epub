@@ -87,14 +87,81 @@ const ROMANOS = n => { if (n == null || n < 1 || n > 39 || n % 1) return null; c
 function lomo(l) {
   const h = hashTexto(l.saga ? claveSaga(l.saga) : l.titulo);   // los tomos de una saga comparten color
   const [fondo, letra, banda] = LOMOS[h % LOMOS.length];
-  const alto = 128 + hashTexto(l.titulo) % 24, ancho = 30 + (hashTexto(l.id) % 4) * 3;
+  const alto = 132 + hashTexto(l.titulo) % 22, ancho = 34 + (hashTexto(l.id) % 4) * 4;
   const dnf = l.estado === 'dnf';
-  const b = el('button', { class:'lomo' + (dnf ? ' dnf' : ''), 'aria-label':l.titulo + (l.autor ? ', de ' + l.autor : '') + (dnf ? ', sin terminar' : ''), onclick:() => fichaLibro(l) },
-    el('span', { class:'tl', text:l.titulo }),
-    el('span', { class:'sim', text: dnf ? (l.pct != null ? Math.round(l.pct) + '%' : 'DNF') : (l.saga && ROMANOS(l.num)) || SIMBOLOS[h % SIMBOLOS.length] }));
+  const marca = dnf ? (l.pct != null ? Math.round(l.pct) + '%' : 'DNF') : (l.saga && ROMANOS(l.num)) || SIMBOLOS[h % SIMBOLOS.length];
+  const b = el('button', { class:'lomo' + (dnf ? ' dnf' : ''), title:l.titulo, 'aria-label':l.titulo + (l.autor ? ', de ' + l.autor : '') + (dnf ? ', sin terminar' : ''), onclick:() => fichaLibro(l) });
   Object.assign(b.style, { background:fondo, color:letra, borderTopColor:banda, borderBottomColor:banda, width:ancho + 'px', height:alto + 'px' });
+  b.dataset.ancho = ancho;
+  if (l.lomoPersonal) {   // la foto del lomo real: el grosor sale de la proporción de la imagen
+    const img = el('img', { src:l.lomoPersonal, alt:'' });
+    const w = Math.round(Math.min(64, Math.max(22, alto * (l.lomoProp || ancho / alto))));
+    b.classList.add('real'); b.style.width = w + 'px'; b.dataset.ancho = w;
+    b.append(img);
+  } else {
+    const portada = portadaDe(l);
+    if (portada) {   // una franja de la portada, oscurecida para que se lea el título
+      b.classList.add('conPortada');
+      b.style.backgroundImage = 'linear-gradient(rgba(20,12,22,.15), rgba(20,12,22,.5) 30%, rgba(20,12,22,.5) 75%, rgba(20,12,22,.2)), url(' + JSON.stringify(portada) + ')';
+    }
+    b.append(el('span', { class:'tl', text:l.titulo }), el('span', { class:'sim', text:marca }));
+  }
+  b.append(el('span', { class:'brillo', 'aria-hidden':'true' }));
   return b;
 }
+/* Las sagas van juntas y por tomo; cada saga o libro suelto se ubica según lo último que terminaste */
+function bloquesLeidos(lista) {
+  const grupos = new Map();
+  for (const l of lista) {
+    const k = l.saga ? 'saga:' + claveSaga(l.saga) : l.id;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(l);
+  }
+  const fin = g => Math.max(...g.map(l => l.terminado || 0));
+  return [...grupos.values()]
+    .map(g => g.sort((a, b) => (a.num ?? 999) - (b.num ?? 999) || a.titulo.localeCompare(b.titulo)))
+    .sort((a, b) => fin(b) - fin(a) || (a[0].autor || '').localeCompare(b[0].autor || '') || a[0].titulo.localeCompare(b[0].titulo));
+}
+/* Reparte los lomos en repisas según el ancho, con los adornos entre bloques (nunca dentro de una saga) */
+function armarEstantes(bloques, anchoUtil) {
+  const cuantos = adornosCada() === 0 ? 0 : adornosCada() > 8 ? 1 : 2;
+  const chico = anchoUtil < 500, anchoAdorno = chico ? 42 : 56, hueco = 3;
+  const libre = anchoUtil - cuantos * (anchoAdorno + hueco);
+  const filas = [[]]; let usado = 0;
+  bloques.forEach((g, nBloque) => {
+    const piezas = g.map(l => { const n = lomo(l); return { n, w:Number(n.dataset.ancho) + hueco, bloque:nBloque }; });
+    const total = piezas.reduce((t, p) => t + p.w, 0);
+    if (usado && usado + total > libre && total <= libre) { filas.push([]); usado = 0; }   // la saga que cabe entera no se corta
+    for (const p of piezas) {
+      if (usado && usado + p.w > libre) { filas.push([]); usado = 0; }
+      filas[filas.length - 1].push(p); usado += p.w;
+    }
+  });
+  let nAdorno = 0;
+  return filas.map((fila, f) => {
+    const nodos = fila.map(p => p.n);
+    const cortes = [];
+    for (let i = 1; i <= fila.length; i++) if (i === fila.length ? !(filas[f + 1] && filas[f + 1][0].bloque === fila[i - 1].bloque) : fila[i].bloque !== fila[i - 1].bloque) cortes.push(i);
+    const sobra = libre - fila.reduce((t, p) => t + p.w, 0);
+    const ultimo = fila[fila.length - 1];
+    const alto = parseInt(ultimo.n.style.height, 10), apoyo = Math.round(alto * Math.sin(8 * Math.PI / 180));
+    // como máximo un libro inclinado por repisa: el último suelto, y solo si queda espacio
+    if (f % 2 === 0 && fila.length > 1 && sobra > apoyo && bloques[ultimo.bloque].length === 1) { ultimo.n.classList.add('inclinado'); ultimo.n.style.marginLeft = apoyo + 'px'; }
+    const elegidos = [...new Set([cortes[Math.floor((cortes.length - 1) / 2)], cortes[cortes.length - 1]])].filter(x => x != null).slice(0, cuantos);
+    elegidos.reverse().forEach(pos => {
+      const o = CURIOSIDADES[(nAdorno++ * 3 + 2) % CURIOSIDADES.length], gato = o === 'gato';
+      nodos.splice(pos, 0, ilus(o, 'adorno', Math.round((gato ? 50 : 58) * anchoAdorno / 58), Math.round((gato ? 64 : 82) * anchoAdorno / 58)));
+    });
+    return el('div', { class:'estante' }, ...nodos);
+  });
+}
+/* Al girar la tablet cambia cuántos lomos caben */
+let anchoVentana = window.innerWidth, pendienteEstantes = null;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === anchoVentana) return;
+  anchoVentana = window.innerWidth; clearTimeout(pendienteEstantes);
+  pendienteEstantes = setTimeout(() => { if (seccion === 'leidos') pintarLeidos(); }, 200);
+});
 function pintarLeidos() {
   const q = $('buscar').value.trim().toLowerCase();
   const leyendo = [...libros.values()].filter(l => l.estado === 'leyendo' && coincide(l, q)).sort((a, b) => (b.ultimoLeido || 0) - (a.ultimoLeido || 0));
@@ -105,19 +172,17 @@ function pintarLeidos() {
       el('div', { style:'min-width:0;flex:1' }, el('div', { class:'t', text:l.titulo }), barra,
         el('div', { class:'s', text: l.pct != null ? Math.round(l.pct) + '%' : 'Recién empezado' })));
   }));
-  const leidos = [...libros.values()].filter(l => l.estado === 'leido' && coincide(l, q))
-    .sort((a, b) => (b.terminado || 0) - (a.terminado || 0) || (a.titulo || '').localeCompare(b.titulo || ''));
+  const leidos = [...libros.values()].filter(l => l.estado === 'leido' && coincide(l, q));
   pintarDnf(q);
   $('cuentaLeidos').textContent = leidos.length ? leidos.length + (leidos.length === 1 ? ' libro' : ' libros') : '';
   if (!leidos.length) {
     $('repisaLeidos').replaceChildren(el('p', { class:'vacio', text: q ? 'Nada coincide con tu búsqueda.' : 'Cuando termines un libro, su lomo aparecerá aquí en la repisa.' }));
     return;
   }
-  const piezas = []; let n = 0;
-  const cadaLomos = adornosCada() ? adornosCada() + 1 : 0;
-  leidos.forEach((l, i) => { piezas.push(lomo(l)); if (cadaLomos && i % cadaLomos === 4) { const o = CURIOSIDADES[(n++ * 3 + 2) % CURIOSIDADES.length]; piezas.push(ilus(o, 'adorno', o === 'gato' ? 50 : 58, o === 'gato' ? 64 : 82)); } });
-  $('repisaLeidos').replaceChildren(el('div', { class:'repisa' }, ...piezas),
-    el('p', { class:'notaRepisa', text:'Toca un lomo para ver su ficha y su portada' }));
+  const caja = el('div', { class:'repisa porFilas' });
+  $('repisaLeidos').replaceChildren(caja, el('p', { class:'notaRepisa', text:'Toca un lomo para ver su ficha y su portada' }));
+  const anchoUtil = (caja.clientWidth || Math.min(window.innerWidth - 32, 900)) - 28;   // menos el margen interior
+  caja.append(...armarEstantes(bloquesLeidos(leidos), anchoUtil));
 }
 /* Sin terminar: una repisa aparte; la cinta rosa marca hasta dónde llegaste */
 function pintarDnf(q) {

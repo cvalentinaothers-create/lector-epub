@@ -8,7 +8,7 @@ function abrirHoja(titulo, ...contenido) {
 function cerrarHoja() { $('hojas').replaceChildren(); }
 
 function fichaLibro(l) {
-  const datos = { titulo:l.titulo, autor:l.autor, saga:l.saga, num:l.num, estado:l.estado, colecciones:[...l.colecciones], portadaPersonal:l.portadaPersonal, cal:l.calificacion || 0 };
+  const datos = { titulo:l.titulo, autor:l.autor, saga:l.saga, num:l.num, estado:l.estado, colecciones:[...l.colecciones], portadaPersonal:l.portadaPersonal, lomoPersonal:l.lomoPersonal || null, lomoProp:l.lomoProp || null, cal:l.calificacion || 0 };
   const estrellas = el('div', { class:'opciones', role:'radiogroup', 'aria-label':'Calificación' });
   const pintarEstrellas = () => estrellas.replaceChildren(...[1,2,3,4,5].map(n => el('button', { class:'estrella' + (n <= datos.cal ? ' llena' : ''), 'aria-label':n + (n === 1 ? ' estrella' : ' estrellas'),
     text: n <= datos.cal ? '★' : '☆', onclick:() => { datos.cal = datos.cal === n ? 0 : n; pintarEstrellas(); } })));
@@ -25,6 +25,14 @@ function fichaLibro(l) {
   const cajaTapa = el('div');
   const pintarTapa = () => cajaTapa.replaceChildren(tapa(datos.portadaPersonal || l.portada, datos.titulo));
   pintarTapa();
+
+  const vistaLomo = el('div', { class:'vistaLomo' });
+  const pintarLomo = () => vistaLomo.replaceChildren(...[
+    datos.lomoPersonal && el('img', { src:datos.lomoPersonal, alt:'Lomo que subiste' }),
+    el('button', { text:datos.lomoPersonal ? 'Cambiar lomo' : 'Subir foto del lomo', onclick:async () => { const r = await lomoDesdeGaleria(); if (r) { datos.lomoPersonal = r.src; datos.lomoProp = r.prop; pintarLomo(); } } }),
+    datos.lomoPersonal && el('button', { text:'Volver al de la portada', onclick:() => { datos.lomoPersonal = null; datos.lomoProp = null; pintarLomo(); } })
+  ].filter(Boolean));
+  pintarLomo();
 
   const botonesEstado = el('div', { class:'opciones' });
   const pintarEstados = () => botonesEstado.replaceChildren(...Object.entries(ESTADOS).map(([v, t]) =>
@@ -66,6 +74,7 @@ function fichaLibro(l) {
       el('button', { text:'Elegir de la galería', onclick:async () => { const src = await desdeGaleria(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Pegar enlace de imagen', onclick:async () => { const src = await desdeEnlace(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Usar la del libro', onclick:() => { datos.portadaPersonal = null; pintarTapa(); } }))),
+    el('div', { class:'campo' }, el('label', { text:'Lomo en la repisa' }), vistaLomo),
     campo('Título', iTitulo), campo('Autor', iAutor),
     el('div', { class:'dosCampos' }, campo('Saga', iSaga), campo('Tomo', iNum)), listaSagas,
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
@@ -86,7 +95,7 @@ function fichaLibro(l) {
         if (datos.estado === 'leido' && l.estado !== 'leido') l.terminado = Date.now();
         if (iFin.value && iFin.value !== finOriginal) l.terminado = new Date(iFin.value + 'T12:00:00').getTime();
         if (datos.estado === 'dnf' && l.estado !== 'dnf') l.abandonado = Date.now();
-        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.calificacion = datos.cal || null;
+        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.lomoPersonal = datos.lomoPersonal; l.lomoProp = datos.lomoProp; l.calificacion = datos.cal || null;
         await cambioUsuario(l); cerrarHoja(); pintar();
       } })));
 }
@@ -166,6 +175,28 @@ function desdeGaleria() {
     entrada.onchange = async () => {
       const f = entrada.files && entrada.files[0];
       resolver(f ? await miniatura(f, 500) : null);
+    };
+    entrada.click();
+  });
+}
+/* Foto del lomo real: si viene acostada se endereza, y se guarda pequeña para sincronizarla */
+function lomoDesdeGaleria() {
+  return new Promise(resolver => {
+    const entrada = el('input', { type:'file', accept:'image/*' });
+    entrada.onchange = async () => {
+      const f = entrada.files && entrada.files[0];
+      if (!f) return resolver(null);
+      try {
+        const img = await createImageBitmap(f);
+        const acostada = img.width > img.height;
+        const ancho = acostada ? img.height : img.width, alto = acostada ? img.width : img.height;
+        const c = document.createElement('canvas');
+        c.height = Math.min(400, alto); c.width = Math.max(1, Math.round(c.height * ancho / alto));
+        const g = c.getContext('2d');
+        if (acostada) { g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0, c.height, c.width); }
+        else g.drawImage(img, 0, 0, c.width, c.height);
+        resolver({ src:c.toDataURL('image/jpeg', 0.82), prop:c.width / c.height });
+      } catch { alert('No se pudo leer esa imagen. Prueba con otra.'); resolver(null); }
     };
     entrada.click();
   });
