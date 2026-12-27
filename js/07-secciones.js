@@ -194,6 +194,22 @@ function armarEstantes(bloques, anchoUtil) {
     return el('div', { class:'estante' }, ...nodos);
   });
 }
+/* Nichos de vitrina: un arco por saga y uno al final para los libros sueltos */
+function armarNichos(bloques) {
+  const sagas = bloques.filter(g => g[0].saga), sueltos = bloques.filter(g => !g[0].saga).flat();
+  let n = 0;
+  const nicho = (nombre, lista, clase) => {
+    const piezas = lista.map(lomo);
+    if (lista.length < 3 && adornosCada()) {   // los nichos con pocos libros se acompañan con un adorno
+      const o = CURIOSIDADES[(n++ * 3 + 2) % CURIOSIDADES.length], gato = o === 'gato';
+      piezas.push(ilus(o, 'adorno', gato ? 42 : 46, gato ? 54 : 65));
+    }
+    return el('div', { class:'nicho' + clase }, el('div', { class:'hueco' }, ...piezas), el('p', { class:'placa', text:nombre }));
+  };
+  const nichos = sagas.map(g => nicho(g[0].saga, g, ''));
+  if (sueltos.length) nichos.push(nicho('Libros sueltos', sueltos, ' ancho'));
+  return nichos;
+}
 /* Al girar la tablet cambia cuántos lomos caben */
 let anchoVentana = window.innerWidth, pendienteEstantes = null;
 window.addEventListener('resize', () => {
@@ -218,10 +234,11 @@ function pintarLeidos() {
     $('repisaLeidos').replaceChildren(el('p', { class:'vacio', text: q ? 'Nada coincide con tu búsqueda.' : 'Cuando termines un libro, su lomo aparecerá aquí en la repisa.' }));
     return;
   }
-  const caja = el('div', { class:'repisa porFilas' });
+  const enNichos = (ajustes.repisaEstilo || 'nichos') === 'nichos';
+  const caja = el('div', { class:'repisa ' + (enNichos ? 'porNichos' : 'porFilas') });
   $('repisaLeidos').replaceChildren(caja, el('p', { class:'notaRepisa', text:'Toca un lomo para ver su ficha y su portada' }));
   const anchoUtil = (caja.clientWidth || Math.min(window.innerWidth - 32, 900)) - 28;   // menos el margen interior
-  caja.append(...armarEstantes(bloquesLeidos(leidos), anchoUtil));
+  caja.append(...(enNichos ? armarNichos(bloquesLeidos(leidos)) : armarEstantes(bloquesLeidos(leidos), anchoUtil)));
 }
 /* Sin terminar: una repisa aparte; la cinta rosa marca hasta dónde llegaste */
 function pintarDnf(q) {
@@ -477,6 +494,8 @@ function abrirApariencia() {
         }))),
       el('div', { class:'campo' }, el('label', { text:'Adornos del gabinete' }), el('div', { style:'display:flex;gap:8px' },
         ...[['todos', 'Todos'], ['algunos', 'Algunos'], ['ninguno', 'Ninguno']].map(([k, t]) => op((ajustes.adornos || 'todos') === k, [el('span', { text:t })], () => guardar('adornos', k))))),
+      el('div', { class:'campo' }, el('label', { text:'Leídos' }), el('div', { style:'display:flex;gap:8px' },
+        ...[['nichos', 'Nichos por saga'], ['corrida', 'Repisas corridas']].map(([k, t]) => op((ajustes.repisaEstilo || 'nichos') === k, [el('span', { text:t })], () => guardar('repisaEstilo', k))))),
       el('div', { class:'campo' }, el('label', { text:'Tamaño de las portadas' }), el('div', { style:'display:flex;gap:8px' },
         ...[['grande', 'Grande', 2], ['mediana', 'Mediana', 3], ['pequena', 'Pequeña', 4]].map(([v, t, n]) => {
           const mini = el('div', { class:'miniGrilla' }, ...Array.from({ length:n * 2 }, () => el('i')));

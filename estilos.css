@@ -285,6 +285,16 @@
   .coloresLomo button.color { width:30px; height:30px; padding:0; border-radius:50%; border:2px solid var(--borde); }
   .coloresLomo button.color.activo { outline:2px solid var(--acento); outline-offset:2px; }
   .coloresLomo input[type=color] { width:36px; height:30px; padding:0; border:0; background:none; }
+  .repisa.porNichos { display:flex; flex-wrap:wrap; align-items:stretch; gap:14px 10px; padding:14px 10px; }
+  .porNichos > *::after { display:none; }
+  .porNichos > .nicho { display:flex; flex-direction:column; flex:1 1 auto; min-width:104px; max-width:100%; }
+  .porNichos > .nicho.ancho { flex-basis:100%; }
+  .nicho .hueco { flex:1; display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-end; align-items:flex-end; gap:24px 3px; padding:30px 8px 14px; border:1px solid #C2A66B; border-radius:54px 54px 4px 4px; background:rgba(194,166,107,.07); }
+  .nicho.ancho .hueco { border-radius:90px 90px 4px 4px; padding-top:40px; }
+  .hueco > * { position:relative; flex-shrink:0; }
+  .hueco > *::after { content:''; position:absolute; left:-2px; right:-2px; bottom:-11px; height:8px; background:var(--repisa); border-bottom:3px solid var(--repisa-sombra); }
+  .hueco > .lomo:not(.real)::after { bottom:-14px; }   /* el borde del lomo desplaza la repisa */
+  .nicho .placa { margin:6px 0 0; text-align:center; font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:15px; line-height:1.15; color:var(--suave); contain:inline-size; }
   .lomo.inclinado { transform:rotate(-8deg); transform-origin:bottom left; }
   .lomo.dnf::before { content:''; position:absolute; top:-17px; left:50%; width:9px; height:20px; margin-left:-4px; background:#E89BB0; clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
   .lomo.dnf .sim { font-family:'Nunito Sans', sans-serif; font-size:9px; }
