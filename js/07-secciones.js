@@ -128,7 +128,8 @@ function pintarDegradado(b, color) {
 function lomo(l) {
   const h = hashTexto(l.saga ? claveSaga(l.saga) : l.titulo);   // los tomos de una saga comparten color
   const [fondo, letra, banda] = LOMOS[h % LOMOS.length];
-  const alto = 132 + hashTexto(l.titulo) % 22, ancho = 34 + (hashTexto(l.id) % 4) * 4;
+  const conDetalle = (ajustes.lomoEstilo || 'detalle') === 'detalle' && !l.lomoPersonal && !!portadaDe(l);
+  const alto = (conDetalle ? 168 : 132) + hashTexto(l.titulo) % 22, ancho = 34 + (hashTexto(l.id) % 4) * 4;
   const dnf = l.estado === 'dnf';
   const marca = dnf ? (l.pct != null ? Math.round(l.pct) + '%' : 'DNF') : (l.saga && ROMANOS(l.num)) || SIMBOLOS[h % SIMBOLOS.length];
   const b = el('button', { class:'lomo' + (dnf ? ' dnf' : ''), title:l.titulo, 'aria-label':l.titulo + (l.autor ? ', de ' + l.autor : '') + (dnf ? ', sin terminar' : ''), onclick:() => fichaLibro(l) });
@@ -145,6 +146,7 @@ function lomo(l) {
     else if (portada) coloresPortada(portada).then(cs => { if (cs.length) pintarDegradado(b, cs[0]); });
     b.append(el('span', { class:'tl', text:l.titulo }), el('span', { class:'sim', text:marca }));
   }
+  if (conDetalle) { b.classList.add('conMini'); if (!dnf && !(l.saga && ROMANOS(l.num))) b.querySelector('.sim').remove(); b.append(el('img', { class:'mini', src:portadaDe(l), alt:'' })); }
   b.append(el('span', { class:'brillo', 'aria-hidden':'true' }));
   return b;
 }
@@ -477,6 +479,8 @@ function abrirApariencia() {
         }))),
       el('div', { class:'campo' }, el('label', { text:'Adornos del gabinete' }), el('div', { style:'display:flex;gap:8px' },
         ...[['todos', 'Todos'], ['algunos', 'Algunos'], ['ninguno', 'Ninguno']].map(([k, t]) => op((ajustes.adornos || 'todos') === k, [el('span', { text:t })], () => guardar('adornos', k))))),
+      el('div', { class:'campo' }, el('label', { text:'Lomos sin foto' }), el('div', { style:'display:flex;gap:8px' },
+        ...[['detalle', 'Con mini portada'], ['liso', 'Solo degradado']].map(([k, t]) => op((ajustes.lomoEstilo || 'detalle') === k, [el('span', { text:t })], () => guardar('lomoEstilo', k))))),
       el('div', { class:'campo' }, el('label', { text:'Tamaño de las portadas' }), el('div', { style:'display:flex;gap:8px' },
         ...[['grande', 'Grande', 2], ['mediana', 'Mediana', 3], ['pequena', 'Pequeña', 4]].map(([v, t, n]) => {
           const mini = el('div', { class:'miniGrilla' }, ...Array.from({ length:n * 2 }, () => el('i')));

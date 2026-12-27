@@ -285,6 +285,9 @@
   .coloresLomo button.color { width:30px; height:30px; padding:0; border-radius:50%; border:2px solid var(--borde); }
   .coloresLomo button.color.activo { outline:2px solid var(--acento); outline-offset:2px; }
   .coloresLomo input[type=color] { width:36px; height:30px; padding:0; border:0; background:none; }
+  .lomo.conMini { padding-bottom:4px; }
+  .lomo.conMini .tl { flex:0 1 auto; min-height:0; max-height:calc(100% - 62px); }
+  .lomo .mini { width:calc(100% - 8px); height:auto; max-height:46px; object-fit:contain; flex-shrink:0; }
   .lomo.inclinado { transform:rotate(-8deg); transform-origin:bottom left; }
   .lomo.dnf::before { content:''; position:absolute; top:-17px; left:50%; width:9px; height:20px; margin-left:-4px; background:#E89BB0; clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
   .lomo.dnf .sim { font-family:'Nunito Sans', sans-serif; font-size:9px; }
