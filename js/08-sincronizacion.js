@@ -39,7 +39,7 @@ function mezclar(remoto) {
     if ((r.td || 0) > (l.tDatos || 0)) {
       l.estado = r.e || l.estado; l.colecciones = r.col || [];
       Object.entries(r.ed || {}).forEach(([k, v]) => { l[k] = v; if (!l.editados.includes(k)) l.editados.push(k); });
-      l.portadaPersonal = r.pp || null; if ('lp' in r) { l.lomoPersonal = r.lp; l.lomoProp = r.lr; } l.calificacion = r.cal || null; if (r.fin) l.terminado = r.fin; l.tDatos = r.td; cambiosAqui = true;
+      l.portadaPersonal = r.pp || null; if ('lp' in r) { l.lomoPersonal = r.lp; l.lomoProp = r.lr; } if ('cl' in r) l.colorLomo = r.cl; l.calificacion = r.cal || null; if (r.fin) l.terminado = r.fin; l.tDatos = r.td; cambiosAqui = true;
     }
     const abierto = libroActual && libroActual.id === id && !!rendition;   // mientras se está abriendo, todavía acepta lo remoto
     if ((r.ul || 0) > (l.ultimoLeido || 0) && !abierto) {
@@ -93,7 +93,7 @@ function mezclar(remoto) {
     // si lo remoto es más nuevo (libro abierto aquí), se conserva lo remoto
     const pos = (previo.ul || 0) > (l.ultimoLeido || 0) ? { cfi:previo.cfi, pct:previo.pct } : { cfi:l.cfi, pct:l.pct };
     const m = l.tMarcas || previo.m ? { s:l.subrayados || [], b:l.marcadores || [], x:l.marcasBorradas || {}, t:tm } : undefined;   // ya unidas arriba
-    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, lp:l.lomoPersonal || null, lr:l.lomoProp || null, cal:l.calificacion || null, fin:l.terminado || null, hc:(previo.hb || 0) > (l.hcBuscado || 0) ? previo.hc : (l.hc || null), hb, td, cfi:pos.cfi, pct:pos.pct, ul, m,
+    salida.libros[l.id] = { e:l.estado, col:l.colecciones, ed, pp:l.portadaPersonal || null, lp:l.lomoPersonal || null, lr:l.lomoProp || null, cl:l.colorLomo || null, cal:l.calificacion || null, fin:l.terminado || null, hc:(previo.hb || 0) > (l.hcBuscado || 0) ? previo.hc : (l.hc || null), hb, td, cfi:pos.cfi, pct:pos.pct, ul, m,
       ap:(previo.at || 0) > (l.audioT || 0) ? previo.ap : (l.audioPos || null), at:at || undefined };
   }
   return { cambiosAqui, salida };

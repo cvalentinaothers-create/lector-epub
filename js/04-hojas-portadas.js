@@ -8,7 +8,7 @@ function abrirHoja(titulo, ...contenido) {
 function cerrarHoja() { $('hojas').replaceChildren(); }
 
 function fichaLibro(l) {
-  const datos = { titulo:l.titulo, autor:l.autor, saga:l.saga, num:l.num, estado:l.estado, colecciones:[...l.colecciones], portadaPersonal:l.portadaPersonal, lomoPersonal:l.lomoPersonal || null, lomoProp:l.lomoProp || null, cal:l.calificacion || 0 };
+  const datos = { titulo:l.titulo, autor:l.autor, saga:l.saga, num:l.num, estado:l.estado, colecciones:[...l.colecciones], portadaPersonal:l.portadaPersonal, lomoPersonal:l.lomoPersonal || null, lomoProp:l.lomoProp || null, colorLomo:l.colorLomo || null, cal:l.calificacion || 0 };
   const estrellas = el('div', { class:'opciones', role:'radiogroup', 'aria-label':'Calificación' });
   const pintarEstrellas = () => estrellas.replaceChildren(...[1,2,3,4,5].map(n => el('button', { class:'estrella' + (n <= datos.cal ? ' llena' : ''), 'aria-label':n + (n === 1 ? ' estrella' : ' estrellas'),
     text: n <= datos.cal ? '★' : '☆', onclick:() => { datos.cal = datos.cal === n ? 0 : n; pintarEstrellas(); } })));
@@ -23,7 +23,8 @@ function fichaLibro(l) {
   const listaSagas = el('datalist', { id:'listaSagas' }, ...[...new Set([...libros.values()].map(x => x.saga).filter(Boolean))].map(s => el('option', { value:s })));
 
   const cajaTapa = el('div');
-  const pintarTapa = () => cajaTapa.replaceChildren(tapa(datos.portadaPersonal || l.portada, datos.titulo));
+  let alCambiarTapa = () => {};
+  const pintarTapa = () => { cajaTapa.replaceChildren(tapa(datos.portadaPersonal || l.portada, datos.titulo)); alCambiarTapa(); };
   pintarTapa();
 
   const vistaLomo = el('div', { class:'vistaLomo' });
@@ -33,6 +34,22 @@ function fichaLibro(l) {
     datos.lomoPersonal && el('button', { text:'Volver al de la portada', onclick:() => { datos.lomoPersonal = null; datos.lomoProp = null; pintarLomo(); } })
   ].filter(Boolean));
   pintarLomo();
+
+  /* Color del degradado: los principales de la portada, o cualquier otro */
+  const cajaColor = el('div', { class:'coloresLomo' });
+  const pintarColor = async () => {
+    const src = datos.portadaPersonal || l.portada;
+    const cs = src ? await coloresPortada(src) : [];
+    const elegir = c => { datos.colorLomo = c; pintarColor(); };
+    const otro = el('input', { type:'color', 'aria-label':'Otro color', title:'Otro color', value:datos.colorLomo || cs[0] || '#6e3b5c' });
+    otro.onchange = () => elegir(otro.value);
+    cajaColor.replaceChildren(
+      el('button', { class:datos.colorLomo ? '' : 'activo', 'aria-pressed':datos.colorLomo ? 'false' : 'true', text:'Automático', onclick:() => elegir(null) }),
+      ...cs.map(c => { const b = el('button', { class:'color' + (datos.colorLomo === c ? ' activo' : ''), 'aria-label':'Color ' + c, 'aria-pressed':datos.colorLomo === c ? 'true' : 'false', onclick:() => elegir(c) }); b.style.background = c; return b; }),
+      otro);
+  };
+  alCambiarTapa = pintarColor;
+  pintarColor();
 
   const botonesEstado = el('div', { class:'opciones' });
   const pintarEstados = () => botonesEstado.replaceChildren(...Object.entries(ESTADOS).map(([v, t]) =>
@@ -74,7 +91,7 @@ function fichaLibro(l) {
       el('button', { text:'Elegir de la galería', onclick:async () => { const src = await desdeGaleria(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Pegar enlace de imagen', onclick:async () => { const src = await desdeEnlace(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Usar la del libro', onclick:() => { datos.portadaPersonal = null; pintarTapa(); } }))),
-    el('div', { class:'campo' }, el('label', { text:'Lomo en la repisa' }), vistaLomo),
+    el('div', { class:'campo' }, el('label', { text:'Lomo en la repisa' }), vistaLomo, el('label', { text:'Color (si no hay foto del lomo)' }), cajaColor),
     campo('Título', iTitulo), campo('Autor', iAutor),
     el('div', { class:'dosCampos' }, campo('Saga', iSaga), campo('Tomo', iNum)), listaSagas,
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
@@ -95,7 +112,7 @@ function fichaLibro(l) {
         if (datos.estado === 'leido' && l.estado !== 'leido') l.terminado = Date.now();
         if (iFin.value && iFin.value !== finOriginal) l.terminado = new Date(iFin.value + 'T12:00:00').getTime();
         if (datos.estado === 'dnf' && l.estado !== 'dnf') l.abandonado = Date.now();
-        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.lomoPersonal = datos.lomoPersonal; l.lomoProp = datos.lomoProp; l.calificacion = datos.cal || null;
+        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.lomoPersonal = datos.lomoPersonal; l.lomoProp = datos.lomoProp; l.colorLomo = datos.colorLomo; l.calificacion = datos.cal || null;
         await cambioUsuario(l); cerrarHoja(); pintar();
       } })));
 }

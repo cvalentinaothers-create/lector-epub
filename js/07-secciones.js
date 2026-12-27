@@ -84,6 +84,47 @@ const LOMOS = [['#6E3B5C','#EADFCF','#C2A66B'], ['#556B47','#EADFCF','#C2A66B'],
   ['#3F5235','#EADFCF','#C2A66B'], ['#E89BB0','#2B2130','#6E3B5C'], ['#4A3548','#EADFCF','#C2A66B'], ['#6F8A5E','#2B2130','#EADFCF']];
 const SIMBOLOS = ['✦', '❀', '☾', '✧', '❦'];
 const ROMANOS = n => { if (n == null || n < 1 || n > 39 || n % 1) return null; const d = ['', 'X', 'XX', 'XXX'], u = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']; return d[Math.floor(n / 10)] + u[n % 10]; };
+/* Colores principales de una portada: primero el que más se ve (los muy grises o negros pesan menos) */
+const coloresGuardados = new Map();
+function coloresPortada(src) {
+  if (!coloresGuardados.has(src)) coloresGuardados.set(src, new Promise(res => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onerror = () => res([]);
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 40; c.height = 60;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, 40, 60);
+        const d = g.getImageData(0, 0, 40, 60).data, grupos = new Map();
+        for (let i = 0; i < d.length; i += 4) {
+          const k = (d[i] >> 5) * 64 + (d[i + 1] >> 5) * 8 + (d[i + 2] >> 5);
+          const x = grupos.get(k) || [0, 0, 0, 0]; x[0]++; x[1] += d[i]; x[2] += d[i + 1]; x[3] += d[i + 2]; grupos.set(k, x);
+        }
+        const lista = [...grupos.values()].map(([n, r, v, a]) => {
+          const rgb = [r / n, v / n, a / n], max = Math.max(...rgb), min = Math.min(...rgb);
+          return { rgb, peso:n * (0.25 + (max ? (max - min) / max : 0) * (max / 255)) };
+        }).sort((a, b) => b.peso - a.peso);
+        const elegidos = [];
+        for (const { rgb } of lista) {
+          if (elegidos.every(e => Math.hypot(e[0] - rgb[0], e[1] - rgb[1], e[2] - rgb[2]) > 60)) elegidos.push(rgb);
+          if (elegidos.length === 5) break;
+        }
+        res(elegidos.map(rgb => '#' + rgb.map(n => Math.round(n).toString(16).padStart(2, '0')).join('')));
+      } catch { res([]); }
+    };
+    img.src = src;
+  }));
+  return coloresGuardados.get(src);
+}
+function pintarDegradado(b, color) {
+  const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const tono = (hacia, p) => 'rgb(' + rgb.map(n => Math.round(n + (hacia - n) * p)).join(',') + ')';
+  const clara = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 140;
+  b.style.background = 'linear-gradient(180deg, ' + tono(255, 0.18) + ', ' + color + ' 45%, ' + tono(0, 0.3) + ')';
+  // texto oscuro sobre colores claros, crema sobre los oscuros; en los claros el pie no se oscurece tanto
+  if (clara) b.style.background = 'linear-gradient(180deg, ' + tono(255, 0.3) + ', ' + color + ' 55%, ' + tono(0, 0.12) + ')';
+  b.style.color = clara ? '#24182A' : '#FFF8EC';
+  b.style.borderTopColor = b.style.borderBottomColor = clara ? 'rgba(36,24,42,.55)' : '#C2A66B';
+}
 function lomo(l) {
   const h = hashTexto(l.saga ? claveSaga(l.saga) : l.titulo);   // los tomos de una saga comparten color
   const [fondo, letra, banda] = LOMOS[h % LOMOS.length];
@@ -100,10 +141,8 @@ function lomo(l) {
     b.append(img);
   } else {
     const portada = portadaDe(l);
-    if (portada) {   // una franja de la portada, oscurecida para que se lea el título
-      b.classList.add('conPortada');
-      b.style.backgroundImage = 'linear-gradient(rgba(20,12,22,.15), rgba(20,12,22,.5) 30%, rgba(20,12,22,.5) 75%, rgba(20,12,22,.2)), url(' + JSON.stringify(portada) + ')';
-    }
+    if (l.colorLomo) pintarDegradado(b, l.colorLomo);
+    else if (portada) coloresPortada(portada).then(cs => { if (cs.length) pintarDegradado(b, cs[0]); });
     b.append(el('span', { class:'tl', text:l.titulo }), el('span', { class:'sim', text:marca }));
   }
   b.append(el('span', { class:'brillo', 'aria-hidden':'true' }));
