@@ -1,6 +1,6 @@
 // Guarda la app para que abra rápido y se pueda instalar.
 // Siempre intenta traer la versión nueva; si no hay internet, usa la guardada.
-const CACHE = 'lector-v11';
+const CACHE = 'lector-v12';
 const PROPIOS = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png', './estilos.css',
   './js/01-base.js', './js/02-drive.js', './js/03-estanteria.js', './js/04-hojas-portadas.js', './js/05-lectura.js', './js/06-subrayados.js', './js/07-secciones.js', './js/08-sincronizacion.js', './js/09-estadisticas.js', './js/10-compartir.js', './js/11-audiolibros.js', './js/12-gestos-ajustes.js', './js/13-arranque.js'];
 const LIBRERIAS = [

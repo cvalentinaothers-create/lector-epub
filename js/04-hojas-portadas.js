@@ -15,6 +15,7 @@ function fichaLibro(l) {
   pintarEstrellas();
   const campo = (etq, input) => el('div', { class:'campo' }, el('label', { text:etq }), input);
   const iTitulo = el('input', { type:'text', value:datos.titulo });
+  const iLomo = el('input', { type:'text', value:l.tituloLomo || '', placeholder:tituloCorto(l) });
   const iAutor = el('input', { type:'text', value:datos.autor });
   const iSaga = el('input', { type:'text', value:datos.saga, placeholder:'Sin saga', list:'listaSagas' });
   const iNum = el('input', { type:'number', step:'0.5', min:'0', value:datos.num ?? '' });
@@ -91,7 +92,7 @@ function fichaLibro(l) {
       el('button', { text:'Elegir de la galería', onclick:async () => { const src = await desdeGaleria(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Pegar enlace de imagen', onclick:async () => { const src = await desdeEnlace(); if (src) { datos.portadaPersonal = src; pintarTapa(); } } }),
       el('button', { text:'Usar la del libro', onclick:() => { datos.portadaPersonal = null; pintarTapa(); } }))),
-    el('div', { class:'campo' }, el('label', { text:'Lomo en la repisa' }), vistaLomo, el('label', { text:'Color (si no hay foto del lomo)' }), cajaColor),
+    el('div', { class:'campo' }, el('label', { text:'Lomo en la repisa' }), vistaLomo, el('label', { text:'Título en el lomo (vacío: automático)' }), iLomo, el('label', { text:'Color (si no hay foto del lomo)' }), cajaColor),
     campo('Título', iTitulo), campo('Autor', iAutor),
     el('div', { class:'dosCampos' }, campo('Saga', iSaga), campo('Tomo', iNum)), listaSagas,
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
@@ -112,7 +113,7 @@ function fichaLibro(l) {
         if (datos.estado === 'leido' && l.estado !== 'leido') l.terminado = Date.now();
         if (iFin.value && iFin.value !== finOriginal) l.terminado = new Date(iFin.value + 'T12:00:00').getTime();
         if (datos.estado === 'dnf' && l.estado !== 'dnf') l.abandonado = Date.now();
-        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.lomoPersonal = datos.lomoPersonal; l.lomoProp = datos.lomoProp; l.colorLomo = datos.colorLomo; l.calificacion = datos.cal || null;
+        l.estado = datos.estado; l.colecciones = datos.colecciones; l.portadaPersonal = datos.portadaPersonal; l.lomoPersonal = datos.lomoPersonal; l.lomoProp = datos.lomoProp; l.colorLomo = datos.colorLomo; l.tituloLomo = iLomo.value.trim() || null; l.calificacion = datos.cal || null;
         await cambioUsuario(l); cerrarHoja(); pintar();
       } })));
 }

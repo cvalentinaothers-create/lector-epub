@@ -125,6 +125,35 @@ function pintarDegradado(b, color) {
   b.style.color = clara ? '#24182A' : '#FFF8EC';
   b.style.borderTopColor = b.style.borderBottomColor = clara ? 'rgba(36,24,42,.55)' : '#C2A66B';
 }
+/* Título para el lomo: sin paréntesis ni subtítulo y, en las sagas, sin repetir el nombre del nicho */
+function tituloCorto(l) {
+  const base = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const limpio = (l.titulo || '').replace(/\s*[([][^)\]]*[)\]]/g, '').trim() || l.titulo || '';
+  const saga = base((l.saga || '').trim());
+  let t = limpio;
+  if (saga && base(t.normalize('NFC')).startsWith(saga)) {
+    const resto = t.normalize('NFC').slice(l.saga.trim().length);
+    if (/^[\s:,\-–—]/.test(resto)) {
+      const r = resto.replace(/^[\s:,\-–—#]*(\d+(\.\d+)?[\s:,.\-–—]+)?((y|and|e)\s+)?/i, '');
+      if (r.length >= 3) t = r;
+    }
+  }
+  const partes = t.split(/\s*:\s*|\s+[\-–—]\s+/).filter(Boolean);
+  if (partes.length > 1) {   // "Saga 2: Título" se queda con el título; "Título: subtítulo", con lo primero
+    const esRotulo = /(\d+|\b(book|libro|vol\.?|volume|volumen|tomo)\s+\w+)$/i.test(partes[0]) || (saga && base(partes[0]) === saga);
+    t = esRotulo ? partes.slice(1).join(': ') : partes[0];
+  }
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+/* Una línea si cabe; si no, dos líneas en un lomo más ancho; y recién entonces letra más chica (mínimo 12) */
+const reglaLomo = document.createElement('canvas').getContext('2d');
+function ajusteTitulo(texto, largo) {
+  const mide = px => { reglaLomo.font = '600 ' + px + "px 'Cormorant Garamond', Georgia, serif"; return reglaLomo.measureText(texto).width; };
+  if (mide(14) <= largo) return { lineas:1, letra:14 };
+  for (const letra of [14, 13]) if (mide(letra) <= largo * 1.65) return { lineas:2, letra };
+  return { lineas:2, letra:12 };
+}
+document.fonts && document.fonts.ready.then(() => { if (seccion === 'leidos') pintarLeidos(); });
 function lomo(l) {
   const h = hashTexto(l.saga ? claveSaga(l.saga) : l.titulo);   // los tomos de una saga comparten color
   const [fondo, letra, banda] = LOMOS[h % LOMOS.length];
@@ -143,7 +172,18 @@ function lomo(l) {
     const portada = portadaDe(l);
     if (l.colorLomo) pintarDegradado(b, l.colorLomo);
     else if (portada) coloresPortada(portada).then(cs => { if (cs.length) pintarDegradado(b, cs[0]); });
-    b.append(el('span', { class:'tl', text:l.titulo }), el('span', { class:'sim', text:marca }));
+    const texto = l.tituloLomo || tituloCorto(l);
+    let largo = alto - 40, { lineas, letra:px } = ajusteTitulo(texto, largo);
+    if (px < 14 || (lineas > 1 && !l.tituloLomo && texto.length > 24)) {   // los muy largos, además, en un lomo un poco más alto
+      largo = 142; b.style.height = (largo + 40) + 'px'; ({ lineas, letra:px } = ajusteTitulo(texto, largo));
+    }
+    const tl = el('span', { class:'tl' + (lineas > 1 ? ' doble' : ''), text:texto });
+    tl.style.fontSize = px + 'px';
+    if (lineas > 1) {
+      tl.style.height = largo + 'px';
+      const w = Math.max(ancho, 42); b.style.width = w + 'px'; b.dataset.ancho = w;
+    }
+    b.append(tl, el('span', { class:'sim', text:marca }));
   }
   b.append(el('span', { class:'brillo', 'aria-hidden':'true' }));
   return b;

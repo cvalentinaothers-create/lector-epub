@@ -270,6 +270,7 @@
   .lomo { border:0; border-radius:2px 2px 0 0; padding:7px 0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; border-top:3px double; border-bottom:3px double; cursor:pointer; font:inherit; }
   .lomo .tl { writing-mode:vertical-rl; transform:rotate(180deg); font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:14px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:calc(100% - 20px); }
   .lomo .sim { font-size:10px; line-height:1; }
+  .lomo .tl.doble { white-space:normal; text-overflow:clip; line-height:1.05; text-align:center; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
   .repisa .adorno svg { display:block; }
   .repisa.porFilas { display:block; padding-bottom:10px; }
   .porFilas > *::after { display:none; }
