@@ -54,7 +54,7 @@
   #actualizar { width:100%; border:none; background:var(--panel); color:var(--suave); font-size:14px; }
   .grilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:14px; }
   .tarjeta { position:relative; cursor:pointer; min-width:0; background:var(--panel); border-radius:20px; padding:12px; }
-  .tarjeta .enEquipo { position:absolute; top:18px; left:18px; z-index:30; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(20,14,24,.72); color:#EADFCF; }
+  .tarjeta .enEquipo { position:absolute; top:18px; left:18px; z-index:6; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(20,14,24,.72); color:#EADFCF; }
   #avisoConexion { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:60; width:max-content; max-width:92vw; padding:8px 14px; border-radius:99px; background:#2B2130; border:1px solid #6E3B5C; color:#EADFCF; font-size:13px; text-align:center; pointer-events:none; }
   .tapa { position:relative; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:#8a8278; display:flex; align-items:flex-end; }
   .tapa img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -691,3 +691,16 @@
   .acentoBoton { width:44px; height:44px; border-radius:50%; padding:0; border:3px solid transparent; }
   .acentoBoton.activo { border-color:var(--texto); }
   .opcionApariencia.activo { border:2px solid var(--oro); }
+
+/* ---------- Para el bloqueo lector ---------- */
+.botonBloqueo { width:100%; margin-bottom:14px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:19px; }
+.notaBloqueo { font-size:13px; color:var(--suave); margin:6px 0 14px; }
+.citaCiega { margin:0 0 14px; padding:4px 14px; border-left:2px solid var(--acento); font-family:Lora, Georgia, serif; font-size:16px; line-height:1.6; }
+.reveladoBloqueo { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; margin-bottom:14px; }
+.reveladoBloqueo .tapa { width:130px; aspect-ratio:2/3; }
+.frascoSuerte { display:block; width:96px; margin:10px auto; }
+.hoja button.papelito { display:flex; align-items:center; gap:12px; width:100%; text-align:left; margin-bottom:8px; }
+.papelito .tapa { width:44px; flex:0 0 44px; aspect-ratio:2/3; }
+.papelito .sinTapa { font-size:7px; }
+.papelito span { display:flex; flex-direction:column; gap:2px; }
+.papelito small { color:var(--suave); }
