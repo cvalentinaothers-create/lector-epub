@@ -96,10 +96,19 @@ function revelar(l, vistos) {
 /* Cada ánimo busca en los géneros, tropes y ánimos de Hardcover y en tus categorías */
 const ANIMOS = {
   todo:['Lo que salga', null],
-  liviano:['Algo liviano', /light ?hearted|funny|humor|comedy|cozy|feel.?good|relaxing|hopeful|liviano|comedia|humor/i],
-  romance:['Romance', /roman|love|enemies to lovers|friends to lovers/i],
-  misterio:['Intriga', /myster|thriller|crime|suspense|detective|misterio|policial|suspenso/i],
-  fantasia:['Fantasía', /fantas|magic|fae|dragon|magia/i],
+  liviano:['Para reírme', /light ?hearted|funny|humou?r|comed|comedia/i],
+  acogedor:['Acogedor', /cozy|relaxing|hopeful|feel.?good|comfort|found family|slice of life|acogedor/i],
+  romance:['Romance', /roman|\blove\b|enemies to lovers|friends to lovers/i],
+  llorar:['Para llorar', /\bsad\b|emotional|grief|tear|tragi|drama/i],
+  adictivo:['Que no pueda soltar', /tense|fast.?paced|thriller|suspense|page.?turner|suspenso/i],
+  misterio:['Intriga', /myster|crime|detective|misterio|policial/i],
+  oscuro:['Oscuro', /\bdark|gothic|oscuro|g[oó]tico/i],
+  terror:['Miedito', /horror|terror|paranormal|ghost|haunt|vampir/i],
+  fantasia:['Fantasía', /fantas|magic|\bfae\b|dragon|magia/i],
+  aventura:['Aventura', /adventur|quest|aventura|\baction\b/i],
+  futuro:['Ciencia ficción', /science.?fiction|sci.?fi|dystop|space|ciencia ficci|distop/i],
+  historico:['Otra época', /histor|hist[oó]ric/i],
+  reflexivo:['Para pensar', /reflective|philosoph|inspiring|challenging|literary|reflexi|filosof/i],
   suelto:['Sin saga', null]
 };
 function sirveParaAnimo(l, animo) {
@@ -115,7 +124,7 @@ function abrirFrasco(animo) {
   const salidos = barajar(posibles).slice(0, 3);
   const frasco = ilus('frasco-polilla', 'frascoSuerte', 96, 135);
   abrirHoja('Frasco de la suerte',
-    el('div', { class:'opciones' }, ...Object.entries(ANIMOS).map(([k, [nombre]]) =>
+    el('div', { class:'opciones' }, ...Object.entries(ANIMOS).filter(([k]) => k === 'todo' || candidatosBloqueo().some(l => sirveParaAnimo(l, k))).map(([k, [nombre]]) =>
       el('button', { class:k === animo ? 'activo' : '', 'aria-pressed':k === animo ? 'true' : 'false', text:nombre, onclick:() => abrirFrasco(k) }))),
     frasco,
     ...(salidos.length ? salidos.map(l => el('button', { class:'papelito', onclick:() => { cerrarHoja(); abrirLibro(l); } },
