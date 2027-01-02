@@ -639,7 +639,7 @@ async function llamarPuente(params) {
 function aplicarHardcover(l, r) {
   l.hcBuscado = Date.now();
   if (!r || !r.encontrado) { l.hc = null; return; }
-  l.hc = { tropes:(r.tags || []).slice(0, 15), moods:(r.moods || []).slice(0, 8), generos:r.generos || [], avisos:(r.avisos || []).slice(0, 8), slug:r.slug || '',
+  l.hc = { tropes:(r.tags || []).slice(0, 15), moods:(r.moods || []).slice(0, 8), generos:r.generos || [], avisos:(r.avisos || []).slice(0, 8), slug:r.slug || '', desc:r.descripcion || '',
     serie:r.serie || null, pos:r.posicion != null && !isNaN(parseFloat(r.posicion)) ? parseFloat(r.posicion) : null };
   // géneros → Categorías (en español, máximo 3)
   const nuevos = [];

@@ -704,3 +704,5 @@
 .papelito .sinTapa { font-size:7px; }
 .papelito span { display:flex; flex-direction:column; gap:2px; }
 .papelito small { color:var(--suave); }
+.descLibro { margin:4px 0 8px; font-size:14px; line-height:1.5; }
+.descLibro.corta { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }

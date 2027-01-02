@@ -93,7 +93,7 @@ function buscar(titulo, autor, intento) {
   const saga = sagaDe(d);
   return {
     encontrado: true, titulo: d.title, autores: d.author_names || [],
-    generos: d.genres || [], moods: d.moods || [], tags: d.tags || [], avisos: d.content_warnings || [], slug: d.slug || '',
+    generos: d.genres || [], moods: d.moods || [], tags: d.tags || [], avisos: d.content_warnings || [], slug: d.slug || '', descripcion: d.description || '',
     serie: saga.serie, posicion: saga.posicion
   };
 }

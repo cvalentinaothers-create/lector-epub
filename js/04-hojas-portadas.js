@@ -97,6 +97,7 @@ function fichaLibro(l) {
     el('div', { class:'dosCampos' }, campo('Saga', iSaga), campo('Tomo', iNum)), listaSagas,
     el('div', { class:'campo' }, el('label', { text:'Estado' }), botonesEstado),
     el('div', { class:'campo' }, el('label', { text:'Terminado el (para tus estadísticas)' }), iFin),
+    bloqueDescripcion(l),
     bloqueHardcover(l),
     el('div', { class:'campo' }, el('label', { class:'check' }, cbOffline, 'Disponible sin conexión en este aparato'), estadoOffline),
     el('div', { class:'campo' }, el('label', { text:'Tu calificación' }), estrellas),
